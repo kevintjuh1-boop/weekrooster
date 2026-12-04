@@ -1,0 +1,82 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "cogwork"
+	group: ""
+	icon: { count: 1, id: "rustbloom:verdant_alloy" }
+	id: "A66D8EFF3F8DD728"
+	order_index: 1
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["DC4B831DF9875213"]
+			description: ["De basis van elke Create-machine."]
+			icon: { count: 1, id: "create:andesite_alloy" }
+			id: "A66169BD3EBE861B"
+			rewards: [{ id: "B08237FB81785A9C", type: "xp", xp: 50 }]
+			tasks: [{ count: 16L, id: "84257E882BC784C7", item: { count: 1, id: "create:andesite_alloy" }, type: "item" }]
+			title: "Andesietlegering"
+			x: 0d
+			y: 0d
+		}
+		{
+			dependencies: ["A66169BD3EBE861B"]
+			description: ["Bouw een paar crushing wheels."]
+			icon: { count: 1, id: "create:crushing_wheel" }
+			id: "99A48121939046B4"
+			rewards: [{ count: 8, id: "0409428805EF53BD", item: { count: 1, id: "create:andesite_alloy" }, type: "item" }]
+			tasks: [{ count: 2L, id: "8AFDFEAE57ABFF2B", item: { count: 1, id: "create:crushing_wheel" }, type: "item" }]
+			title: "Malen maar"
+			x: 1.5d
+			y: 0d
+		}
+		{
+			dependencies: ["99A48121939046B4"]
+			description: ["Vermaal een overwoekerd ijzerblok."]
+			icon: { count: 1, id: "rustbloom:verdant_dust" }
+			id: "0B2A5D0CB781B3D0"
+			rewards: [{ id: "2C700C8E36EF9E10", type: "xp", xp: 100 }]
+			tasks: [{ count: 9L, id: "06157269F9F6013B", item: { count: 1, id: "rustbloom:verdant_dust" }, type: "item" }]
+			title: "Groenstof"
+			x: 3d
+			y: 0d
+		}
+		{
+			dependencies: ["A66169BD3EBE861B"]
+			description: ["Verhit mengen vraagt een Blaze Burner."]
+			icon: { count: 1, id: "create:blaze_burner" }
+			id: "5A93558C5D8670C0"
+			rewards: [{ count: 16, id: "C526527C674A31C7", item: { count: 1, id: "minecraft:coal" }, type: "item" }]
+			tasks: [{ count: 1L, id: "195CE32AAD780837", item: { count: 1, id: "create:blaze_burner" }, type: "item" }]
+			title: "Vuur in een kooi"
+			x: 1.5d
+			y: 1.5d
+		}
+		{
+			dependencies: ["0B2A5D0CB781B3D0" "5A93558C5D8670C0"]
+			description: ["Meng groenstof, andesietlegering en een roestscherf in een verhit bekken."]
+			icon: { count: 1, id: "rustbloom:verdant_alloy" }
+			id: "C360391564C90473"
+			rewards: [{ id: "4BDE46A0BBEF78CC", type: "xp", xp: 150 }]
+			tasks: [{ count: 4L, id: "BEE917B0E052C056", item: { count: 1, id: "rustbloom:verdant_alloy" }, type: "item" }]
+			title: "Groenlegering"
+			x: 4.5d
+			y: 0.75d
+		}
+		{
+			dependencies: ["C360391564C90473"]
+			description: ["Pers de legering plat met een Mechanical Press."]
+			icon: { count: 1, id: "rustbloom:verdant_sheet" }
+			id: "825449A8FE42DA03"
+			rewards: [{ id: "A52F3C9E36D3794F", type: "xp", xp: 200 }]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [{ count: 8L, id: "86042F4344CB61D0", item: { count: 1, id: "rustbloom:verdant_sheet" }, type: "item" }]
+			title: "Groenplaten"
+			x: 6d
+			y: 0.75d
+		}
+	]
+	subtitle: ["Create: tandwielen die groeien"]
+	title: "II. Tandwerk"
+}

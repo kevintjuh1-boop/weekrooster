@@ -1,0 +1,40 @@
+# Rustbloom modlijst - Minecraft 1.21.1 / NeoForge
+# formaat: <bron> <slug>    (mr = Modrinth, cf = CurseForge)
+# Afhankelijkheden (Balm, GeckoLib, Curios, ...) haalt packwiz zelf op.
+
+# --- Kern: scripting en quests ---
+mr kubejs
+mr rhino
+mr architectury-api
+cf ftb-library-forge
+cf ftb-teams-forge
+cf ftb-quests-forge
+cf ftb-xmod-compat
+
+# --- Tier 1: Tandwerk ---
+mr create
+
+# --- Tier 2: Wortelmagie ---
+mr ars-nouveau
+
+# --- Tier 3: Fusie ---
+mr mekanism
+mr ae2
+
+# --- Wereld en verkenning ---
+mr terralith
+mr waystones
+cf ftb-chunks-forge
+
+# --- Kwaliteit van leven ---
+mr jei
+mr jade
+mr appleskin
+mr sophisticated-backpacks
+mr farmers-delight
+cf ftb-ultimine-forge
+
+# --- Prestaties ---
+mr ferrite-core
+mr modernfix
+mr sodium

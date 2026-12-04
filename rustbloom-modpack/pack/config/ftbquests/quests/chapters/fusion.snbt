@@ -1,0 +1,80 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "fusion"
+	group: ""
+	icon: { count: 1, id: "rustbloom:rift_core" }
+	id: "F7E6FDF149A3289F"
+	order_index: 3
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["0CF57B0025F5BAFA"]
+			description: ["Vermaal crying obsidian met crushing wheels."]
+			icon: { count: 1, id: "rustbloom:rift_shard" }
+			id: "09F038BE3B06F0CA"
+			rewards: [{ id: "33AFE6DA9343436F", type: "xp", xp: 150 }]
+			tasks: [{ count: 8L, id: "124DE5318334AB2B", item: { count: 1, id: "rustbloom:rift_shard" }, type: "item" }]
+			title: "Riftscherven"
+			x: 0d
+			y: 0d
+		}
+		{
+			description: ["Mekanism-staal, uit de Metallurgic Infuser of de Enrichment Chamber."]
+			icon: { count: 1, id: "mekanism:ingot_steel" }
+			id: "1A8F06C484923321"
+			rewards: [{ id: "58673D97047A5A39", type: "xp", xp: 100 }]
+			tasks: [{ count: 8L, id: "C0D382341CA3E66E", item: { count: 1, id: "mekanism:ingot_steel" }, type: "item" }]
+			title: "Staal"
+			x: 0d
+			y: 1.5d
+		}
+		{
+			dependencies: ["1A8F06C484923321"]
+			description: ["In Rustbloom zit er groenplaat in een steel casing."]
+			icon: { count: 1, id: "mekanism:steel_casing" }
+			id: "DC136E1D8CBD995A"
+			rewards: [{ id: "86FA804C7DE13021", type: "xp", xp: 200 }]
+			tasks: [{ count: 1L, id: "D2B2967C622B0BAD", item: { count: 1, id: "mekanism:steel_casing" }, type: "item" }]
+			title: "Stalen behuizing"
+			x: 1.5d
+			y: 1.5d
+		}
+		{
+			description: ["Een sequenced assembly uit Create."]
+			icon: { count: 1, id: "create:precision_mechanism" }
+			id: "F34F47C8DD15C493"
+			rewards: [{ id: "BE3A296E901CCAF9", type: "xp", xp: 200 }]
+			tasks: [{ count: 1L, id: "8E6B019A79495169", item: { count: 1, id: "create:precision_mechanism" }, type: "item" }]
+			title: "Precisiemechanisme"
+			x: 0d
+			y: -1.5d
+		}
+		{
+			dependencies: ["09F038BE3B06F0CA" "F34F47C8DD15C493"]
+			description: ["Riftscherven, groenplaat, bloei-essentie en een precisiemechanisme."]
+			icon: { count: 1, id: "rustbloom:rift_core" }
+			id: "585028B5C7A48266"
+			rewards: [{ id: "27FF8130E86D4316", type: "xp", xp: 300 }]
+			tasks: [{ count: 1L, id: "CF54C41F013C874C", item: { count: 1, id: "rustbloom:rift_core" }, type: "item" }]
+			title: "Riftkern"
+			x: 1.5d
+			y: -0.75d
+		}
+		{
+			dependencies: ["585028B5C7A48266"]
+			description: ["Het hart van je opslagnetwerk vraagt een riftkern."]
+			icon: { count: 1, id: "ae2:controller" }
+			id: "3C0949E60AE30F8F"
+			rewards: [{ count: 16, id: "F366DB21DC989D2E", item: { count: 1, id: "ae2:fluix_crystal" }, type: "item" }]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [{ count: 1L, id: "9343780D20876242", item: { count: 1, id: "ae2:controller" }, type: "item" }]
+			title: "ME Controller"
+			x: 3d
+			y: 0d
+		}
+	]
+	subtitle: ["Mekanism en AE2: de rift opent"]
+	title: "IV. Fusie"
+}

@@ -1,0 +1,16 @@
+{
+  "item.rustbloom.rust_shard": "Rust Shard",
+  "item.rustbloom.bloom_petal": "Bloom Petal",
+  "item.rustbloom.bloom_catalyst": "Bloom Catalyst",
+  "item.rustbloom.verdant_dust": "Verdant Dust",
+  "item.rustbloom.verdant_alloy": "Verdant Alloy",
+  "item.rustbloom.verdant_sheet": "Verdant Sheet",
+  "item.rustbloom.bloom_essence": "Bloom Essence",
+  "item.rustbloom.rift_shard": "Rift Shard",
+  "item.rustbloom.rift_core": "Rift Core",
+  "item.rustbloom.heart_of_the_bloom": "Heart of the Bloom",
+  "block.rustbloom.rustbloom_ore": "Rustbloom Ore",
+  "block.rustbloom.deepslate_rustbloom_ore": "Deepslate Rustbloom Ore",
+  "block.rustbloom.overgrown_iron_block": "Overgrown Iron Block",
+  "block.rustbloom.rustbloom_engine": "Rustbloom Engine"
+}

@@ -1,0 +1,82 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "awakening"
+	group: ""
+	icon: { count: 1, id: "rustbloom:rust_shard" }
+	id: "663085B40D815555"
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			description: ["Lang geleden smolt de natuur samen met de machines van een vergeten beschaving." "Roest en bloei vechten om de wereld. Jij gaat ze verzoenen." "" "Elke tier ontgrendelt de volgende grote mod. Volg de lijnen!"]
+			id: "8DA49C7E7086A7DA"
+			rewards: [{ count: 8, id: "A069F59E01EA67E0", item: { count: 1, id: "minecraft:bread" }, type: "item" }]
+			shape: "gear"
+			size: 1.5d
+			tasks: [{ id: "4A511F416BA4AE4A", type: "checkmark" }]
+			title: "Welkom in Rustbloom"
+			x: 0d
+			y: 0d
+		}
+		{
+			dependencies: ["8DA49C7E7086A7DA"]
+			description: ["Rustbloom-erts vraagt minstens een ijzeren houweel."]
+			icon: { count: 1, id: "minecraft:iron_pickaxe" }
+			id: "C5DAE003322D9B54"
+			rewards: [{ id: "F398A70DD42E50B8", type: "xp", xp: 50 }]
+			tasks: [{ count: 1L, id: "F68FC0AA7EE9F701", item: { count: 1, id: "minecraft:iron_pickaxe" }, type: "item" }]
+			title: "IJzer in de hand"
+			x: 1.5d
+			y: 0d
+		}
+		{
+			dependencies: ["C5DAE003322D9B54"]
+			description: ["Rustbloom-erts zit tussen Y -48 en 48." "Het glinstert oranje en roze tussen de steen."]
+			icon: { count: 1, id: "rustbloom:rust_shard" }
+			id: "F384F2CFE1689185"
+			rewards: [{ count: 16, id: "2EDC5F3297EF80AF", item: { count: 1, id: "minecraft:torch" }, type: "item" }]
+			tasks: [{ count: 8L, id: "A6C99E7876C02032", item: { count: 1, id: "rustbloom:rust_shard" }, type: "item" }]
+			title: "Roestscherven"
+			x: 3d
+			y: 0d
+		}
+		{
+			dependencies: ["8DA49C7E7086A7DA"]
+			description: ["Pluk bloemen: soms vallen er bloeibladeren uit." "Of combineer een bloem met beendermeel."]
+			icon: { count: 1, id: "rustbloom:bloom_petal" }
+			id: "C99E5ABE2FEE3E57"
+			rewards: [{ count: 16, id: "366F2192D40BF5BA", item: { count: 1, id: "minecraft:bone_meal" }, type: "item" }]
+			tasks: [{ count: 8L, id: "8C8ABD66D3D9A001", item: { count: 1, id: "rustbloom:bloom_petal" }, type: "item" }]
+			title: "Bloeibladeren"
+			x: 1.5d
+			y: 1.5d
+		}
+		{
+			dependencies: ["F384F2CFE1689185" "C99E5ABE2FEE3E57"]
+			description: ["Roest en bloei, samengebracht in een flesje."]
+			icon: { count: 1, id: "rustbloom:bloom_catalyst" }
+			id: "C68DB68DFBBC744F"
+			rewards: [{ id: "F0E49390341CA981", type: "xp", xp: 100 }]
+			tasks: [{ count: 1L, id: "9C5AEB8695042FE9", item: { count: 1, id: "rustbloom:bloom_catalyst" }, type: "item" }]
+			title: "De Bloeikatalysator"
+			x: 4.5d
+			y: 0.75d
+		}
+		{
+			dependencies: ["C68DB68DFBBC744F"]
+			description: ["Rechtsklik een ijzerblok met de katalysator." "Kijk hoe het ijzer tot leven komt."]
+			icon: { count: 1, id: "rustbloom:overgrown_iron_block" }
+			id: "DC4B831DF9875213"
+			rewards: [{ count: 1, id: "CE71C686E6D00B14", item: { count: 1, id: "rustbloom:bloom_catalyst" }, type: "item" }]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [{ count: 1L, id: "32C5CEE5A47736B8", item: { count: 1, id: "rustbloom:overgrown_iron_block" }, type: "item" }]
+			title: "Het Bloei-ritueel"
+			x: 6d
+			y: 0.75d
+		}
+	]
+	subtitle: ["De wereld roest. De wereld bloeit."]
+	title: "I. Ontwaken"
+}

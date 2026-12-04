@@ -1,0 +1,49 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "rootcraft"
+	group: ""
+	icon: { count: 1, id: "rustbloom:bloom_essence" }
+	id: "5D32FE7359FD767F"
+	order_index: 2
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["825449A8FE42DA03"]
+			description: ["Maak source gems van amethist en lapis."]
+			icon: { count: 1, id: "ars_nouveau:source_gem" }
+			id: "F4CF2272711A5E59"
+			rewards: [{ id: "6A7B692C4D7B4DC3", type: "xp", xp: 50 }]
+			tasks: [{ count: 4L, id: "BC7B5F0DE93E93C3", item: { count: 1, id: "ars_nouveau:source_gem" }, type: "item" }]
+			title: "Bronedelstenen"
+			x: 0d
+			y: 0d
+		}
+		{
+			dependencies: ["F4CF2272711A5E59"]
+			description: ["Meng vier bloeibladeren met een source gem in een Create-mixer."]
+			icon: { count: 1, id: "rustbloom:bloom_essence" }
+			id: "335BFBEFE15AD46F"
+			rewards: [{ id: "D0FDB3C23069C347", type: "xp", xp: 150 }]
+			tasks: [{ count: 2L, id: "006D7EC7DDADB50C", item: { count: 1, id: "rustbloom:bloom_essence" }, type: "item" }]
+			title: "Bloei-essentie"
+			x: 1.5d
+			y: 0d
+		}
+		{
+			dependencies: ["335BFBEFE15AD46F"]
+			description: ["In Rustbloom vraagt het novice spell book bloei-essentie."]
+			icon: { count: 1, id: "ars_nouveau:novice_spell_book" }
+			id: "0CF57B0025F5BAFA"
+			rewards: [{ count: 8, id: "25CC93B936506FD8", item: { count: 1, id: "ars_nouveau:source_gem" }, type: "item" }]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [{ count: 1L, id: "3622E3C3D0E02F9D", item: { count: 1, id: "ars_nouveau:novice_spell_book" }, type: "item" }]
+			title: "Het eerste spreukenboek"
+			x: 3d
+			y: 0d
+		}
+	]
+	subtitle: ["Ars Nouveau: magie uit de wortels"]
+	title: "III. Wortelmagie"
+}

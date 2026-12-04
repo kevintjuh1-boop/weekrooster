@@ -1,0 +1,81 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "the_rift"
+	group: ""
+	icon: { count: 1, id: "rustbloom:heart_of_the_bloom" }
+	id: "77EB611794BE00E1"
+	order_index: 4
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["3C0949E60AE30F8F"]
+			description: ["Betreed de Nether."]
+			id: "F4893711CC629ABD"
+			rewards: [{ id: "16BC0DAC72D03AEE", type: "xp", xp: 100 }]
+			tasks: [{ dimension: "minecraft:the_nether", id: "69A4D186D4EBD199", type: "dimension" }]
+			title: "Door de poort"
+			x: 0d
+			y: 0d
+		}
+		{
+			dependencies: ["F4893711CC629ABD"]
+			description: ["Versla de Wither."]
+			icon: { count: 1, id: "minecraft:nether_star" }
+			id: "E3C5F932D0F0DC95"
+			rewards: [{ id: "6B20CA0D9561440B", type: "xp", xp: 500 }]
+			tasks: [{ count: 1L, id: "45997D52CA2E97B2", item: { count: 1, id: "minecraft:nether_star" }, type: "item" }]
+			title: "Een gevallen ster"
+			x: 1.5d
+			y: 0d
+		}
+		{
+			description: ["Het beste circuit dat Mekanism kent."]
+			icon: { count: 1, id: "mekanism:ultimate_control_circuit" }
+			id: "E71B6A67DD37A92A"
+			rewards: [{ id: "E7A8AF70542CA261", type: "xp", xp: 300 }]
+			tasks: [{ count: 1L, id: "7CC0720C585F0921", item: { count: 1, id: "mekanism:ultimate_control_circuit" }, type: "item" }]
+			title: "Ultieme schakeling"
+			x: 0d
+			y: 1.5d
+		}
+		{
+			description: ["Maak een singularity met de AE2 Matter Condenser."]
+			icon: { count: 1, id: "ae2:singularity" }
+			id: "3809D46EA7370334"
+			rewards: [{ id: "BFEEE23928564D15", type: "xp", xp: 300 }]
+			tasks: [{ count: 1L, id: "1F22EC3B0ECFBEFA", item: { count: 1, id: "ae2:singularity" }, type: "item" }]
+			title: "Singulariteit"
+			x: 0d
+			y: -1.5d
+		}
+		{
+			dependencies: ["E3C5F932D0F0DC95" "E71B6A67DD37A92A" "3809D46EA7370334"]
+			description: ["Alles wat je hebt geleerd, in een kloppend hart."]
+			icon: { count: 1, id: "rustbloom:heart_of_the_bloom" }
+			id: "E839323910F5B618"
+			rewards: [{ id: "8C8AA369D8650D41", type: "xp", xp: 1000 }]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [{ count: 1L, id: "8800095B14C14339", item: { count: 1, id: "rustbloom:heart_of_the_bloom" }, type: "item" }]
+			title: "Hart van de Bloei"
+			x: 3d
+			y: 0d
+		}
+		{
+			dependencies: ["E839323910F5B618"]
+			description: ["Bouw en plaats de motor. Roest en bloei zijn eindelijk in balans." "" "Gefeliciteerd: je hebt Rustbloom uitgespeeld!"]
+			icon: { count: 1, id: "rustbloom:rustbloom_engine" }
+			id: "A459B843C7A5F9DE"
+			rewards: [{ count: 1, id: "214F0AFBED62D2F1", item: { count: 1, id: "minecraft:elytra" }, type: "item" }]
+			shape: "gear"
+			size: 1.5d
+			tasks: [{ count: 1L, id: "8B8CD73638331D31", item: { count: 1, id: "rustbloom:rustbloom_engine" }, type: "item" }]
+			title: "De Rustbloom-motor"
+			x: 4.5d
+			y: 0d
+		}
+	]
+	subtitle: ["Het eindspel"]
+	title: "V. De Rift"
+}

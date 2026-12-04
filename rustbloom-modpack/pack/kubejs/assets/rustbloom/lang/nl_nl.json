@@ -1,0 +1,16 @@
+{
+  "item.rustbloom.rust_shard": "Roestscherf",
+  "item.rustbloom.bloom_petal": "Bloeiblad",
+  "item.rustbloom.bloom_catalyst": "Bloeikatalysator",
+  "item.rustbloom.verdant_dust": "Groenstof",
+  "item.rustbloom.verdant_alloy": "Groenlegering",
+  "item.rustbloom.verdant_sheet": "Groenplaat",
+  "item.rustbloom.bloom_essence": "Bloei-essentie",
+  "item.rustbloom.rift_shard": "Riftscherf",
+  "item.rustbloom.rift_core": "Riftkern",
+  "item.rustbloom.heart_of_the_bloom": "Hart van de Bloei",
+  "block.rustbloom.rustbloom_ore": "Rustbloom-erts",
+  "block.rustbloom.deepslate_rustbloom_ore": "Diepsteen-Rustbloom-erts",
+  "block.rustbloom.overgrown_iron_block": "Overwoekerd ijzerblok",
+  "block.rustbloom.rustbloom_engine": "Rustbloom-motor"
+}
