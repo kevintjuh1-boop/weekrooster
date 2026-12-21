@@ -100,9 +100,9 @@ func _signs() -> void:
 			var m: StandardMaterial3D = StandardMaterial3D.new(); m.albedo_color = Color(0.07, 0.30, 0.35); m.roughness = 0.5; bg.material_override = m; bg.transform = t; add_child(bg)
 			_label(ROOM_NAMES.get(room, room), t, 0.11, Color.WHITE, Vector3(0, 0, 0.009))
 	if markers.has("mk_nc_poster_gips"):
-		_label("LET OP BIJ GIPS\n\n• Meer pijn of knellen\n• Tintelingen, doof gevoel\n• Blauwe, bleke of koude vingers\n• Nat of kapot gips\n\nBel direct de gipskamer", markers["mk_nc_poster_gips"], 0.058, Color(0.05, 0.12, 0.2), Vector3(0, 0, 0.011))
+		_label("LET OP BIJ GIPS\n\n• Meer pijn of knellen\n• Tintelingen, doof gevoel\n• Blauwe, bleke of koude vingers\n• Nat of kapot gips\n\nBel direct de gipskamer", markers["mk_nc_poster_gips"], 0.039, Color(0.05, 0.12, 0.2), Vector3(0, 0, 0.011))
 	if markers.has("mk_nc_poster_wacht"):
-		_label("Welkom\n\nMeld u aan bij de balie.\nSpoed gaat voor.\n\nHeeft u toenemende pijn?\nZeg het ons direct.", markers["mk_nc_poster_wacht"], 0.055, Color(0.05, 0.12, 0.2), Vector3(0, 0, 0.011))
+		_label("Welkom\n\nMeld u aan bij de balie.\nSpoed gaat voor.\n\nHeeft u toenemende pijn?\nZeg het ons direct.", markers["mk_nc_poster_wacht"], 0.042, Color(0.05, 0.12, 0.2), Vector3(0, 0, 0.011))
 	if markers.has("mk_infoscherm"):
 		var l: Label3D = _label("Gipskamer: loopt op tijd\nSEH: ca. 25 min wachttijd\nRöntgen: loopt op tijd", markers["mk_infoscherm"], 0.075, Color(0.7, 0.95, 1.0), Vector3(0, 0, 0.035)); l.shaded = false
 	for i: int in 4:

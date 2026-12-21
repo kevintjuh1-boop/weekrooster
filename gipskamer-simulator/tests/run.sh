@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 # Draait parsercontrole en alle suites parallel.  tests/run.sh
 cd "$(dirname "$0")/.."; G=${GODOT:-godot}; T=$(mktemp -d); tests/check.sh || exit 1
-for s in cast sim traject opslag data; do (timeout 90 $G --headless -s tests/run_tests.gd -- $s >$T/$s 2>&1; echo $? >$T/$s.rc) & done; wait
-R=0; for s in cast sim traject opslag data; do grep -vE "^Godot|^$" $T/$s; [ "$(cat $T/$s.rc)" = 0 ] || R=1; done; rm -r "$T"; [ $R = 0 ] && echo "ALLES GESLAAGD" || echo "ER ZIJN FOUTEN"; exit $R
+for s in cast sim traject opslag data sessie; do (timeout 90 $G --headless -s tests/run_tests.gd -- $s >$T/$s 2>&1; echo $? >$T/$s.rc) & done; wait
+R=0; for s in cast sim traject opslag data sessie; do grep -vE "^Godot|^$" $T/$s; { [ "$(cat $T/$s.rc)" = 0 ] && ! grep -q "SCRIPT ERROR" $T/$s; } || R=1; done; rm -r "$T"; [ $R = 0 ] && echo "ALLES GESLAAGD" || echo "ER ZIJN FOUTEN"; exit $R

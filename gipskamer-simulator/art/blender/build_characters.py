@@ -186,12 +186,14 @@ _bv = _BT.FromPolygons([Vector(x) for x in _o[0]], _o[1]); _m = bpy.data.meshes.
 cov_ = np.zeros(len(P), bool)
 for i_, v_ in enumerate(_m.vertices):
     h_ = _bv.ray_cast(v_.co - v_.normal * .012, v_.normal, .05); cov_[i_] = h_[0] is not None
+under_ = cov_.copy()
 for _ in range(2):
     open_ = np.zeros(len(P), bool); open_[np.unique(F[~cov_[F].all(1)])] = True; cov_ &= ~open_
 keepF &= ~cov_[F].all(1)
+_n = np.array([v.normal for v in _m.vertices]); _n = np.stack([_n[:, 0], _n[:, 2], -_n[:, 1]], 1); _in = np.zeros((len(P), 3)); _in[:13380] = -_n * (.009 / S) * under_[:13380, None]
 used = np.unique(F[keepF]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
-body = mesh_object("lichaam", P[used], remap[F[keepF]], mh.uv, mh.fuv[keepF],
-                   material("huid", cat["skins"][cfg["skin"]]["material"].get("bare") or f"skin_{cfg['skin']}.jpg", False, .5), W[used], {k: q[used] for k, q in body_keys.items()})
+body = mesh_object("lichaam", (P + _in)[used], remap[F[keepF]], mh.uv, mh.fuv[keepF],
+                   material("huid", cat["skins"][cfg["skin"]]["material"].get("bare") or f"skin_{cfg['skin']}.jpg", False, .5), W[used], {k: (q + _in)[used] for k, q in body_keys.items()})
 
 # doktersjas: opgeblazen kopie van romp/armen/bovenbenen
 if cfg.get("coat"):

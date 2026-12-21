@@ -88,7 +88,7 @@ func part_mitella() -> void:
 func part_schermen() -> void:
 	await begin(); var s: PatientState = g.state(); await g.take_image("PA"); await g.take_image("LAT"); g.open_view("pacs"); await shot("pacs", 6)
 	s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); g.actor.sync_state(); g.open_view("praten"); await shot("praten", 6); g.open_view("arts"); await shot("arts"); g.open_view("voorraad"); await frames(2); g.session.book(0, 14.0 * 24.0, "gipswissel"); g.open_view("epd"); await shot("epd")
-	g.finish_visit(); await create_timer(0.1).timeout
+	g.session.book(0, 12.0 * 24.0, "functie") if false else null; g.finish_visit(); await create_timer(0.1).timeout
 	while g.busy: await process_frame
 	await shot("planning"); print("MELD na bezoek: scherm=", g.view_name, " open=", g.session.open_appointments().size()); g.call_next(); await frames(3)
 	while g.busy: await process_frame

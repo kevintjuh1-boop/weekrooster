@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 		_blink = rng.randf_range(2.2, 5.5)
 	var bl: float = clampf(1.0 - absf(_blink - 0.09) / 0.09, 0.0, 1.0) if _blink < 0.18 else 0.0
 	_talk = maxf(0.0, _talk - delta)
-	var tk: float = (0.5 + 0.5 * sin(_t * 17.0)) * (0.6 + 0.4 * sin(_t * 5.3)) if _talk > 0.0 else 0.0
+	var tk: float = (0.5 + 0.5 * sin(_t * 17.0)) * (0.32 + 0.16 * sin(_t * 5.3)) if _talk > 0.0 else 0.0
 	for k: String in expression:
 		var goal: float = expression[k] if k != "praten" else tk
 		_expr_now[k] = lerpf(float(_expr_now.get(k, 0.0)), goal, 1.0 - exp(-delta * (18.0 if k == "praten" else 5.0)))

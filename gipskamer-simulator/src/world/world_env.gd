@@ -9,7 +9,7 @@ var sun: DirectionalLight3D
 var we: WorldEnvironment
 var hospital: Hospital
 var probes: Array[ReflectionProbe] = []
-var rt: RefCounted
+var rt: RayTracing
 
 func build(h: Hospital) -> void:
 	hospital = h; we = WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we)
@@ -30,7 +30,7 @@ func _probes(on: bool) -> void:
 
 func rt_available() -> bool:
 	var d: RenderingDevice = RenderingServer.get_rendering_device()
-	return d != null and d.has_feature(RenderingDevice.SUPPORTS_RAY_QUERY)
+	return d != null and d.has_feature(RenderingDevice.SUPPORTS_RAYTRACING_PIPELINE)
 
 func rt_status() -> String:
 	return "Raytracing: beschikbaar op deze videokaart." if rt_available() else "Raytracing: niet beschikbaar op deze videokaart; Ultra gebruikt SDFGI en schermreflecties."
@@ -44,4 +44,9 @@ func apply(t: int) -> void:
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][tier]; vp.use_taa = tier >= 2; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	for l: Light3D in hospital.lights: l.light_size = 0.0 if tier == 0 else 0.35
 	RenderingServer.sub_surface_scattering_set_quality([RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH][tier])
-	if rt != null: rt.call("set_enabled", tier == 3 and rt_available())
+	var use_rt: bool = tier == 3 and rt_available()
+	if use_rt and rt == null:
+		rt = RayTracing.new(); rt.gather(hospital.static_meshes, hospital.lights); var c: Compositor = Compositor.new(); c.compositor_effects = [rt] as Array[CompositorEffect]; we.compositor = c
+	if rt != null: rt.set_enabled_rt(use_rt)
+	if use_rt:   # stralen vervangen de schermtrucs
+		env.ssr_enabled = false; env.ssil_enabled = false; vp.msaa_3d = Viewport.MSAA_DISABLED; _probes(false)

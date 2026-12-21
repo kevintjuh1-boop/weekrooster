@@ -143,3 +143,22 @@ func suite_data() -> void:
 		ok(ClinicalAssessment.inspect_skin(s, z).text.length() > 4, "inspectie zone")
 	ok(ClinicalAssessment.palpate(s, 12, true, false).pain > ClinicalAssessment.palpate(s, 0, false, false).pain, "breuk is pijnlijker dan onderarm")
 	ok(Debrief.build(Trajectories.start("A", ria, 1))["items"].size() > 6, "nabespreking")
+
+## Afspraken, tijdsprong, gipswissel, verwijderen, opslaan en nabespreking.
+func suite_sessie() -> void:
+	var x: Session = Session.create(Session.Mode.CAREER, 7); x.add_patient(&"ria_van_dijk", 1001, 0.0); x.add_patient(&"sanne_de_wit", 1002, 1.25)
+	ok(x.next_appointment().patient == 0, "eerste afspraak is Ria"); x.start_visit(x.next_appointment()); var s: PatientState = x.patients[0]
+	s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.aid = &"mitella"; s.trust = 0.75; Trajectories.instruct(s, ["alarmsignalen", "hooghouden", "vingers_bewegen", "schouder_bewegen", "droog_houden", "niet_belasten", "pijnstilling", "hulpmiddel_kort"], 0.95)
+	x.book(0, 24.0 * 14.0, "gipswissel"); x.book(0, 24.0 * 35.0, "verwijderen"); x.end_visit(0.75); ok(x.visit == null and x.now >= 0.75, "consult afgerond")
+	var a: Session.Appointment = x.next_appointment(); ok(a.patient == 1 and a.kind == "intake", "Sanne volgt"); x.travel(a.at); x.start_visit(a); Trajectories.apply_cast(x.patients[1], "B"); x.patients[1].instructions.clear(); x.book(1, 24.0 * 10.0, "gipscontrole"); x.end_visit(0.5)
+	var early: Session.Appointment = x.travel(24.0 * 10.0); ok(early != null and early.patient == 1 and early.kind == "spoed", "te strak gips leidt tot spoedafspraak")
+	ok(absf(x.offsets[0] + s.hours - x.now) < 0.3, "alle patienten leven door tot hetzelfde moment")
+	if early != null:
+		x.start_visit(early); ok(x.patients[1].constriction > 0.2, "knelling is meetbaar bij spoed"); x.patients[1].cast.remove_all(); x.patients[1].refresh_summary(); x.end_visit(0.5)
+	var y: Session = Session.from_dict(JSON.parse_string(JSON.stringify(x.to_dict()))); ok(y.open_appointments().size() == x.open_appointments().size() and y.patients[0].timeline.size() == s.timeline.size(), "opslaan bewaart agenda en tijdlijn")
+	while x.next_appointment() != null and x.next_appointment().kind != "gipswissel":
+		var n: Session.Appointment = x.next_appointment(); var e2: Session.Appointment = x.travel(n.at); x.start_visit(e2 if e2 != null else n); x.end_visit(0.25)
+	var g: Session.Appointment = x.next_appointment(); ok(g != null and x.travel(g.at) == null, "goed gips haalt de gipswissel zonder spoed"); x.start_visit(g)
+	ok(s.cast.has_kind(MaterialDefinition.Kind.RIGID), "oud gips zit er nog om"); var union_before: float = s.fracture.callus; s.cast.remove_all(); s.refresh_summary(); ok(not s.summary.rigid_present, "oud gips is eraf")
+	Trajectories.apply_cast(s, "A"); ok(s.summary.rigid_present, "nieuw gips zit erom"); x.end_visit(0.75); g = x.next_appointment(); x.travel(g.at); x.start_visit(g); ok(s.fracture.callus > union_before, "bot geneest door na de gipswissel")
+	x.end_visit(0.5); var d: Dictionary = x.close_patient(0); ok(float(d["total"]) > 0.0 and x.open_appointments().all(func(q: Session.Appointment) -> bool: return q.patient != 0), "nabespreking sluit het traject")

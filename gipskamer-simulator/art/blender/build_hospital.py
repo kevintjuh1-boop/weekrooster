@@ -132,7 +132,7 @@ def chair(n, x, y, rz, m="vinyl", arms=False):
         if arms: g.box((a * 1.25, 0, .66), (.05, .4, .03), "plastic_grey", .012); g.cyl((a * 1.25, -.17, .45), (a * 1.25, -.17, .65), .012, "steel", seg=8)
     return g.done()
 def stool(n, x, y):
-    g = G(n, (x, y, 0)); g.lathe([(0, .52), (.17, .52), (.18, .50), (.18, .46), (.16, .44), (0, .44)], (0, 0, 0), "vinyl"); g.cyl((0, 0, .12), (0, 0, .44), .025, "steel")
+    g = G(n, (x, y, 0)); g.lathe([(0, .44), (.16, .44), (.18, .46), (.18, .50), (.17, .52), (0, .525)], (0, 0, 0), "vinyl"); g.cyl((0, 0, .12), (0, 0, .44), .025, "steel")
     for i in range(5): a = i * 2 * math.pi / 5; g.cyl((0, 0, .11), (.25 * math.cos(a), .25 * math.sin(a), .08), .016, "steel", seg=8); g.ball((.25 * math.cos(a), .25 * math.sin(a), .035), .034, "rubber", 10)
     return g.done()
 def bench(n, x, y, rz=0):
