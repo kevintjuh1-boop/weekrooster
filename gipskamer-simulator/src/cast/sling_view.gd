@@ -26,9 +26,9 @@ var _tris: PackedInt32Array = PackedInt32Array()
 
 static func cloth_material(col: Color) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.95; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = col * 0.18
-	var f: Dictionary = MaterialLibrary.texture_set("fabric")
+	var f: Dictionary = MaterialLibrary.texture_set("gauze")
 	if f.has("normal"):
-		m.normal_enabled = true; m.normal_texture = f["normal"]; m.normal_scale = 0.4; m.uv1_scale = Vector3(4, 8, 1)
+		m.normal_enabled = true; m.normal_texture = f["normal"]; m.normal_scale = 0.8; m.albedo_texture = f["color"]; m.uv1_scale = Vector3(3, 3, 1)
 	return m
 
 func attach(a: PatientActor, id: StringName, tied: bool = true) -> void:

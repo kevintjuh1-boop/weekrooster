@@ -5,8 +5,8 @@ extends RefCounted
 
 ## naam -> [textureset, tegelgrootte (m), kleurtint, ruwheid, metaal, normaalsterkte]
 const TABLE: Dictionary = {
-	"wall": ["wall", 1.6, Color(0.93, 0.94, 0.92), 0.85, 0.0, 0.35], "wall_accent": ["wall", 1.6, Color(0.34, 0.55, 0.58), 0.7, 0.0, 0.3],
-	"floor": ["floor", 2.0, Color(0.80, 0.84, 0.84), 0.32, 0.0, 0.25], "ceiling": ["ceiling", 1.2, Color(0.95, 0.95, 0.94), 0.95, 0.0, 0.6],
+	"wall": ["wall", 1.2, Color(0.93, 0.93, 0.90), 0.85, 0.0, 0.8], "wall_accent": ["wall", 1.6, Color(0.34, 0.55, 0.58), 0.7, 0.0, 0.3],
+	"floor": ["floor", 1.6, Color(0.66, 0.74, 0.75), 0.34, 0.0, 0.35], "ceiling": ["ceiling", 1.2, Color(0.95, 0.95, 0.94), 0.95, 0.0, 0.6],
 	"skirting": ["plastic", 0.6, Color(0.30, 0.36, 0.38), 0.5, 0.0, 0.2], "wood": ["wood", 1.0, Color(1, 1, 1), 0.5, 0.0, 0.5],
 	"white_lam": ["plastic", 0.8, Color(0.90, 0.91, 0.91), 0.38, 0.0, 0.12], "steel": ["metal", 0.7, Color(0.80, 0.82, 0.84), 0.32, 1.0, 0.25], "dark_metal": ["plastic", 0.4, Color(0.07, 0.075, 0.08), 0.45, 0.0, 0.25],
 	"vinyl": ["leather", 0.5, Color(0.10, 0.34, 0.42), 0.42, 0.0, 0.5], "vinyl2": ["leather", 0.5, Color(0.5, 0.2, 0.16), 0.42, 0.0, 0.5], "fabric": ["fabric", 0.35, Color(0.30, 0.42, 0.55), 0.95, 0.0, 0.9], "curtain": ["fabric", 0.5, Color(0.55, 0.76, 0.76), 0.95, 0.0, 0.5],
@@ -14,7 +14,7 @@ const TABLE: Dictionary = {
 	"plastic_red": ["plastic", 0.4, Color(0.64, 0.06, 0.05), 0.4, 0.0, 0.2], "plastic_yellow": ["plastic", 0.4, Color(0.86, 0.64, 0.10), 0.45, 0.0, 0.2], "rubber": ["plastic", 0.3, Color(0.04, 0.04, 0.045), 0.85, 0.0, 0.3],
 	"paper": ["paper", 0.5, Color(0.95, 0.94, 0.90), 0.9, 0.0, 0.3], "cardboard": ["cardboard", 0.6, Color(1, 1, 1), 0.9, 0.0, 0.5], "gauze": ["gauze", 0.12, Color(0.95, 0.94, 0.90), 0.95, 0.0, 1.0], "plaster": ["plaster", 0.3, Color(0.95, 0.95, 0.93), 0.85, 0.0, 0.6],
 	"fiberglass": ["gauze", 0.08, Color(0.16, 0.38, 0.66), 0.55, 0.0, 1.0], "leaf": ["paper", 0.3, Color(0.13, 0.34, 0.10), 0.5, 0.0, 0.3], "soil": ["cardboard", 0.2, Color(0.22, 0.15, 0.10), 1.0, 0.0, 1.0], "ceramic": ["", 1.0, Color(0.94, 0.95, 0.95), 0.12, 0.0, 0.0],
-	"door": ["wood", 1.2, Color(0.62, 0.78, 0.80), 0.45, 0.0, 0.25], "terrazzo": ["terrazzo", 0.9, Color(0.95, 0.94, 0.92), 0.25, 0.0, 0.15], "poster_a": ["paper", 0.7, Color(0.80, 0.86, 0.92), 0.6, 0.0, 0.1], "foam": ["fabric", 0.2, Color(0.32, 0.52, 0.74), 1.0, 0.0, 0.5]}
+	"door": ["wood", 1.2, Color(1.0, 0.96, 0.90), 0.45, 0.0, 0.4], "terrazzo": ["terrazzo", 0.9, Color(0.95, 0.94, 0.92), 0.25, 0.0, 0.15], "poster_a": ["paper", 0.7, Color(0.80, 0.86, 0.92), 0.6, 0.0, 0.1], "foam": ["fabric", 0.2, Color(0.32, 0.52, 0.74), 1.0, 0.0, 0.5]}
 
 static var _cache: Dictionary = {}
 static var _maps: Dictionary = {}

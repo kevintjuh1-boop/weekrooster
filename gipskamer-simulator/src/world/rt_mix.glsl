@@ -14,7 +14,7 @@ void main() {
 	vec3 n0 = texelFetch(normal_tex, px, 0).xyz * 2.0 - 1.0; if (dot(n0, n0) < 0.2) return; n0 = normalize(n0); vec3 acc = vec3(0.0); vec4 sp = vec4(0.0); float w = 0.0; float ws = 0.0;
 	for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) {
 		ivec2 q = clamp(px + ivec2(x, y) * 2, ivec2(0), size - 1); vec4 s = texelFetch(diff_tex, q, 0); vec3 n = normalize(texelFetch(normal_tex, q, 0).xyz * 2.0 - 1.0 + 1e-5);
-		float g = exp(-float(x * x + y * y) / 7.0) * pow(max(dot(n0, n), 0.0), 24.0) * exp(-abs(s.a - c0.a) / (0.02 * c0.a + 0.002)); acc += s.rgb * g; w += g;
+		float g = exp(-float(x * x + y * y) / 7.0) * pow(max(dot(n0, n), 0.0), 8.0) * exp(-abs(s.a - c0.a) / (0.02 * c0.a + 0.002)); acc += s.rgb * g; w += g;
 		if (abs(x) < 3 && abs(y) < 3) { sp += texelFetch(spec_tex, clamp(px + ivec2(x, y) * 2, ivec2(0), size - 1), 0) * g; ws += g; }
 	}
 	vec3 gi = w > 1e-4 ? acc / w : c0.rgb; sp = ws > 1e-4 ? sp / ws : vec4(0.0);

@@ -35,4 +35,4 @@ static func build(s: PatientState) -> Dictionary:
 	var tot: float = 0.0
 	for i: Dictionary in items:
 		tot += float(i["score"])
-	return {"items": items, "total": tot / items.size(), "complications": s.complications, "timeline": s.timeline}
+	return {"items": items, "total": tot / items.size(), "complications": s.complications, "timeline": s.timeline, "peak": s.zone_peak}

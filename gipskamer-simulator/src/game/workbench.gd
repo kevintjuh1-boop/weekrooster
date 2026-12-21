@@ -357,7 +357,7 @@ func _place_roll(t: float, th: float) -> void:
 ## Andere hand ondersteunt de vingers van de patient.
 func _support_hand() -> void:
 	var p: LimbProfile = state.profile; var h: HandRig = hands["L"]; var ax: Vector3 = _axis(); h.curl_goal = 0.35; h.thumb_goal = 0.1
-	var palm: Vector3 = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis * 0.088) + _normal(PI) * 0.030
+	var palm: Vector3 = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis * 0.118) + _normal(PI) * 0.044
 	h.place(palm, _reach("L", _normal(0.0)), _normal(0.0), "palm")
 
 func _tricot() -> void:

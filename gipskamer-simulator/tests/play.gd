@@ -96,3 +96,6 @@ func part_schermen() -> void:
 	g.finish_visit()
 	while g.busy: await process_frame
 	await shot("nabespreking"); print("MELD einde: ", g.view_name); quit()
+
+func part_nabespreking() -> void:
+	await begin(); var s: PatientState = g.state(); Trajectories.apply_cast(s, "B"); TimeSimulation.advance(s, 48.0, false); g.actor.sync_state(); g.open_view("debrief", g.session.close_patient(0)); await shot("nabespreking", 5); quit()

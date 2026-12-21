@@ -194,7 +194,7 @@ func has_kind(k: MaterialDefinition.Kind) -> bool:
 
 ## Doorgezaagd over de hele lengte? Iedere rij met harde laag moet minstens een zaagcel bevatten.
 func is_split() -> bool:
-	return cut_progress() >= 0.985
+	return cut_progress() >= 0.93   # het laatste randje breekt bij het spreiden
 
 func cut_progress() -> float:
 	var rows: int = 0

@@ -41,7 +41,7 @@ static func step(s: PatientState) -> void:
 	var seg: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0])
 	for z: int in LimbProfile.ZONE_COUNT:
 		var p: float = PressureSimulation.zone_pressure(sm, z, s.edema, st.edema_at_application, s.settle, st.split_gap_mm)
-		s.zone_pressure[z] = p; seg[z / 4] += p * 0.25
+		s.zone_pressure[z] = p; s.zone_peak[z] = maxf(s.zone_peak[z], p); seg[z / 4] += p * 0.25
 		var peak: float = PressureSimulation.zone_peak(sm, z, p)
 		var tol: float = prm.skin_tolerance * (1.15 - 0.4 * float(s.traits["skin_fragility"])) * (1.0 - 0.3 * s.macerat)
 		var dose: float = s.skin_dose[z]

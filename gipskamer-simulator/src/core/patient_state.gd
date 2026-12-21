@@ -46,6 +46,7 @@ var aid_hours: float = 0.0
 
 var skin_dose: PackedFloat32Array = PackedFloat32Array()
 var zone_pressure: PackedFloat32Array = PackedFloat32Array()
+var zone_peak: PackedFloat32Array = PackedFloat32Array()   ## hoogste druk per zone in het hele traject (nabespreking)
 var skin_stage: PackedByteArray = PackedByteArray()      ## 0 gaaf,1 roodheid,2 irritatie,3 blaar,4 drukplek
 var fracture: FractureSystem
 var profile: LimbProfile
@@ -65,7 +66,7 @@ static func create(c: PatientCase, s: int) -> PatientState:
 	p.profile = LimbProfile.load_model(c.model)
 	p.cast = CastLayerSystem.new(p.profile, CastState.new(p.profile.nt * p.profile.na))
 	p.fracture = FractureSystem.from_definition(c.fracture)
-	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
+	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.zone_peak.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
 	for k: String in ["skin_fragility", "bone_quality", "anxiety", "pain_sensitivity", "conscientiousness", "health_literacy", "activity_drive"]:
 		p.traits[k] = clampf(float(c.get(k)) + SimUtil.noise(s, "trait/" + k) * 0.08, 0.02, 0.98)
 	p.anxiety = p.traits["anxiety"]; p.adherence = p.traits["conscientiousness"]
@@ -106,7 +107,7 @@ func to_dict() -> Dictionary:
 	var f: Dictionary = {}
 	for k: String in FLOATS:
 		f[k] = get(k)
-	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "stage": SimUtil.pack_u8(skin_stage),
+	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
 		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
 
 static func from_dict(d: Dictionary) -> PatientState:
@@ -118,7 +119,7 @@ static func from_dict(d: Dictionary) -> PatientState:
 	p.start_hour = d["start"]
 	for k: String in FLOATS:
 		p.set(k, float(d["f"][k]))
-	p.skin_dose = SimUtil.unpack_f32(d["dose"]); p.zone_pressure = SimUtil.unpack_f32(d["zp"]); p.skin_stage = SimUtil.unpack_u8(d["stage"])
+	p.skin_dose = SimUtil.unpack_f32(d["dose"]); p.zone_pressure = SimUtil.unpack_f32(d["zp"]); p.zone_peak = SimUtil.unpack_f32(d["zpk"]) if d.has("zpk") else p.zone_pressure.duplicate(); p.skin_stage = SimUtil.unpack_u8(d["stage"])
 	p.fracture.load_dict(d["fracture"]); p.cast.state = CastState.from_dict(d["cast"]); p.cast.revision += 1
 	p.aid = StringName(d["aid"]); p.instructions = d["instr"]; p.complications = d["compl"]; p.traits = d["traits"]
 	p.timeline.assign(d["timeline"]); p.images.assign(d["images"])

@@ -32,7 +32,7 @@ func setup(g: Game) -> void:
 	prompt = UiKit.label("", 24); prompt.position = Vector2(560, 575); prompt.size = Vector2(800, 40); prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(prompt); root.add_child(prompt)
 	clock = UiKit.label("", 20); clock.position = Vector2(1330, 26); clock.size = Vector2(560, 30); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _shadow(clock); root.add_child(clock)
 	goals_panel = UiKit.panel(root, Rect2(28, 28, 400, 60), Color(0.05, 0.08, 0.10, 0.72)); goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; goals = UiKit.vbox(5); goals_panel.add_child(goals)
-	sub_box = UiKit.panel(root, Rect2(560, 900, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
+	sub_box = UiKit.panel(root, Rect2(560, 858, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
 	toast = UiKit.label("", 22, UiKit.WARN, true); toast.position = Vector2(510, 60); toast.size = Vector2(900, 60); toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(toast); root.add_child(toast)
 	_bench(); fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(fade)
 	fade_text = UiKit.label("", 34); fade_text.set_anchors_preset(Control.PRESET_FULL_RECT); fade_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; fade_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; fade_text.modulate.a = 0.0; root.add_child(fade_text)
@@ -49,7 +49,7 @@ func _bench() -> void:
 	v.add_child(HSeparator.new()); tool_opts = UiKit.scroll(v)
 	v.add_child(UiKit.button("Klaar, terug (Esc)", func() -> void: game.close_bench()))
 	var r: PanelContainer = UiKit.panel(bench_ui, Rect2(1500, 70, 392, 700)); var w: VBoxContainer = UiKit.vbox(6); r.add_child(w); w.add_child(UiKit.label("Bevindingen", 22, UiKit.ACC)); log_box = UiKit.scroll(w); metrics = UiKit.label("", 16, UiKit.DIM, true); w.add_child(metrics)
-	var b2: PanelContainer = UiKit.panel(bench_ui, Rect2(400, 968, 1070, 80)); b2.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h: VBoxContainer = UiKit.vbox(4); b2.add_child(h); hint = UiKit.label("", 18, UiKit.TXT, true); h.add_child(hint)
+	var b2: PanelContainer = UiKit.panel(bench_ui, Rect2(400, 940, 1070, 80)); b2.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h: VBoxContainer = UiKit.vbox(4); b2.add_child(h); hint = UiKit.label("", 18, UiKit.TXT, true); h.add_child(hint)
 	var g: HBoxContainer = UiKit.hbox(14); h.add_child(g); tension_text = UiKit.label("Spanning", 16, UiKit.DIM); g.add_child(tension_text); tension_bar = UiKit.bar(0.3, 220); g.add_child(tension_bar); g.add_child(UiKit.label("Uitharding", 16, UiKit.DIM)); cure_bar = UiKit.bar(0.0, 220); g.add_child(cure_bar)
 
 func bench_mode(on: bool) -> void:
@@ -97,14 +97,14 @@ func set_goals(title: String, items: Array) -> void:
 	_goal_key = key
 	UiKit.clear(goals); goals.add_child(UiKit.label(title, 19, UiKit.ACC, true))
 	for i: Array in items: goals.add_child(UiKit.label(("✓  " if i[1] else "○  ") + i[0], 17, UiKit.DIM if i[1] else UiKit.TXT, true))
-	goals_panel.reset_size.call_deferred()
+	pass
 
 func blackout(text: String, mid: Callable, hold: float = 0.9) -> void:
 	fade_text.text = text; var t: Tween = create_tween(); t.set_parallel(true); t.tween_property(fade, "color:a", 1.0, 0.45); t.tween_property(fade_text, "modulate:a", 1.0, 0.45); t.set_parallel(false); t.tween_interval(0.05); t.tween_callback(mid); t.tween_interval(hold); t.set_parallel(true); t.tween_property(fade, "color:a", 0.0, 0.6); t.tween_property(fade_text, "modulate:a", 0.0, 0.5)
 	await t.finished
 
 func _process(d: float) -> void:
-	_sub_t -= d; _toast_t -= d
+	_sub_t -= d; _toast_t -= d; goals_panel.size.y = 0.0; sub_box.size.y = 0.0
 	if _sub_t < 0.0: sub_box.visible = false
 	toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
 	if bench_ui.visible and game.state() != null:

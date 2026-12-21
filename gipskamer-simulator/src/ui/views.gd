@@ -114,6 +114,15 @@ static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
 	var r: VBoxContainer = UiKit.vbox(); r.custom_minimum_size.x = 640; b.add_child(r); r.add_child(UiKit.label("Wat er is ontstaan, en waardoor", 22, UiKit.ACC)); var rv: VBoxContainer = UiKit.scroll(r); var comp: Dictionary = d["complications"]
 	if comp.is_empty(): rv.add_child(UiKit.label("Geen complicaties.", 19))
 	for k: String in comp: rv.add_child(UiKit.label("%s (dag %d)" % [k.replace("_", " ").capitalize(), int(float(comp[k]["start"]) / 24.0) + 1], 20, UiKit.WARN)); rv.add_child(UiKit.label(comp[k]["oorzaak"], 17, UiKit.DIM, true))
+	r.add_child(UiKit.label("Hoogste druk per zone (fictieve schaal)", 20, UiKit.ACC)); var gr: GridContainer = GridContainer.new(); gr.columns = 5; r.add_child(gr); gr.add_child(UiKit.label("", 14))
+	var pk: PackedFloat32Array = d["peak"]
+	for q: String in LimbProfile.QUADRANTS: gr.add_child(UiKit.label(q, 15, UiKit.DIM))
+	for sg: int in LimbProfile.SEGMENTS.size():
+		var sn: Label = UiKit.label(LimbProfile.SEGMENTS[sg], 15, UiKit.DIM); sn.custom_minimum_size.x = 170; gr.add_child(sn)
+		for q: int in 4:
+			var cell: ColorRect = ColorRect.new(); cell.custom_minimum_size = Vector2(106, 22); var x: float = clampf(pk[sg * 4 + q], 0.0, 1.0); cell.color = Color.from_hsv(0.58 * (1.0 - x), 0.75, 0.35 + 0.5 * x); gr.add_child(cell)
+	r.add_child(UiKit.label("Tijdlijn", 20, UiKit.ACC)); var tv: VBoxContainer = UiKit.scroll(r)
+	for e: Dictionary in d["timeline"]: tv.add_child(UiKit.label("Dag %d  ·  %s" % [int(float(e["h"]) / 24.0) + 1, e["text"]], 16, UiKit.TXT, true))
 	r.add_child(UiKit.label("Scores en modellen zijn fictief en niet klinisch gevalideerd. Bedoeld om van te leren, niet voor echte patiëntenzorg.", 16, UiKit.DIM, true)); return u["root"]
 
 static func menu(g: Game) -> Control:
