@@ -1,0 +1,28 @@
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// Telt materiaaldikte langs de straal op: achtervlak +z, voorvlak -z. R = weke delen, G = bot, B = gips (in cm).
+uniform vec3 weight = vec3(0.0);
+uniform float shrink = 0.0;
+uniform float grain = 0.0;
+uniform float z_center = 0.5;
+uniform mat4 moved = mat4(1.0);
+uniform float blend_from = -1.0;      // >=0: huid; deel distaal van de breuk beweegt mee
+uniform float limb_span = 0.4;
+uniform float weave = 0.0;
+uniform float t_min = 0.03;
+varying vec3 lp; varying vec4 lc;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void vertex() {
+	lp = VERTEX; lc = COLOR; VERTEX -= NORMAL * shrink;
+	if (blend_from >= 0.0) { float t = COLOR.r * limb_span; VERTEX = mix(VERTEX, (moved * vec4(VERTEX, 1.0)).xyz, smoothstep(blend_from - 0.02, blend_from + 0.012, t)); }
+}
+void fragment() {
+	if (blend_from >= 0.0 && lc.r * limb_span < t_min) discard;
+	float z = (-VERTEX.z - z_center) * 100.0 * (FRONT_FACING ? -1.0 : 1.0);
+	float g = 1.0;
+	if (grain > 0.0) g += grain * ((vn(lp * 1500.0) * 0.8 + vn(lp * vec3(2600.0, 1500.0, 2600.0)) + vn(lp * 500.0) * 0.5) / 2.3 - 0.5) * 2.0;
+	if (weave > 0.0) g += weave * sin(UV.x * 2900.0) * sin(UV.y * 3300.0) * 0.4;
+	ALBEDO = weight * z * g; ALPHA = 1.0;
+}

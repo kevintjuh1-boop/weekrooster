@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FractureDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/fracture_definition.gd" id="1_u1pmm"]
+
+[resource]
+script = ExtResource("1_u1pmm")
+id = &"radius_distaal_sanne_de_wit"
+display_name = "Distale radiusfractuur, vrijwel niet verplaatst"
+ao_class = "2R3A2"
+dorsal_angulation = 5.0
+radial_deviation = 1.5
+dorsal_shift = 0.6
+shortening = 0.5
+rotation = 0.5
+instability = 0.25
+soft_tissue = 0.3

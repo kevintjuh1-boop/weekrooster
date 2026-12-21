@@ -35,4 +35,17 @@ func _init() -> void:
 	c.history = PackedStringArray(["Hypertensie", "Overgang op 50e"]); c.medication = PackedStringArray(["Amlodipine"]); c.allergies = "Pleisters (roodheid)"
 	c.fracture = load("res://data/fractures/radius_distaal_dorsaal.tres"); c.dialogue_file = "res://data/dialogue/ria_van_dijk.json"
 	ResourceSaver.save(c, "res://data/cases/ria_van_dijk.tres")
+	_case(c, &"henk_mulder", "Henk Mulder", "02-09-1953", 73, "man", "Gepensioneerd bouwvakker", "Woont met zijn vrouw, die slecht ter been is", "rechts", "Van een keukentrap gevallen op de uitgestrekte rechterhand.", ["Diabetes mellitus type 2", "Hypertensie"], ["Metformine", "Hydrochloorthiazide"], "geen bekend", &"patient_henk",
+		{"side": "R", "display_name": "Distale radiusfractuur met dorsale comminutie", "pattern": "metafysair, dorsale verbrijzeling", "ao_class": "2R3A3", "dorsal_angulation": 27.0, "shortening": 5.0, "dorsal_shift": 4.0, "radial_deviation": 8.0, "instability": 0.72, "soft_tissue": 0.45}, {"skin_fragility": 0.62, "bone_quality": 0.42, "anxiety": 0.28, "conscientiousness": 0.42, "health_literacy": 0.42, "activity_drive": 0.85, "pain_sensitivity": 0.35, "reduction_quality": 0.82}, 2002)
+	_case(c, &"sanne_de_wit", "Sanne de Wit", "21-05-1998", 28, "vrouw", "Grafisch ontwerper", "Woont samen, derde verdieping zonder lift", "rechts", "Met de fiets gevallen op tramrails, opvang met de linkerhand.", [], ["Orale anticonceptie"], "geen bekend", &"patient_sanne",
+		{"side": "L", "display_name": "Distale radiusfractuur, vrijwel niet verplaatst", "pattern": "dwars, metafysair", "ao_class": "2R3A2", "dorsal_angulation": 5.0, "shortening": 0.5, "dorsal_shift": 0.6, "radial_deviation": 1.5, "rotation": 0.5, "instability": 0.25, "soft_tissue": 0.3}, {"skin_fragility": 0.25, "bone_quality": 0.9, "anxiety": 0.45, "conscientiousness": 0.75, "health_literacy": 0.85, "activity_drive": 0.7, "pain_sensitivity": 0.55, "reduction_quality": 0.95}, 3003)
 	print("resources geschreven"); quit()
+
+func _case(base: PatientCase, id: StringName, naam: String, geb: String, age: int, sex: String, job: String, soc: String, hand: String, mech: String, hist: Array, med: Array, allerg: String, model: StringName, fr: Dictionary, traits: Dictionary, seed_value: int) -> void:
+	var c: PatientCase = base.duplicate_deep(Resource.DEEP_DUPLICATE_ALL)
+	c.id = id; c.patient_name = naam; c.birth_date = geb; c.age = age; c.sex = sex; c.occupation = job; c.social = soc; c.handedness = hand; c.mechanism = mech; c.history = PackedStringArray(hist); c.medication = PackedStringArray(med); c.allergies = allerg; c.model = model; c.default_seed = seed_value; c.dialogue_file = "res://data/dialogue/%s.json" % id
+	for k: String in fr: c.fracture.set(k, fr[k])
+	for k: String in traits: c.set(k, traits[k])
+	c.fracture.id = StringName("radius_distaal_" + String(id)); var fp: String = "res://data/fractures/%s.tres" % c.fracture.id
+	ResourceSaver.save(c.fracture, fp); c.fracture = ResourceLoader.load(fp, "", ResourceLoader.CACHE_MODE_REPLACE)
+	ResourceSaver.save(c, "res://data/cases/%s.tres" % id)

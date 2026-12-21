@@ -1,0 +1,98 @@
+extends SceneTree
+## Speelt de echte game via muisinvoer en maakt schermbeelden.  -- <map> <deel>
+var g: Game
+var out: String
+
+func _initialize() -> void:
+	_run()
+
+func frames(n: int) -> void:
+	for i: int in n: await process_frame
+
+func shot(n: String, wait: int = 4) -> void:
+	await frames(wait); RenderingServer.render_loop_enabled = true; await process_frame; await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/g_%s.png" % [out, n]); print("MELD beeld ", n, " ", Time.get_ticks_msec() / 1000, " s"); RenderingServer.render_loop_enabled = false   # tussen beelden niet tekenen: sneller
+
+func mouse(p: Vector2, press: int = -1) -> void:
+	if press >= 0:
+		var b: InputEventMouseButton = InputEventMouseButton.new(); b.button_index = MOUSE_BUTTON_LEFT; b.pressed = press == 1; b.position = p; g.bench._unhandled_input(b)
+	else:
+		var m: InputEventMouseMotion = InputEventMouseMotion.new(); m.position = p; m.relative = p - g.bench._mouse; g.bench._unhandled_input(m)
+
+func at(t: float, side: float = 0.0) -> Vector2:   ## schermpunt op de arm, side -1..1 = dwars
+	var b: Workbench = g.bench; var p: LimbProfile = g.state().profile; var c: Vector3 = g.actor.limb.global_transform * p.axis_point(t); var ax: Vector3 = b._axis(); var up: Vector3 = ax.cross((b.cam.global_position - c).normalized()).normalized(); return b.cam.unproject_position(c + up * side * 0.036)
+
+## Wikkelt met op-en-neergaande muisbewegingen van t_a naar t_b.
+func step() -> void:   ## spelstap zonder te tekenen
+	g.bench._process(1.0 / 15.0)
+	for h: String in g.bench.hands: (g.bench.hands[h] as HandRig)._process(1.0 / 15.0)
+	if g.bench.sling != null: g.bench.sling._physics_process(1.0 / 60.0)
+
+func roll(mat: StringName, w: float, t_a: float, t_b: float, strokes: int, tension: float) -> void:
+	g.bench.material = mat; g.bench.width = w; g.bench.tension = tension; g.bench.set_tool(Workbench.Tool.WRAP); await frames(3)
+	mouse(at(t_a)); await frames(1); mouse(at(t_a), 1); var n: int = strokes * 9
+	for i: int in n:
+		if g.bench._stroke == null: mouse(at(lerpf(t_a, t_b, float(i) / n)), 1)
+		mouse(at(lerpf(t_a, t_b, float(i) / n), sin(float(i) / 9.0 * PI * 2.0) * 1.35)); step()
+	mouse(g.bench._mouse, 0); await frames(1)
+
+func _run() -> void:
+	await process_frame; var a: PackedStringArray = OS.get_cmdline_user_args(); out = a[0]; root.size = Vector2i(1920, 1080) if not a.has("klein") else Vector2i(960, 540); root.content_scale_size = Vector2i(1920, 1080)
+	var t0: int = Time.get_ticks_msec(); g = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g); print("MELD geladen ", Time.get_ticks_msec() - t0); t0 = Time.get_ticks_msec(); await frames(2); print("MELD 2 frames ", Time.get_ticks_msec() - t0); pass
+	call("part_" + a[1])
+
+func begin(m: int = 2) -> void:
+	RenderingServer.render_loop_enabled = false; g.new_game(m as Session.Mode); await frames(3); g.seat_now(); g.actor.arrived.emit() if false else null; await frames(6)
+
+func part_wereld() -> void:
+	await shot("menu", 6); g.new_game(Session.Mode.TRAINING); await frames(30); await shot("lopen"); g.seat_now(); g.player.position = Vector3(4.9, 0.05, -2.4); g.player.face(0.35, -0.22); await shot("kamer", 12)
+	g.player.position = Vector3(6.5, 0.05, 0.0); g.player.face(PI * 0.5, 0.0); await shot("gang", 6); g.player.position = Vector3(6.8, 0.05, 2.2); g.player.face(PI * 0.75, -0.1); await shot("wacht", 6)
+	g.player.position = Vector3(22.0, 0.05, -2.2); g.player.face(-0.9, -0.1); await shot("rontgen", 6); g.player.position = Vector3(16.0, 0.05, 2.0); g.player.face(PI * 1.25, -0.1); await shot("seh", 6); quit()
+
+func part_gips() -> void:
+	await begin(); var s: PatientState = g.state(); g.open_bench(); await frames(14); g.bench.exam = "Palpatie"; g.bench.set_tool(Workbench.Tool.EXAM); mouse(at(s.profile.t_fracture)); await frames(2); mouse(at(s.profile.t_fracture), 1); await shot("onderzoek"); mouse(g.bench._mouse, 0)
+	s.fracture.reduce(0.9, s.hours); g.bench.set_tool(Workbench.Tool.TRICOT); await frames(24); var p: LimbProfile = s.profile
+	mouse(at(p.t_mcp - 0.01)); await frames(1); mouse(at(p.t_mcp - 0.01), 1)
+	for i: int in 14: mouse(at(lerpf(p.t_mcp - 0.01, 0.045, i / 13.0))); step()
+	mouse(g.bench._mouse, 0); await shot("tricot")
+	await roll(&"watten", 7.5, 0.09, p.t_mcp - 0.032, 8, 0.3); await shot("watten")
+	quit()
+
+func part_gips2() -> void:
+	await begin(); var s: PatientState = g.state(); var p: LimbProfile = s.profile; s.fracture.reduce(0.9, s.hours); s.cast.pull_stockinette(&"tricot", 0.045, p.t_mcp - 0.004, s.hours); Trajectories.wind(s.cast, &"watten", 7.5, 0.09, p.t_mcp - 0.03, 0.5, 0.25, s.hours); g.actor.sync_state(); g.open_bench(); g.bench.set_tool(Workbench.Tool.WRAP); await frames(18)
+	await roll(&"kunststof", 7.5, 0.10, p.t_mcp - 0.036, 9, 0.35)
+	mouse(at(0.15, 0.2)); await frames(1); mouse(at(0.15, 0.2), 1)
+	for i: int in 9: mouse(at(0.15 + i * 0.002, sin(i * 0.45) * 1.3)); step()
+	await shot("wikkelen", 0); mouse(g.bench._mouse, 0); g.bench.set_tool(Workbench.Tool.MOLD); await frames(3); mouse(at(p.t_fracture + 0.015)); await frames(2); mouse(at(p.t_fracture + 0.015), 1); await shot("modelleren", 8); mouse(g.bench._mouse, 0)
+	g.bench.set_tool(Workbench.Tool.FOLD); await frames(2); mouse(at(0.15), 1); mouse(at(0.15), 0); await shot("klaar", 4)
+	var m: PressureSimulation.Summary = s.refresh_summary(); print("MELD gips: watten %.2f mm, hard %.2f mm, spanning %.2f, circulair %s, model %.2f, lengte %.2f" % [m.pad_mean, m.rigid_mean, m.tension_mean, m.circular, m.mold_index, m.length_score]); quit()
+
+func part_zagen() -> void:
+	await begin(); var s: PatientState = g.state(); s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.cast.fold_edges(0.0); g.actor.sync_state(); g.open_bench(); g.bench.set_tool(Workbench.Tool.SAW); await frames(18); mouse(at(0.05)); await frames(1); mouse(at(0.05), 1)
+	for i: int in 52:
+		mouse(at(lerpf(0.05, 0.27, i / 36.0)))
+		step()
+		if i == 24: await shot("zagen", 0)
+	mouse(g.bench._mouse, 0); print("MELD gespleten: ", s.cast.is_split(), " ", s.cast.cut_progress()); g.bench.set_tool(Workbench.Tool.SPREAD); await frames(2); mouse(at(0.15), 1)
+	for i: int in 8: mouse(at(0.15) + Vector2(i * 14, 0)); step()
+	await shot("spreiden", 2); mouse(g.bench._mouse, 0); g.actor.set_heatmap(true); await shot("drukkaart", 3); quit()
+
+func part_mitella() -> void:
+	await begin(); var s: PatientState = g.state(); s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.cast.fold_edges(0.0); g.actor.sync_state(); g.open_bench(); g.bench.start_aid(&"mitella"); await frames(16); await shot("mitella1")
+	for i: int in 2:
+		var q: Vector2 = g.bench.cam.unproject_position(g.actor.skeleton.global_transform * g.bench.sling.corner[i]); var z: Vector2 = g.bench.cam.unproject_position(g.actor.skeleton.global_transform * g.bench.sling.neck_point(i)); mouse(q); mouse(q, 1)
+		for k: int in 18: mouse(q.lerp(z, k / 17.0)); step()
+		if i == 0: await shot("mitella2", 0)
+		await frames(4); mouse(z, 0)
+	print("MELD hulpmiddel: ", s.aid); await shot("mitella3", 14); quit()
+
+func part_schermen() -> void:
+	await begin(); var s: PatientState = g.state(); await g.take_image("PA"); await g.take_image("LAT"); g.open_view("pacs"); await shot("pacs", 6)
+	s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); g.actor.sync_state(); g.open_view("praten"); await shot("praten", 6); g.open_view("arts"); await shot("arts"); g.open_view("voorraad"); await frames(2); g.session.book(0, 14.0 * 24.0, "gipswissel"); g.open_view("epd"); await shot("epd")
+	g.finish_visit(); await create_timer(0.1).timeout
+	while g.busy: await process_frame
+	await shot("planning"); print("MELD na bezoek: scherm=", g.view_name, " open=", g.session.open_appointments().size()); g.call_next(); await frames(3)
+	while g.busy: await process_frame
+	g.seat_now(); await frames(3); print("MELD bezoek 2: ", g.session.visit.kind, " op ", Session.clock_text(g.session.now), " pijn ", snappedf(g.state().pain, 0.01)); g.save_game(); await frames(2); g.load_game(); await frames(4); print("MELD na laden: ", g.session.visit.kind, " ", g.state().case_def.patient_name)
+	g.finish_visit()
+	while g.busy: await process_frame
+	await shot("nabespreking"); print("MELD einde: ", g.view_name); quit()

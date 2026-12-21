@@ -24,8 +24,8 @@ var skin: ShaderMaterial
 var frag_shown: Transform3D = Transform3D.IDENTITY
 
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = Color(0.34, 0.45, 0.55)
-	load_model(s.case_def.model); sit()
+	state = s; cloth_tint = Color(0.34, 0.45, 0.55) if s.case_def.model == &"patient_ria" else Color.WHITE
+	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	var p: LimbProfile = s.profile
 	for kv: Array in [["limb_span", p.limb_span], ["t_wrist", p.t_wrist], ["t_end", p.t_mcp], ["t0", p.t0]]:
@@ -36,7 +36,7 @@ func setup(s: PatientState) -> void:
 	_zone_img = Image.create(4, 5, false, Image.FORMAT_RGBAF); _zone_tex = ImageTexture.create_from_image(_zone_img); skin.set_shader_parameter("zone_tex", _zone_tex)
 	var hi: Image = Image.create(8, 8, false, Image.FORMAT_RF); skin.set_shader_parameter("heat_tex", ImageTexture.create_from_image(hi))
 	frag_shown = s.fracture.fragment_transform(p)
-	set_layers(0); sync_state()
+	set_layers(0); sync_state(); sit(); set_arm(ArmPose.SLING, true)
 
 ## Limb-ruimte -> skeletruimte, direct uit de pose (BoneAttachment loopt een frame achter).
 func limb_xf() -> Transform3D:
@@ -91,7 +91,7 @@ func _target(p: ArmPose) -> Vector3:
 		ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.23, 0.795, sh.z + 0.395)
 		ArmPose.RAISED: return Vector3(sh.x + x * 0.22, 0.955, sh.z + 0.40)
 		ArmPose.SLING: return Vector3(sh.x - x * 0.15, sh.y - 0.145, sh.z + 0.205)
-	return pose.pos("lowerleg01.L") + Vector3(0, 0.1, -0.15)
+	return pose.pos("lowerleg01." + state.profile.side) + Vector3(0, 0.1, -0.15)
 
 func _solve_arm() -> void:
 	var s: String = state.profile.side; var x: float = 1.0 if s == "L" else -1.0
@@ -114,6 +114,8 @@ func _process(delta: float) -> void:
 	super(delta)
 	if state == null:
 		return
+	if arm_pose == ArmPose.SLING and (walking() or _trans < 1.0):
+		_wrist_to = _target(arm_pose); _wrist_now = _wrist_to if _arm_t >= 1.0 else _wrist_now
 	if _arm_t < 1.0:
 		_arm_t = minf(1.0, _arm_t + delta / 1.1); _wrist_now = _wrist_from.lerp(_wrist_to, smoothstep(0.0, 1.0, _arm_t))
 	var target: Transform3D = state.fracture.fragment_transform(state.profile)
@@ -128,6 +130,14 @@ func _process(delta: float) -> void:
 	expression["pijn"] = clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0)
 	expression["zorgen"] = clampf(state.anxiety * 0.9 - 0.15 - pain_flash, 0.0, 1.0)
 	expression["glimlach"] = clampf(state.trust * 1.2 - 0.55 - state.pain, 0.0, 0.7)
+	if _mood_t > 0.0:
+		_mood_t -= delta; expression[_mood] = maxf(float(expression.get(_mood, 0.0)), 0.75)
+
+var _mood: String = ""
+var _mood_t: float = 0.0
+
+func mood(m: String) -> void:
+	_mood = m; _mood_t = 4.0
 
 func react(p: float) -> void:
 	pain_flash = maxf(pain_flash, p)

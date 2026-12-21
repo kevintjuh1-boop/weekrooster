@@ -18,6 +18,14 @@ var _talk: float = 0.0
 var hair_tint: Color = Color.WHITE
 var cloth_tint: Color = Color.WHITE
 var sitting: bool = false
+signal arrived
+var _path: Array[Vector3] = []
+var _phase: float = 0.0
+var _from: Array[Quaternion] = []
+var _to: Array[Quaternion] = []
+var _root_from: Vector3
+var _root_to: Vector3
+var _trans: float = 1.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func load_model(n: StringName) -> void:
@@ -101,6 +109,58 @@ func stand() -> void:
 		var x: float = 1.0 if s == "L" else -1.0
 		pose.aim("upperarm01." + s, "lowerarm01." + s, Vector3(x * 0.16, -1.0, 0.0)); pose.aim("lowerarm01." + s, "wrist." + s, Vector3(x * 0.10, -1.0, 0.22)); relax_fingers(s, 0.3)
 
+## Vloeiend van de huidige houding naar een andere (zitten, opstaan).
+func transition(f: Callable) -> void:
+	_from.clear(); _to.clear(); var ri: int = pose.b("root")
+	for i: int in skeleton.get_bone_count():
+		_from.append(skeleton.get_bone_pose_rotation(i))
+	_root_from = skeleton.get_bone_pose_position(ri); f.call()
+	for i: int in skeleton.get_bone_count():
+		_to.append(skeleton.get_bone_pose_rotation(i))
+	_root_to = skeleton.get_bone_pose_position(ri); _trans = 0.0; _apply_transition(0.0)
+
+func _apply_transition(delta: float) -> void:
+	_trans = minf(1.0, _trans + delta / 1.0); var k: float = smoothstep(0.0, 1.0, _trans)
+	for i: int in _to.size():
+		skeleton.set_bone_pose_rotation(i, _from[i].slerp(_to[i], k))
+	skeleton.set_bone_pose_position(pose.b("root"), _root_from.lerp(_root_to, k))
+
+func walk(points: Array[Vector3]) -> void:
+	_path = points.duplicate(); _phase = 0.0; sitting = false
+
+func walking() -> bool:
+	return not _path.is_empty()
+
+func _walk(delta: float) -> void:
+	var to: Vector3 = _path[0] - position; to.y = 0.0
+	if to.length() < 0.06:
+		_path.remove_at(0)
+		if _path.is_empty():
+			stand(); arrived.emit()
+		return
+	var sp: float = 1.05; var yaw: float = atan2(to.x, to.z); var turn: float = angle_difference(rotation.y, yaw)
+	rotation.y += clampf(turn, -3.2 * delta, 3.2 * delta); sp *= clampf(1.0 - absf(turn) / 1.6, 0.15, 1.0)
+	position += to.normalized() * minf(sp * delta, to.length()); _phase = fposmod(_phase + sp * delta / 1.18, 1.0)
+	_gait()
+
+## Procedurele loopcyclus: voeten staan stil in de standfase, bekken en armen bewegen mee.
+func _gait() -> void:
+	stand(); var ri: int = pose.b("root")
+	skeleton.set_bone_pose_position(ri, skeleton.get_bone_rest(ri).origin + Vector3(0.012 * sin(_phase * TAU), -0.028 + 0.012 * cos(_phase * TAU * 2.0), 0))
+	for s: String in ["L", "R"]:
+		var x: float = 1.0 if s == "L" else -1.0; var ph: float = fposmod(_phase + (0.0 if s == "L" else 0.5), 1.0); var an: Vector3 = pose.rest_pos("foot." + s)
+		var z: float; var up: float = 0.0; var pitch: float = 0.0
+		if ph < 0.58:
+			z = lerpf(0.29, -0.30, ph / 0.58); pitch = -0.30 * clampf(1.0 - ph / 0.08, 0.0, 1.0) + 0.55 * smoothstep(0.42, 0.58, ph); up = 0.05 * smoothstep(0.44, 0.58, ph)
+		else:
+			var k: float = (ph - 0.58) / 0.42; z = lerpf(-0.30, 0.29, smoothstep(0.0, 1.0, k)); up = 0.05 * (1.0 - k) + 0.075 * sin(k * PI); pitch = lerpf(0.55, -0.30, k)
+		var hip: Vector3 = pose.pos("upperleg01." + s)
+		pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * 0.8, an.y + up, an.z + z), hip + Vector3(x * 0.05, -0.4, 1.0))
+		var toe: Vector3 = (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized().rotated(Vector3.RIGHT, pitch)
+		pose.aim("foot." + s, "toe2-1." + s, toe)
+		var sw: float = -sin((_phase + (0.0 if s == "L" else 0.5)) * TAU + 1.3) * 0.32
+		pose.aim("upperarm01." + s, "lowerarm01." + s, Vector3(x * 0.15, -1.0, sw)); pose.aim("lowerarm01." + s, "wrist." + s, Vector3(x * 0.06, -1.0, sw + 0.28)); relax_fingers(s, 0.35)
+
 func finger_axis(s: String) -> Vector3:
 	# buigas = van pink- naar wijsvingerknokkel, teken zo gekozen dat positief = naar de handpalm
 	return (pose.rest_pos("finger2-1." + s) - pose.rest_pos("finger5-1." + s)).normalized() * (1.0 if s == "L" else -1.0)
@@ -111,6 +171,10 @@ func relax_fingers(s: String, a: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta; _blink -= delta
+	if _trans < 1.0:
+		_apply_transition(delta)
+	elif walking():
+		_walk(delta)
 	if _blink < 0.0:
 		_blink = rng.randf_range(2.2, 5.5)
 	var bl: float = clampf(1.0 - absf(_blink - 0.09) / 0.09, 0.0, 1.0) if _blink < 0.18 else 0.0

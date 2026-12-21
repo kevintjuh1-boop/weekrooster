@@ -30,7 +30,7 @@ func _ensure(i: int) -> void:
 		var k: int = nodes.size()
 		var m: MeshInstance3D = MeshInstance3D.new(); var g: CastMeshGenerator.LayerMesh = CastMeshGenerator.create(state.profile)
 		var id: StringName = state.cast.state.layers[k].material
-		var sm: ShaderMaterial = ShaderMaterial.new(); sm.shader = load("res://src/cast/bandage.gdshader"); sm.set_shader_parameter("base_color", GameDatabase.material(id).color); sm.set_shader_parameter("weave", WEAVE.get(id, 2))
+		var sm: ShaderMaterial = ShaderMaterial.new(); sm.shader = load("res://src/cast/bandage.gdshader"); sm.set_shader_parameter("base_color", GameDatabase.material(id).color); sm.set_shader_parameter("weave", WEAVE.get(id, 2)); sm.set_shader_parameter("alpha_cut", 0.4 if GameDatabase.material(id).stiffness > 0.0 else 0.03)
 		m.mesh = g.mesh; m.material_override = sm; m.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; add_child(m)
 		nodes.append(m); gen.append(g)
 

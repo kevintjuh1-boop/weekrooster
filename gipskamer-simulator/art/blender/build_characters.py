@@ -132,6 +132,15 @@ def fit(meta, a, Q):
     sc = np.array([abs(Q[x][i] - Q[y][i]) / ref for i, (x, y, ref) in enumerate(meta["scale"])])
     return (Q[r] * w[..., None]).sum(1) + d * sc, r, w
 deleted = np.zeros(len(P), bool); parts = []
+if cfg.get("hands"):   # alleen gehandschoende handen + onderarm van de speler
+    for sd_ in "LR":
+        w_ = W[:, [i for n_, i in kidx.items() if n_.endswith("." + sd_) and n_.startswith(("wrist", "metacarpal", "finger", "lowerarm02"))]].sum(1)
+        kf_ = (w_[mh.faces] > .5).all(1); us = np.unique(mh.faces[kf_]); rm = -np.ones(len(P), int); rm[us] = np.arange(len(us))
+        ob_ = mesh_object("hand_" + sd_, P[us], rm[mh.faces[kf_]], mh.uv, mh.fuv[kf_], material("handschoen", None, False, .45, (.16, .30, .62)), W[us])
+        md_ = ob_.modifiers.new("s", "SUBSURF"); md_.levels = 1; bpy.context.view_layer.objects.active = ob_; bpy.ops.object.modifier_move_to_index(modifier="s", index=0); bpy.ops.object.modifier_apply(modifier="s")
+    for o in bpy.data.objects: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, name + ".glb"), export_skins=True, export_morph=False, export_animations=False, export_yup=True)
+    print("KLAAR", name); sys.exit(0)
 def add_proxy(file, nm, tex, alpha, rough, hide=False, keys=False, push=0.0, color=None):
     meta, a = load_pack(file); V, r, w = fit(meta, a, P); F, U = quads(a)
     ww = (W[r] * np.clip(w, 0, None)[..., None]).sum(1); ww /= np.maximum(ww.sum(1, keepdims=True), 1e-6)
@@ -153,7 +162,8 @@ if anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
     el = np.array(J[f"lowerarm01.{side}____head"]) / S; wr = np.array(J[f"wrist.{side}____head"]) / S
     ax = (wr - el) / np.linalg.norm(wr - el); sg = 1 if side == "L" else -1
     def forearm(V): return ((V - el) @ ax > -0.45) & (V[:, 0] * sg > el[0] * sg - .6)
-    deleted[forearm(P)] = False
+    sh_ = np.array(J[f"upperarm01.{side}____head"]) / S; ua_ = (sh_ - el) / np.linalg.norm(sh_ - el)
+    deleted[forearm(P) & ((P - el) @ ua_ < np.linalg.norm(sh_ - el) * .45)] = False   # niet onder de mouw/schouder
     bm = bmesh.new(); bm.from_mesh(outfit.data); Vb = np.array([v.co for v in bm.verts]); bm.verts.ensure_lookup_table()
     Vm = np.stack([Vb[:, 0], Vb[:, 2], -Vb[:, 1]], 1) / S
     m_ = ((Vm - el) @ ax > -0.2) & (Vm[:, 0] * sg > el[0] * sg - .6)
@@ -169,6 +179,16 @@ if anat:
     lat = (P[:13380, 0] * sg > el[0] * sg - .6)
     def swell(t): return 0.007 * np.exp(-((t - L_ * .97) / .055) ** 2) + .0028 * (t > L_ * .9) * np.exp(-((t - L_ - .09) / .07) ** 2)
     Q = P.copy(); Q[:13380] += N * (swell(t_) * lat)[:, None] / S; body_keys["zwelling"] = Q
+# huid die onder kleding ligt verwijderen (rand van 1 ring blijft staan), anders prikt die er bij bewegen doorheen
+bpy.context.view_layer.update(); _o = [np.array([v.co for v in outfit.data.vertices]), [tuple(p.vertices) for p in outfit.data.polygons]]
+from mathutils.bvhtree import BVHTree as _BT
+_bv = _BT.FromPolygons([Vector(x) for x in _o[0]], _o[1]); _m = bpy.data.meshes.new("n"); _m.from_pydata([tuple(x) for x in B(P[:13380] * S)], [], F.tolist()); _m.update()
+cov_ = np.zeros(len(P), bool)
+for i_, v_ in enumerate(_m.vertices):
+    h_ = _bv.ray_cast(v_.co - v_.normal * .012, v_.normal, .05); cov_[i_] = h_[0] is not None
+for _ in range(2):
+    open_ = np.zeros(len(P), bool); open_[np.unique(F[~cov_[F].all(1)])] = True; cov_ &= ~open_
+keepF &= ~cov_[F].all(1)
 used = np.unique(F[keepF]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
 body = mesh_object("lichaam", P[used], remap[F[keepF]], mh.uv, mh.fuv[keepF],
                    material("huid", cat["skins"][cfg["skin"]]["material"].get("bare") or f"skin_{cfg['skin']}.jpg", False, .5), W[used], {k: q[used] for k, q in body_keys.items()})

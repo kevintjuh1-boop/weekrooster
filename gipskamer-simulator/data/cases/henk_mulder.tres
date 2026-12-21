@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/radius_distaal_henk_mulder.tres" id="1_2wcc8"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_lc8sf"]
+
+[resource]
+script = ExtResource("2_lc8sf")
+id = &"henk_mulder"
+patient_name = "Henk Mulder"
+birth_date = "02-09-1953"
+age = 73
+sex = "man"
+occupation = "Gepensioneerd bouwvakker"
+social = "Woont met zijn vrouw, die slecht ter been is"
+handedness = "rechts"
+mechanism = "Van een keukentrap gevallen op de uitgestrekte rechterhand."
+history = PackedStringArray("Diabetes mellitus type 2", "Hypertensie")
+medication = PackedStringArray("Metformine", "Hydrochloorthiazide")
+model = &"patient_henk"
+fracture = ExtResource("1_2wcc8")
+dialogue_file = "res://data/dialogue/henk_mulder.json"
+default_seed = 2002
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.62
+bone_quality = 0.42
+anxiety = 0.28
+pain_sensitivity = 0.35
+conscientiousness = 0.42
+health_literacy = 0.42
+activity_drive = 0.85
+reduction_quality = 0.82

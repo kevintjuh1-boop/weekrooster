@@ -224,7 +224,7 @@ for i in range(5): ms.cyl((-.52 + i * .26, 0, .25), (-.52 + i * .26, -.08, .27),
 ms.box((-.52, -.05, .02), (.17, .03, .42), "plastic_blue", .014); ms.box((-.26, -.05, .03), (.15, .03, .38), "gauze", .014); ms.box((0, -.05, 0), (.13, .05, .36), "dark_metal", .02); ms.box((.26, -.05, .05), (.1, .05, .3), "foam", .02); ms.box((.52, -.05, .02), (.15, .03, .4), "vinyl", .014); ms.done()
 cr = G("nc_krukken", (.22, 1.9, 0), 90)
 for a in (-.12, .12): cr.cyl((a, .02, 0), (a, -.02, .95), .011, "steel", seg=10); cr.cyl((a, 0, .92), (a + .11, -.04, .93), .014, "rubber", seg=10); cr.cyl((a, -.02, .95), (a, .03, 1.2), .011, "steel", seg=10); cr.lathe([(.05, 0), (.052, .04)], (a, .0, 1.2), "plastic_grey", 14)
-cr.done(); bin_("prop_afvalbak_g", 5.55, 4.6); poster("nc_poster_gips", 7.93, 3.2, 1.6, -90); gel("nc_handgel", 3.2, 1.41, 180); clock(4.2, 1.375, 180)
+cr.done(); bin_("prop_afvalbak_g", 7.62, 2.35); poster("nc_poster_gips", 7.93, 3.2, 1.6, -90); gel("nc_handgel", 3.2, 1.41, 180); clock(4.2, 1.375, 180)
 lb = G("nc_lichtbak", (6.6, 7.17, 1.65)); lb.box((0, 0, 0), (.9, .06, .55), "dark_metal", .008); lb.box((0, -.032, 0), (.86, .004, .5), "screen", 0); lb.done(); mark("mk_lichtbak", (6.6, 7.13, 1.65)); mark("mk_spawn", (4.4, 2.1, 0), 0)
 mark("mk_arts", (5.5, 4.9, 0), 40)
 # --- opslag

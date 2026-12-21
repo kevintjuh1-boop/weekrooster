@@ -73,7 +73,7 @@ static func sensibility(s: PatientState, area: String) -> Finding:
 	var v: float = s.sens_median if area == "n. medianus" else s.sens_ulnar if area == "n. ulnaris" else s.sens_radial
 	v += _n(s, "sens" + area) * 0.05
 	var where: String = {"n. medianus": "top wijsvinger", "n. ulnaris": "top pink", "n. radialis": "handrug bij duim"}[area]
-	var t: String = "voelt de aanraking niet" if v < 0.35 else "doof, tintelend gevoel" if v < 0.72 else "iets anders dan rechts" if v < 0.88 else "normaal gevoel"
+	var t: String = "voelt de aanraking niet" if v < 0.35 else "doof, tintelend gevoel" if v < 0.72 else "iets anders dan de andere hand" if v < 0.88 else "normaal gevoel"
 	return _f(s, "Sensibiliteit", "%s (%s)" % [where, area], t.capitalize() + ".", v < 0.72, 0.0, v)
 
 static func motor_test(s: PatientState, move: String) -> Finding:
@@ -89,7 +89,7 @@ static func passive_stretch(s: PatientState) -> Finding:
 static func range_of_motion(s: PatientState) -> Finding:
 	if s.summary.rigid_present:
 		return _f(s, "Gewrichtsfunctie", "pols", "De pols is geïmmobiliseerd; niet te testen. Vingers buigen voor %d%%." % int(s.finger_mobility * 100.0), s.finger_mobility < 0.62, s.pain * 0.3)
-	return _f(s, "Gewrichtsfunctie", "pols", "Polsbeweging ongeveer %d%% van rechts, vingers %d%%, schouder %d%%." % [int(roundf(s.wrist_mobility * 20.0)) * 5, int(roundf(s.finger_mobility * 20.0)) * 5, int(roundf(s.shoulder_mobility * 20.0)) * 5], s.wrist_mobility < 0.7, SimUtil.sat((1.0 - s.fracture.callus) * 0.8), s.wrist_mobility)
+	return _f(s, "Gewrichtsfunctie", "pols", "Polsbeweging ongeveer %d%% van de andere zijde, vingers %d%%, schouder %d%%." % [int(roundf(s.wrist_mobility * 20.0)) * 5, int(roundf(s.finger_mobility * 20.0)) * 5, int(roundf(s.shoulder_mobility * 20.0)) * 5], s.wrist_mobility < 0.7, SimUtil.sat((1.0 - s.fracture.callus) * 0.8), s.wrist_mobility)
 
 static func ask_nrs(s: PatientState) -> int:
 	var v: int = clampi(int(roundf(s.pain * 10.0 + _n(s, "nrs") * 0.6 + (s.anxiety - 0.4) * 1.2)), 0, 10)

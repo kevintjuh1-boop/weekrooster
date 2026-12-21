@@ -1,0 +1,114 @@
+class_name Hud
+extends CanvasLayer
+## Altijd zichtbare laag: richtpunt, aanwijzing, klok, doelen, ondertitels, werkbankpaneel.
+
+var root: Control
+var prompt: Label
+var cross: Panel
+var clock: Label
+var goals: VBoxContainer
+var goals_panel: PanelContainer
+var sub: Label
+var sub_box: PanelContainer
+var toast: Label
+var fade: ColorRect
+var fade_text: Label
+var bench_ui: Control
+var tool_opts: VBoxContainer
+var log_box: VBoxContainer
+var hint: Label
+var tension_bar: ProgressBar
+var tension_text: Label
+var cure_bar: ProgressBar
+var metrics: Label
+var _sub_t: float = 0.0
+var _toast_t: float = 0.0
+var game: Game
+var _tool_buttons: Dictionary = {}
+
+func setup(g: Game) -> void:
+	game = g; root = Control.new(); root.theme = UiKit.theme(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
+	cross = Panel.new(); cross.add_theme_stylebox_override("panel", UiKit.box(Color(1, 1, 1, 0.75), 4, 0)); cross.size = Vector2(6, 6); cross.set_anchors_preset(Control.PRESET_CENTER); cross.position = Vector2(957, 537); cross.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(cross)
+	prompt = UiKit.label("", 24); prompt.position = Vector2(560, 575); prompt.size = Vector2(800, 40); prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(prompt); root.add_child(prompt)
+	clock = UiKit.label("", 20); clock.position = Vector2(1330, 26); clock.size = Vector2(560, 30); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _shadow(clock); root.add_child(clock)
+	goals_panel = UiKit.panel(root, Rect2(28, 28, 400, 60), Color(0.05, 0.08, 0.10, 0.72)); goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; goals = UiKit.vbox(5); goals_panel.add_child(goals)
+	sub_box = UiKit.panel(root, Rect2(560, 900, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
+	toast = UiKit.label("", 22, UiKit.WARN, true); toast.position = Vector2(510, 60); toast.size = Vector2(900, 60); toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(toast); root.add_child(toast)
+	_bench(); fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(fade)
+	fade_text = UiKit.label("", 34); fade_text.set_anchors_preset(Control.PRESET_FULL_RECT); fade_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; fade_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; fade_text.modulate.a = 0.0; root.add_child(fade_text)
+
+func _shadow(l: Label) -> void:
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("shadow_outline_size", 5)
+
+func _bench() -> void:
+	bench_ui = Control.new(); bench_ui.set_anchors_preset(Control.PRESET_FULL_RECT); bench_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; bench_ui.visible = false; root.add_child(bench_ui)
+	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); v.add_child(UiKit.label("Handelingen", 22, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Tricot aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.MOLD, "Modelleren"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Gips spreiden"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	for n: Array in names:
+		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 18); v.add_child(b); _tool_buttons[n[0]] = b
+	v.add_child(HSeparator.new()); tool_opts = UiKit.scroll(v)
+	v.add_child(UiKit.button("Klaar, terug (Esc)", func() -> void: game.close_bench()))
+	var r: PanelContainer = UiKit.panel(bench_ui, Rect2(1500, 70, 392, 700)); var w: VBoxContainer = UiKit.vbox(6); r.add_child(w); w.add_child(UiKit.label("Bevindingen", 22, UiKit.ACC)); log_box = UiKit.scroll(w); metrics = UiKit.label("", 16, UiKit.DIM, true); w.add_child(metrics)
+	var b2: PanelContainer = UiKit.panel(bench_ui, Rect2(400, 968, 1070, 80)); b2.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h: VBoxContainer = UiKit.vbox(4); b2.add_child(h); hint = UiKit.label("", 18, UiKit.TXT, true); h.add_child(hint)
+	var g: HBoxContainer = UiKit.hbox(14); h.add_child(g); tension_text = UiKit.label("Spanning", 16, UiKit.DIM); g.add_child(tension_text); tension_bar = UiKit.bar(0.3, 220); g.add_child(tension_bar); g.add_child(UiKit.label("Uitharding", 16, UiKit.DIM)); cure_bar = UiKit.bar(0.0, 220); g.add_child(cure_bar)
+
+func bench_mode(on: bool) -> void:
+	bench_ui.visible = on; cross.visible = not on; prompt.visible = not on; goals_panel.visible = not on
+	if on: UiKit.clear(log_box); options()
+
+func options() -> void:
+	UiKit.clear(tool_opts); var b: Workbench = game.bench
+	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool)
+	hint.text = Workbench.HINTS[b.tool]; var g: ButtonGroup = ButtonGroup.new()
+	var add: Callable = func(t: String, on: bool, cb: Callable) -> void:
+		var x: Button = UiKit.button(t, cb, true, on); x.button_group = g; x.add_theme_font_size_override("font_size", 17); tool_opts.add_child(x)
+	match b.tool:
+		Workbench.Tool.EXAM:
+			for e: String in Workbench.EXAMS: add.call(e, b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
+		Workbench.Tool.WRAP:
+			for id: StringName in [&"watten", &"kunststof", &"kalkgips", &"softcast", &"zwachtel"]:
+				var m: MaterialDefinition = GameDatabase.material(id)
+				for w: float in m.widths_cm: add.call("%s %s cm  (%d)" % [m.display_name, str(w).trim_suffix(".0"), int(game.session.stock.get(String(id), 0))], b.material == id and b.width == w, func() -> void: b.material = id; b.width = w; b.set_tool(Workbench.Tool.WRAP))
+		Workbench.Tool.AID:
+			for id: StringName in GameDatabase.aids():
+				var a: AidDefinition = GameDatabase.aid(id); add.call(a.display_name, b.sling != null and b.sling.aid == id, func() -> void: b.start_aid(id)); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [a.pros[0], a.cons[0]], 14, UiKit.DIM, true))
+			tool_opts.add_child(UiKit.button("Hulpmiddel afdoen", func() -> void: b.remove_aid()))
+	if b._new_rigid and game.state().cast.state.cure < 1.0:
+		tool_opts.add_child(UiKit.button("Wachten tot het hard is", func() -> void: game.state().cast.cure_step(30.0); b.minutes += 8.0; b._rebuild()))
+	if b.training:
+		tool_opts.add_child(UiKit.label("Opleiding", 16, UiKit.ACC)); var h: Button = UiKit.button("Drukkaart (fictief)", func() -> void: pass, true, false); h.toggled.connect(func(on: bool) -> void: game.actor.set_heatmap(on)); tool_opts.add_child(h)
+		var o: OptionButton = OptionButton.new(); tool_opts.add_child(o)
+		for t: String in ["Laag: huid", "Laag: spieren", "Laag: botten"]: o.add_item(t)
+		o.item_selected.connect(func(i: int) -> void: game.actor.set_layers(i))
+
+func add_finding(f: ClinicalAssessment.Finding) -> void:
+	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [f.action, f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
+
+func say(t: String, sec: float) -> void:
+	sub.text = t; sub_box.visible = true; _sub_t = sec + 0.6
+
+func notify_text(t: String) -> void:
+	toast.text = t; _toast_t = 4.0
+
+var _goal_key: String = ""
+func set_goals(title: String, items: Array) -> void:
+	var key: String = title + str(items)
+	if key == _goal_key: return
+	_goal_key = key
+	UiKit.clear(goals); goals.add_child(UiKit.label(title, 19, UiKit.ACC, true))
+	for i: Array in items: goals.add_child(UiKit.label(("✓  " if i[1] else "○  ") + i[0], 17, UiKit.DIM if i[1] else UiKit.TXT, true))
+	goals_panel.reset_size.call_deferred()
+
+func blackout(text: String, mid: Callable, hold: float = 0.9) -> void:
+	fade_text.text = text; var t: Tween = create_tween(); t.set_parallel(true); t.tween_property(fade, "color:a", 1.0, 0.45); t.tween_property(fade_text, "modulate:a", 1.0, 0.45); t.set_parallel(false); t.tween_interval(0.05); t.tween_callback(mid); t.tween_interval(hold); t.set_parallel(true); t.tween_property(fade, "color:a", 0.0, 0.6); t.tween_property(fade_text, "modulate:a", 0.0, 0.5)
+	await t.finished
+
+func _process(d: float) -> void:
+	_sub_t -= d; _toast_t -= d
+	if _sub_t < 0.0: sub_box.visible = false
+	toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
+	if bench_ui.visible and game.state() != null:
+		var b: Workbench = game.bench; var show_t: float = b._tension_now if b._stroke != null else b.tension; tension_bar.value = show_t; tension_text.text = "Spanning %d%%" % int(show_t * 100); (tension_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UiKit.BAD if show_t > 0.7 else UiKit.WARN if show_t > 0.5 or show_t < 0.12 else UiKit.ACC
+		cure_bar.value = game.state().cast.state.cure if game.state().cast.rigid_mean() > 0.0 else 0.0
+		if b.training and Engine.get_process_frames() % 20 == 0:
+			var m: PressureSimulation.Summary = game.state().refresh_summary(); metrics.text = "Polstering %.1f mm, dunst bij bot %.1f mm\nGipsdikte %.1f mm · modellering %d%%\n%s" % [m.pad_mean, m.pad_min_prominence, m.rigid_mean, int(m.mold_index * 100), "Rand voorbij de knokkels!" if m.distal_limit > 0.002 and m.rigid_present else ""]

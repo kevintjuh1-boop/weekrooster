@@ -1,0 +1,128 @@
+class_name Session
+extends RefCounted
+## Spelsessie: gedeelde ziekenhuisklok, patienten, afspraken en voorraad. Zuivere logica, los van de 3D-wereld.
+
+enum Mode { CAREER, SANDBOX, TRAINING, EXAM }
+const MODE_NAMES: PackedStringArray = ["Carrière", "Vrije sandbox", "Opleiding", "Examen"]
+const VISITS: Dictionary = {"intake": "Eerste behandeling", "spoed": "Spoedcontrole", "gipscontrole": "Gipscontrole", "controlefoto": "Controlefoto en gipscontrole", "gipswissel": "Gipswissel", "verwijderen": "Gips verwijderen", "functie": "Functieonderzoek en revalidatie"}
+const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit"]
+
+class Appointment extends RefCounted:
+	var patient: int
+	var at: float          ## absolute uren sinds start van de sessie
+	var kind: String
+	var note: String = ""
+	var done: bool = false
+
+var mode: Mode = Mode.TRAINING
+var now: float = 0.0                   ## uren sinds dag 1, 08:00
+var patients: Array[PatientState] = []
+var offsets: PackedFloat32Array = PackedFloat32Array()   ## now - patient.hours
+var closed: PackedByteArray = PackedByteArray()
+var agenda: Array[Appointment] = []
+var stock: Dictionary = {}
+var current: int = -1
+var visit: Appointment
+var seed_value: int = 1
+var debriefs: Array[Dictionary] = []
+
+static func create(m: Mode, s: int = 1) -> Session:
+	var x: Session = Session.new(); x.mode = m; x.seed_value = s
+	for id: StringName in GameDatabase.materials():
+		x.stock[String(id)] = GameDatabase.material(id).stock_start
+	return x
+
+func add_patient(case_id: StringName, case_seed: int, at: float, generated: bool = false) -> int:
+	var c: PatientCase = GameDatabase.patient_case(case_id)
+	if generated:
+		c = CaseGenerator.generate(c, case_seed)
+	var p: PatientState = PatientState.create(c, case_seed); p.generated = generated
+	p.start_hour = fposmod(8.0 + at - p.hours + p.hours, 24.0)
+	patients.append(p); offsets.append(at - p.hours); closed.append(0)
+	book(patients.size() - 1, at, "intake", c.mechanism)
+	return patients.size() - 1
+
+func book(p: int, at: float, kind: String, note: String = "") -> Appointment:
+	var a: Appointment = Appointment.new(); a.patient = p; a.at = at; a.kind = kind; a.note = note
+	agenda.append(a); agenda.sort_custom(func(x: Appointment, y: Appointment) -> bool: return x.at < y.at)
+	return a
+
+func open_appointments() -> Array[Appointment]:
+	return agenda.filter(func(a: Appointment) -> bool: return not a.done)
+
+func next_appointment() -> Appointment:
+	var o: Array[Appointment] = open_appointments()
+	return o[0] if not o.is_empty() else null
+
+## Zet de klok vooruit. Alle patienten leven verder; wie klachten krijgt, komt eerder terug als spoedcontrole.
+func travel(to: float) -> Appointment:
+	var goal: float = to
+	var early: Appointment = null
+	for i: int in patients.size():
+		if closed[i] or i == current or _waiting_intake(i):
+			continue
+		var s: PatientState = patients[i]; var trial: PatientState = PatientState.from_dict(s.to_dict())
+		var r: TimeSimulation.Result = TimeSimulation.advance(trial, goal - offsets[i] - s.hours)
+		if r.reason == TimeSimulation.Stop.CONTACT:
+			var t: float = offsets[i] + trial.hours
+			if t < goal:
+				goal = t; early = Appointment.new(); early.patient = i; early.at = goal; early.kind = "spoed"
+	for i: int in patients.size():
+		if closed[i] or i == current or _waiting_intake(i):
+			continue
+		TimeSimulation.advance(patients[i], goal - offsets[i] - patients[i].hours, false)
+	now = maxf(now, goal)
+	if early != null:
+		patients[early.patient].log_event("contact", "De patiënt belt met klachten en komt met spoed terug.")
+		return book(early.patient, goal, "spoed", "Belt met klachten.")
+	return null
+
+func _waiting_intake(i: int) -> bool:
+	return agenda.any(func(a: Appointment) -> bool: return a.patient == i and a.kind == "intake" and not a.done)
+
+func start_visit(a: Appointment) -> void:
+	now = maxf(now, a.at); visit = a; current = a.patient
+	patients[current].hours = now - offsets[current]
+	patients[current].log_event("bezoek", VISITS[a.kind] + ".")
+
+## Consult afronden: tijd die het consult kostte wordt ook gesimuleerd.
+func end_visit(duration: float) -> void:
+	if visit == null:
+		return
+	visit.done = true
+	var s: PatientState = patients[current]; TimeSimulation.advance(s, maxf(0.25, duration), false); now = offsets[current] + s.hours
+	# kloktijd op kwartieren houden
+	visit = null; current = -1
+
+func close_patient(i: int) -> Dictionary:
+	closed[i] = 1
+	for a: Appointment in agenda:
+		if a.patient == i:
+			a.done = true
+	var d: Dictionary = Debrief.build(patients[i]); d["name"] = patients[i].case_def.patient_name; debriefs.append({"name": d["name"], "total": d["total"]})
+	return d
+
+func use_stock(id: StringName, n: int = 1) -> bool:
+	if int(stock.get(String(id), 0)) < n:
+		return false
+	stock[String(id)] = int(stock[String(id)]) - n; return true
+
+static func clock_text(t: float) -> String:
+	var c: float = fposmod(8.0 + t, 24.0); return "dag %d, %02d:%02d" % [int((8.0 + t) / 24.0) + 1, int(c), int(fmod(c, 1.0) * 60.0)]
+
+func to_dict() -> Dictionary:
+	return {"mode": mode, "now": now, "seed": seed_value, "stock": stock, "offsets": Array(offsets), "closed": Array(closed), "debriefs": debriefs, "patients": patients.map(func(p: PatientState) -> Dictionary: return p.to_dict()),
+		"agenda": agenda.map(func(a: Appointment) -> Dictionary: return {"p": a.patient, "at": a.at, "k": a.kind, "n": a.note, "d": a.done})}
+
+static func from_dict(d: Dictionary) -> Session:
+	var x: Session = Session.new(); x.mode = int(d["mode"]) as Mode; x.now = d["now"]; x.seed_value = int(d["seed"]); x.stock = d["stock"]
+	for p: Dictionary in d["patients"]:
+		x.patients.append(PatientState.from_dict(p))
+	for o: Variant in d["offsets"]:
+		x.offsets.append(float(o))
+	for o: Variant in d["closed"]:
+		x.closed.append(int(o))
+	x.debriefs.assign(d["debriefs"])
+	for a: Dictionary in d["agenda"]:
+		var b: Appointment = x.book(int(a["p"]), a["at"], a["k"], a["n"]); b.done = a["d"]
+	return x

@@ -2,5 +2,10 @@
  "patient_ria": {"sex":"female","age":0.62,"weight":0.15,"height":-0.25,"skin":"old_caucasian_female","outfit":"female_casualsuit01","variant":"_solid","shoes":"shoes03","hair":"toigo_inverted_bob","eyes":"grey","brows":"eyebrow010","hair_grey":0.88,"anatomy":true,"side":"L"},
  "arts_yilmaz": {"sex":"female","age":0.2,"weight":0.0,"height":0.1,"skin":"young_caucasian_female","outfit":"female_casualsuit01","shoes":"shoes04","hair":"ponytail01","eyes":"brown","brows":"eyebrow002","coat":true},
  "bezoeker_henk": {"sex":"male","age":0.75,"weight":0.45,"height":0.0,"skin":"old_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","eyes":"blue","brows":"eyebrow006"},
- "bezoeker_sanne": {"sex":"female","age":0.05,"weight":0.0,"height":0.0,"skin":"young_african_female","outfit":"female_casualsuit02","shoes":"shoes02","hair":"afro01","eyes":"darkbrown","brows":"eyebrow001"}
+ "bezoeker_sanne": {"sex":"female","age":0.05,"weight":0.0,"height":0.0,"skin":"young_african_female","outfit":"female_casualsuit02","shoes":"shoes02","hair":"afro01","eyes":"darkbrown","brows":"eyebrow001"},
+ "patient_henk": {"sex":"male","age":0.75,"weight":0.45,"height":0.0,"skin":"old_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","hair_grey":0.8,"eyes":"blue","brows":"eyebrow006","anatomy":true,"side":"R"},
+ "patient_sanne": {"sex":"female","age":0.05,"weight":0.0,"height":0.0,"skin":"young_african_female","outfit":"female_casualsuit02","shoes":"shoes02","hair":"afro01","eyes":"darkbrown","brows":"eyebrow001","anatomy":true,"side":"L"},
+ "bezoeker_joost": {"sex":"male","age":0.2,"weight":0.1,"height":0.2,"skin":"young_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","eyes":"brown","brows":"eyebrow006"},
+ "bezoeker_mevr_bos": {"sex":"female","age":0.7,"weight":0.4,"height":-0.2,"skin":"old_caucasian_female","outfit":"female_casualsuit01","shoes":"shoes04","hair":"ponytail01","hair_grey":0.8,"eyes":"green","brows":"eyebrow002"},
+ "handen": {"sex":"male","age":0.2,"weight":0.0,"height":0.1,"skin":"young_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","eyes":"brown","brows":"eyebrow006","hands":true}
 }

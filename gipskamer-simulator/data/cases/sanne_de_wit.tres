@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/radius_distaal_sanne_de_wit.tres" id="1_lvkl8"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_pa33r"]
+
+[resource]
+script = ExtResource("2_pa33r")
+id = &"sanne_de_wit"
+patient_name = "Sanne de Wit"
+birth_date = "21-05-1998"
+age = 28
+sex = "vrouw"
+occupation = "Grafisch ontwerper"
+social = "Woont samen, derde verdieping zonder lift"
+handedness = "rechts"
+mechanism = "Met de fiets gevallen op tramrails, opvang met de linkerhand."
+medication = PackedStringArray("Orale anticonceptie")
+model = &"patient_sanne"
+fracture = ExtResource("1_lvkl8")
+dialogue_file = "res://data/dialogue/sanne_de_wit.json"
+default_seed = 3003
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.25
+bone_quality = 0.9
+anxiety = 0.45
+pain_sensitivity = 0.55
+conscientiousness = 0.75
+health_literacy = 0.85
+activity_drive = 0.7
+reduction_quality = 0.95

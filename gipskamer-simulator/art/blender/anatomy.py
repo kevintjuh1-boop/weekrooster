@@ -133,6 +133,7 @@ sk = plain("skelet", np.concatenate(allv), allf, bone_mat, None) if False else N
 me = bpy.data.meshes.new("skelet"); me.from_pydata([tuple(x) for x in np.concatenate(allv)], [], allf); me.materials.append(bone_mat); me.update()
 me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); sko = bpy.data.objects.new("skelet", me); bpy.context.scene.collection.objects.link(sko)
 for bn, ii in grp_.items(): sko.vertex_groups.new(name=bn).add(ii, 1.0, "REPLACE")
+_md = sko.modifiers.new("d", "DECIMATE"); _md.ratio = .22; bpy.context.view_layer.objects.active = sko; bpy.ops.object.modifier_apply(modifier="d")
 sko.parent = rig; sko.modifiers.new("Armature", "ARMATURE").object = rig
 
 # --- detailbotten van de aangedane arm: losse meshes, radius met echt fractuurvlak

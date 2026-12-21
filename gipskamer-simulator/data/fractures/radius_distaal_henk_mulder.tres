@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FractureDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/fracture_definition.gd" id="1_1hg53"]
+
+[resource]
+script = ExtResource("1_1hg53")
+id = &"radius_distaal_henk_mulder"
+display_name = "Distale radiusfractuur met dorsale comminutie"
+side = "R"
+pattern = "metafysair, dorsale verbrijzeling"
+ao_class = "2R3A3"
+dorsal_angulation = 27.0
+radial_deviation = 8.0
+dorsal_shift = 4.0
+shortening = 5.0
+instability = 0.72
+soft_tissue = 0.45

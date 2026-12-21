@@ -1,0 +1,256 @@
+class_name Game
+extends Node3D
+## Regie: wereld, speler, patienten, consulten en schermen.
+
+const SETTINGS: String = "user://instellingen.cfg"
+var session: Session
+var hospital: Hospital
+var env: WorldEnv
+var player: PlayerController
+var hud: Hud
+var bench: Workbench
+var sfx: Sfx
+var radiology: RadiologySystem
+var actor: PatientActor
+var doctor: Character
+var visitors: Array[Character] = []
+var dialogue: PatientDialogue
+var view: Control
+var view_name: String = ""
+var playing: bool = false
+var busy: bool = false
+var in_bench: bool = false
+var _body: StaticBody3D
+var _arm: StaticBody3D
+var _menu_cam: Camera3D
+var _armrest: Node3D
+var _armrest_x: float = 0.0
+var _goal_clock: float = 0.0
+var ready_done: bool = false
+
+func _ready() -> void:
+	_input_map(); hospital = Hospital.new(); add_child(hospital); hospital.build(); env = WorldEnv.new(); add_child(env); env.tier = _tier_arg(env.tier); env.build(hospital); sfx = Sfx.new(); add_child(sfx)
+	hospital.door_moved.connect(func(p: Vector3) -> void: if playing: sfx.play("deur", p, -6.0))
+	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1)
+	bench = Workbench.new(); add_child(bench); hud = Hud.new(); add_child(hud); hud.setup(self); radiology = RadiologySystem.new(); add_child(radiology)
+	player.focus_changed.connect(func(l: String) -> void: hud.prompt.text = "[E]  " + l if l != "" else ""); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 4), player.global_position, -10.0))
+	bench.finding.connect(hud.add_finding); bench.message.connect(hud.notify_text); bench.speech.connect(_speech); bench.changed.connect(func() -> void: if in_bench: hud.options())
+	_people(); _colliders(); _load_settings(); sfx.loop("ruimte", true, -22.0)
+	_armrest = hospital.find_child("prop_gipstafel*", true, false) as Node3D
+	if _armrest != null: _armrest_x = _armrest.position.x
+	_menu_cam = Camera3D.new(); _menu_cam.fov = 58.0; add_child(_menu_cam); _menu_cam.look_at_from_position(Vector3(2.1, 1.65, -2.0), Vector3(5.3, 0.95, -5.6)); _menu_cam.current = true
+	open_view("menu"); ready_done = true
+
+## Opstartoptie: -- niveau=0..3 (gaat voor de opgeslagen instelling)
+func _tier_arg(d: int) -> int:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("niveau="): return int(a.get_slice("=", 1))
+	return d
+
+func _input_map() -> void:
+	for k: Array in [["forward", KEY_W, KEY_UP], ["back", KEY_S, KEY_DOWN], ["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["run", KEY_SHIFT, 0], ["interact", KEY_E, 0]]:
+		if not InputMap.has_action(k[0]):
+			InputMap.add_action(k[0])
+			for c: int in [k[1], k[2]]:
+				if c != 0:
+					var e: InputEventKey = InputEventKey.new(); e.physical_keycode = c as Key; InputMap.action_add_event(k[0], e)
+
+func _people() -> void:
+	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6)
+	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
+
+func _person(m: StringName, mk: String, sit_down: bool) -> Character:
+	var c: Character = Character.new(); add_child(c); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
+	if sit_down: c.sit()
+	else: c.stand()
+	c.look_target = player.cam; return c
+
+func _tag(n: Node3D, id: String, text: String, h: float) -> StaticBody3D:
+	var b: StaticBody3D = StaticBody3D.new(); b.collision_layer = 2; b.collision_mask = 0; b.set_meta("interact", id); b.set_meta("label", text); var s: CollisionShape3D = CollisionShape3D.new(); var c: CapsuleShape3D = CapsuleShape3D.new(); c.radius = 0.24; c.height = h; s.shape = c; s.position.y = h * 0.5; b.add_child(s); n.add_child(b); return b
+
+func _colliders() -> void:
+	_body = _tag(self, "praten", "Praten", 1.0); _arm = StaticBody3D.new(); _arm.collision_layer = 2; _arm.collision_mask = 0; _arm.set_meta("interact", "arm"); _arm.set_meta("label", "Arm onderzoeken en behandelen"); var s: CollisionShape3D = CollisionShape3D.new(); var b: BoxShape3D = BoxShape3D.new(); b.size = Vector3(0.22, 0.20, 0.42); s.shape = b; _arm.add_child(s); add_child(_arm); _body.position.y = -50.0; _arm.position.y = -50.0
+
+func state() -> PatientState:
+	return session.patients[session.current] if session != null and session.current >= 0 else null
+
+func topics() -> Array[Dictionary]:
+	var k: String = session.visit.kind; var r: Array[Dictionary] = []
+	for p: String in (["intake", "behandeling"] if k == "intake" else ["spoed"] if k == "spoed" else ["controle"]):
+		for t: Dictionary in dialogue.topics(p):
+			if not r.has(t): r.append(t)
+	return r
+
+# ------------------------------------------------------------------ sessie
+func new_game(m: Session.Mode) -> void:
+	_drop_actor(); session = Session.create(m, 1 if m == Session.Mode.TRAINING else int(Time.get_unix_time_from_system()) % 9973)
+	match m:
+		Session.Mode.TRAINING: session.add_patient(&"ria_van_dijk", 1001, 0.0)
+		Session.Mode.CAREER:
+			session.add_patient(&"ria_van_dijk", session.seed_value, 0.0); session.add_patient(&"sanne_de_wit", session.seed_value + 1, 1.25); session.add_patient(&"henk_mulder", session.seed_value + 2, 2.5)
+		Session.Mode.SANDBOX:
+			for i: int in 3: session.add_patient(Session.CASES[i], session.seed_value + i, 0.25 * i, i > 0)
+		Session.Mode.EXAM: session.add_patient(Session.CASES[session.seed_value % 3], session.seed_value, 0.0, true)
+	bench.training = m == Session.Mode.TRAINING or m == Session.Mode.SANDBOX; playing = true; close_view(); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(0.0, -0.12); call_next(true)
+
+func call_next(skip: bool = false) -> void:
+	var a: Session.Appointment = session.next_appointment()
+	if a == null or busy: return
+	close_view(); busy = true
+	if a.at > session.now + 0.02 and not skip:
+		var early: Session.Appointment = session.travel(a.at)
+		if early != null: a = early
+		await hud.blackout(("De telefoon gaat: %s heeft klachten.\n" % session.patients[a.patient].case_def.patient_name.get_slice(" ", 0) if early != null else "") + Session.clock_text(maxf(session.now, a.at)), func() -> void: if early != null: sfx.play("telefoon"))
+	session.start_visit(a); _spawn_patient(); busy = false; save_game(true)
+
+func _spawn_patient() -> void:
+	_drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]
+	var seat: Vector3 = hospital.marker("mk_patient"); var sx: float = 1.0 if s.profile.side == "L" else -1.0
+	if _armrest != null: _armrest.position.x = seat.x + 0.40 * sx if _armrest_x > 1.0 else _armrest_x
+	actor.stand(); actor.position = Vector3(4.2, 0, 2.6); actor.walk([Vector3(4.2, 0, 0.4), Vector3(4.2, 0, -2.0), Vector3(seat.x - 0.55 * sx, 0, seat.z + 1.15), Vector3(seat.x - 0.12 * sx, 0, seat.z + 0.62)] as Array[Vector3])
+	hud.say("%s komt binnen: %s." % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()], 3.0)
+	actor.arrived.connect(_seat_patient, CONNECT_ONE_SHOT)
+
+func _seat_patient() -> void:
+	var seat: Vector3 = hospital.marker("mk_patient"); var t: Tween = create_tween(); t.tween_property(actor, "rotation:y", actor.rotation.y + angle_difference(actor.rotation.y, 0.0), 0.5)
+	t.tween_callback(func() -> void: actor.transition(actor.sit)); t.parallel().tween_property(actor, "position", seat, 0.9)
+	t.tween_callback(func() -> void: actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" else PatientActor.ArmPose.REST_TABLE)); t.tween_callback(func() -> void: if state() != null: hud.say(_greeting(), 3.5); actor.say(2.5))
+
+## Zet de patient direct in de stoel (laden, tests).
+func seat_now() -> void:
+	actor._path.clear(); actor.position = hospital.marker("mk_patient"); actor.rotation.y = 0.0; actor._trans = 1.0; actor.sit(); actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" else PatientActor.ArmPose.REST_TABLE, true)
+
+func _greeting() -> String:
+	var s: PatientState = state()
+	if session.visit.kind == "intake": return "“Goedemorgen. Ik ben bang dat er iets gebroken is.”"
+	if s.contact_drive > 0.5: return "“Fijn dat ik zo snel mocht komen. Het gaat niet goed.”"
+	return "“Dag, daar ben ik weer.”" if s.trust > 0.4 else "“Hallo. Ik hoop dat het vandaag beter gaat.”"
+
+func _drop_actor() -> void:
+	if in_bench: close_bench()
+	if actor != null: actor.queue_free(); actor = null
+	bench.sling = null; bench.actor = null; hospital.walkers = [player]; _body.position.y = -50.0; _arm.position.y = -50.0
+
+func finish_visit() -> void:
+	if session.visit == null or busy: return
+	close_view(); bench.finish_cast(); busy = true; var i: int = session.current; var s: PatientState = state(); var followup: bool = session.open_appointments().any(func(a: Session.Appointment) -> bool: return a.patient == i and a != session.visit); var dur: float = clampf(bench.minutes / 60.0, 0.25, 2.0)
+	var late: float = maxf(0.0, session.now - session.visit.at)
+	if late > 0.5: s.trust = SimUtil.sat(s.trust - 0.05 * late)
+	actor.set_arm(PatientActor.ArmPose.SLING); actor.say(1.5); hud.say("“Dank je wel. %s”" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.transition(actor.stand); await get_tree().create_timer(1.1).timeout
+	actor.walk([Vector3(3.5, 0, -3.4), Vector3(4.2, 0, -2.0), Vector3(4.2, 0, 0.4)] as Array[Vector3]); var gone: PatientActor = actor
+	await get_tree().create_timer(3.5).timeout
+	if actor == gone: _drop_actor()
+	busy = false; save_game(true)
+	if not followup:
+		var d: Dictionary = session.close_patient(i); open_view("debrief", d)
+	else: open_view("balie")
+
+func reduce_fracture() -> void:
+	var s: PatientState = state(); busy = true
+	await hud.blackout("Dokter Yilmaz verdooft de breuk en zet de pols.", func() -> void:
+		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.log_event("overleg", "Repositie uitgevoerd door de arts, onder lokale verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
+	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en leg het gips aan.")
+
+func take_image(v: String) -> void:
+	if busy: return
+	busy = true; sfx.play("rontgen"); await radiology.acquire(state(), v, SimUtil.noise(state().seed_value, "pos%d" % state().images.size()) * 4.0); bench.minutes += 3.0; busy = false
+	if view is PacsView: (view as PacsView).refresh()
+
+# ------------------------------------------------------------------ schermen
+func _interact(id: String, _n: Node) -> void:
+	if busy: return
+	sfx.play("klik", Vector3.INF, -12.0)
+	var need: bool = id in ["pacs", "epd", "pacs_rontgen", "praten", "arm", "arts", "kar_materialen", "zaag", "hulpmiddelen"]
+	if need and state() == null:
+		hud.notify_text("Er is nu geen patiënt binnen. Roep de volgende op via de dagplanning."); open_view("balie"); return
+	if id in ["arm", "kar_materialen", "zaag", "hulpmiddelen"]:
+		if not actor.sitting: hud.notify_text("Laat de patiënt eerst gaan zitten."); return
+		open_bench(); if id == "zaag": bench.set_tool(Workbench.Tool.SAW)
+		elif id == "hulpmiddelen": bench.set_tool(Workbench.Tool.AID)
+		elif id == "kar_materialen": bench.set_tool(Workbench.Tool.WRAP)
+	else: open_view(id)
+
+func open_view(id: String, data: Dictionary = {}) -> void:
+	if view != null: view.queue_free(); view = null
+	view_name = id; player.active = false; var c: Callable = close_view
+	match id:
+		"menu": view = Views.menu(self); _menu_cam.current = not playing
+		"pacs", "pacs_rontgen":
+			var p: PacsView = PacsView.new(); p.setup(state(), id == "pacs_rontgen" or bench.training); p.closed.connect(close_view); p.request_image.connect(take_image); view = p
+		"epd": view = Views.dossier(self, c)
+		"balie", "arts_pc": view = Views.planning(self, c)
+		"voorraad": view = Views.stock(self, c)
+		"arts": view = Views.consult(self, c)
+		"praten": view = Views.dialogue(self, c)
+		"debrief": view = Views.debrief(self, data, func() -> void: open_view("balie"))
+	hud.root.add_child(view); hud.root.move_child(view, hud.fade.get_index()); hud.goals_panel.visible = false; hud.cross.visible = false
+
+func close_view() -> void:
+	if view != null: view.queue_free(); view = null
+	view_name = ""; hud.goals_panel.visible = not in_bench; hud.cross.visible = not in_bench
+	if playing and not in_bench: player.cam.current = true; player.active = true
+
+func resume() -> void: close_view()
+
+func open_bench() -> void:
+	in_bench = true; player.active = false; bench.open(); actor.look_target = bench.cam; hud.bench_mode(true)
+
+func close_bench() -> void:
+	if not in_bench: return
+	in_bench = false; bench.close(); actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
+
+func _speech(t: String, sec: float) -> void:
+	hud.say("“%s”" % t, sec); actor.say(sec)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel"):
+		if view != null:
+			if view_name != "menu" or playing: close_view()
+		elif in_bench: close_bench()
+		elif playing: open_view("menu")
+		get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+	if actor != null and is_instance_valid(actor):
+		_body.global_position = actor.global_position + (Vector3(0, 0.45, 0) if actor.sitting else Vector3(0, 0.5, 0)); _arm.global_position = actor.limb.global_transform * state().profile.axis_point(0.17) if state() != null else Vector3(0, -50, 0)
+		if state() != null: _body.set_meta("label", "Praten met " + state().case_def.patient_name)
+	if session != null: hud.clock.text = "%s   ·   %s" % [Session.MODE_NAMES[session.mode], Session.clock_text(session.now + bench.minutes / 60.0)]
+	_goal_clock -= delta
+	if _goal_clock < 0.0 and playing: _goal_clock = 0.7; _goals()
+
+func _goals() -> void:
+	var s: PatientState = state()
+	if s == null: hud.set_goals("Geen patiënt binnen", [["Open de dagplanning bij de balie of artsenkamer (E)", false], ["Of druk op Esc voor het menu", false]] if not busy else []); return
+	if session.mode == Session.Mode.EXAM: hud.set_goals("Examen: %s" % s.case_def.patient_name, [["Behandel de patiënt en rond het consult af", false]]); return
+	var since: float = s.hours - 3.0; var has: Callable = func(k: String) -> bool: return s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == k and float(e["h"]) >= since)
+	var nm: String = "%s: %s" % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()]; var g: Array = [["Praat met de patiënt", has.call("gesprek")], ["Onderzoek de arm", has.call("onderzoek")]]
+	match session.visit.kind:
+		"intake": g.append_array([["Maak en beoordeel röntgenfoto's (PACS)", s.images.size() >= 2], ["Overleg met de arts", has.call("overleg")], ["Leg gips aan (tricot, watten, gips, modelleren)", s.summary.rigid_present], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
+		"gipswissel": g.append_array([["Zaag en verwijder het oude gips", has.call("verwijderd")], ["Leg nieuw gips aan", has.call("gipskwaliteit")]])
+		"verwijderen": g.append_array([["Zaag en verwijder het gips", not s.summary.rigid_present], ["Test de beweeglijkheid", has.call("onderzoek")]])
+		"spoed": g.append_array([["Test doorbloeding, gevoel en beweging", has.call("onderzoek")], ["Overleg met de arts", has.call("overleg")], ["Neem de oorzaak weg", s.constriction < 0.4]])
+		_: g.append_array([["Maak een controlefoto", not s.images.is_empty() and float(s.images[-1]["hour"]) >= since]])
+	g.append(["Plan vervolg en rond af in het dossier", false]); hud.set_goals(nm, g)
+
+# ------------------------------------------------------------------ opslag
+func save_game(silent: bool = false) -> void:
+	if session == null: return
+	if session.visit != null and not silent: bench.finish_cast()
+	var d: Dictionary = {"session": session.to_dict(), "visit": session.agenda.find(session.visit), "current": session.current}
+	if SaveSystem.save("sessie", d) == OK:
+		if not silent: hud.notify_text("Spel opgeslagen."); close_view()
+	else: hud.notify_text("Opslaan is mislukt.")
+
+func load_game() -> void:
+	var d: Dictionary = SaveSystem.restore("sessie")
+	if d.is_empty(): hud.notify_text("Het opgeslagen spel kon niet worden geladen."); return
+	_drop_actor(); session = Session.from_dict(d["session"]); playing = true; bench.training = session.mode in [Session.Mode.TRAINING, Session.Mode.SANDBOX]; var v: int = int(d["visit"]); close_view()
+	if v >= 0: session.visit = session.agenda[v]; session.current = int(d["current"]); _spawn_patient(); seat_now()
+	else: open_view("balie")
+
+func save_settings() -> void:
+	var c: ConfigFile = ConfigFile.new(); c.set_value("beeld", "niveau", env.tier); c.set_value("muis", "gevoeligheid", player.sensitivity); c.save(SETTINGS)
+
+func _load_settings() -> void:
+	var c: ConfigFile = ConfigFile.new()
+	if c.load(SETTINGS) == OK: player.sensitivity = c.get_value("muis", "gevoeligheid", player.sensitivity); env.apply(_tier_arg(int(c.get_value("beeld", "niveau", env.tier))))

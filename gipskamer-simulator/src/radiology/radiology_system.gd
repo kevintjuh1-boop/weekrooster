@@ -1,0 +1,105 @@
+class_name RadiologySystem
+extends Node
+## Maakt projecties uit dezelfde 3D-botten, huid en gipslagen als de patient. Beeld = dikte per materiaal (R weke delen, G bot, B gips).
+
+const SIZE: Vector2i = Vector2i(1024, 1280)
+const HEIGHT_M: float = 0.235
+const VIEWS: Dictionary = {"PA": "Voor-achterwaarts (PA)", "LAT": "Zijdelings (lateraal)", "OBL": "Driekwart (oblique)"}
+const DIR: String = "user://beelden"
+const ENC: Vector3 = Vector3(9.0, 4.0, 3.0)     ## cm per kanaal bij waarde 1
+
+var vp: SubViewport
+var cam: Camera3D
+var root: Node3D
+var _sources: Dictionary = {}
+
+func _ready() -> void:
+	vp = SubViewport.new(); vp.size = SIZE; vp.own_world_3d = true; vp.use_hdr_2d = true; vp.transparent_bg = false; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.msaa_3d = Viewport.MSAA_4X; vp.positional_shadow_atlas_size = 0
+	add_child(vp)
+	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = HEIGHT_M; cam.near = 0.3; cam.far = 0.7
+	var e: Environment = Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; cam.environment = e
+	vp.add_child(cam); root = Node3D.new(); vp.add_child(root)
+
+func _model_meshes(model: StringName) -> Dictionary:
+	if not _sources.has(model):
+		var r: Dictionary = {}; var n: Node = (load("res://assets/models/%s.glb" % model) as PackedScene).instantiate()
+		for m: Node in n.find_children("*", "MeshInstance3D", true, false):
+			r[String(m.name).trim_suffix("_L").trim_suffix("_R")] = (m as MeshInstance3D).mesh
+		n.free(); _sources[model] = r
+	return _sources[model]
+
+func _mat(w: Vector3, shrink: float = 0.0, grain: float = 0.0) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://src/radiology/density.gdshader")
+	m.set_shader_parameter("weight", w / ENC); m.set_shader_parameter("shrink", shrink); m.set_shader_parameter("grain", grain); return m
+
+func _add(mesh: Mesh, t: Transform3D, m: Material, cap: Material = null) -> void:
+	var i: MeshInstance3D = MeshInstance3D.new(); i.mesh = mesh; i.transform = t; i.material_override = m; i.extra_cull_margin = 1.0
+	if cap != null and mesh.get_surface_count() > 1:   # breukvlak: geen schijncortex
+		i.material_override = null; i.set_surface_override_material(0, m); i.set_surface_override_material(1, cap)
+	root.add_child(i)
+
+## Bouwt de scene voor de huidige toestand.
+func _build(s: PatientState) -> void:
+	for c: Node in root.get_children():
+		root.remove_child(c); c.free()
+	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var q: float = float(s.traits.get("bone_quality", 0.5))
+	for n: String in p.bone_map:
+		if n.begins_with("spieren") or not src.has(n):
+			continue
+		var t: Transform3D = Transform3D.IDENTITY if n in ["radius_proximaal", "ulna"] else f
+		var long: bool = n.begins_with("radius") or n == "ulna"; var small: bool = n.begins_with("falanx")
+		var cortex: float = 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") else 0.0007
+		_add(src[n], t, _mat(Vector3(0, 1.0, 0), 0.0, 0.0))
+		_add(src[n], t, _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), cortex * lerpf(0.8, 1.05, q), 0.13), _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), 0.0, 0.13))
+	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
+	var sk: ShaderMaterial = _mat(Vector3(1, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
+	_add(src["lichaam"], Transform3D.IDENTITY, sk)
+	# callus: diffuse wolk rond de breuk, eerst toenemend, later compacter
+	var cal: float = s.fracture.callus
+	if cal > 0.12:
+		for k: int in 5:
+			var sm: SphereMesh = SphereMesh.new(); sm.radius = 0.0095 - 0.0012 * k; sm.height = 0.013 - 0.0014 * k
+			var off: Vector3 = (Vector3(SimUtil.noise(s.seed_value, "cx%d" % k), SimUtil.noise(s.seed_value, "cy%d" % k), SimUtil.noise(s.seed_value, "cz%d" % k))) * 0.0035
+			_add(sm, Transform3D(Basis(), p.fracture_center + off), _mat(Vector3(0, 0.05 * cal, 0), 0.0, 0.5))
+	# gips: buitenvlak min binnenvlak per harde laag
+	if not s.cast.state.is_empty():
+		var v: CastView = CastView.new(); v.setup(s); v.rebuild_all()
+		var inner: CastMeshGenerator.LayerMesh = CastMeshGenerator.create(p); var e: float = maxf(s.cast.state.edema_at_application, s.edema)
+		for i: int in v.gen.size():
+			var d: MaterialDefinition = GameDatabase.material(s.cast.state.layers[i].material); var k: float = 1.0 if d.id in [&"kalkgips", &"spalk"] else 0.5 if d.stiffness > 0.0 else 0.035
+			var m1: ShaderMaterial = _mat(Vector3(0, 0, k)); var m2: ShaderMaterial = _mat(Vector3(0, 0, -k)); m1.set_shader_parameter("weave", 0.05 if d.stiffness > 0.0 else 0.0)
+			_add(v.gen[i].mesh, Transform3D.IDENTITY, m1)
+			if i > 0:
+				_add(v.gen[i - 1].mesh, Transform3D.IDENTITY, m2)
+			else:
+				var l: CastState.Layer = s.cast.state.layers[0]; var keep: PackedFloat32Array = l.thickness.duplicate(); l.thickness.fill(0.0)
+				CastMeshGenerator.update(p, s.cast.state, 0, CastMeshGenerator.skin_radius(p, e), inner, 0, p.nt - 1); CastMeshGenerator.commit(p, inner); l.thickness = keep
+				_add(inner.mesh, Transform3D.IDENTITY, m2)
+		v.free()
+
+## Neemt een beeld op en voegt het toe aan het dossier. wobble = positioneringsfout (graden).
+func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
+	_build(s)
+	var p: LimbProfile = s.profile; var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
+	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
+	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = p.fracture_center + ax * 0.022
+	cam.global_transform = Transform3D(Basis(), c + from * 0.5).looking_at(c, ax)
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img: Image = vp.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(DIR)
+	img.convert(Image.FORMAT_RGBH)
+	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "hour": s.hours, "cast": s.summary.rigid_present, "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
+	img.save_exr(r["file"])
+	s.images.append(r); s.log_event("beeld", "Röntgenopname %s gemaakt (simulatiebeeld)." % VIEWS[view], {"view": view})
+	return r
+
+static func load_texture(r: Dictionary) -> Texture2D:
+	if not FileAccess.file_exists(r["file"]):
+		return null
+	var i: Image = Image.load_from_file(r["file"])
+	return ImageTexture.create_from_image(i) if i != null else null
+
+static func film_material(tex: Texture2D, seed_v: float = 0.0) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://src/radiology/film.gdshader"); m.set_shader_parameter("dens", tex); m.set_shader_parameter("seed", seed_v); return m
