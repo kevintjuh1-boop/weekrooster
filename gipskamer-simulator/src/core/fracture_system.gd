@@ -1,0 +1,67 @@
+class_name FractureSystem
+extends RefCounted
+## Huidige fractuurstand, repositie, callusvorming en secundaire dislocatie.
+
+var definition: FractureDefinition
+var dorsal: float
+var radial_dev: float
+var shift: float
+var shortening: float
+var rotation: float
+var callus: float = 0.0
+var reduced: bool = false
+var reduction_hour: float = -1.0
+
+static func from_definition(d: FractureDefinition) -> FractureSystem:
+	var f: FractureSystem = FractureSystem.new()
+	f.definition = d; f.dorsal = d.dorsal_angulation; f.radial_dev = d.radial_deviation; f.shift = d.dorsal_shift; f.shortening = d.shortening; f.rotation = d.rotation
+	return f
+
+## Repositie door de arts. quality 0..1.
+func reduce(quality: float, hour: float) -> void:
+	var r: float = 1.0 - quality
+	dorsal = definition.dorsal_angulation * r; radial_dev = definition.radial_deviation * r; shift = definition.dorsal_shift * r
+	shortening = definition.shortening * (0.15 + r * 0.8); rotation = definition.rotation * r
+	reduced = true; reduction_hour = hour
+
+func step(dt: float, day: float, support: float, stress: float, bone_quality: float, load_noise: float) -> void:
+	var prm: SimParameters = GameDatabase.params()
+	var mid: float = prm.callus_midpoint_days * (1.18 - 0.36 * bone_quality) * (1.0 + 0.25 * (1.0 - support) * stress)
+	var target: float = 1.0 / (1.0 + exp(-(day - mid) / prm.callus_slope_days))
+	callus = maxf(callus, minf(target, callus + dt * 0.012))
+	var free: float = definition.instability * (1.0 - support) * pow(1.0 - callus, 2.0) * (0.55 + 0.9 * stress) * (1.0 + 0.25 * load_noise)
+	free = maxf(0.0, free - 0.10)
+	var room: float = SimUtil.sat((definition.dorsal_angulation * 1.12 - dorsal) / definition.dorsal_angulation)
+	var d: float = free * dt / 24.0
+	dorsal += prm.drift_deg_per_day * d * room; radial_dev += prm.drift_deg_per_day * 0.22 * d * room
+	shortening = minf(shortening + prm.drift_mm_per_day * d * room, definition.shortening * 1.5); shift = minf(shift + 0.3 * d * room, definition.dorsal_shift * 1.2)
+
+## Transformatie van het distale fragment in rustpose-ruimte.
+func fragment_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3D:
+	var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
+	# dorsale kanteling: distale fragment draait om de radio-ulnaire as naar dorsaal
+	var tilt_axis: Vector3 = ax.cross(dv).normalized()
+	var b: Basis = Basis(tilt_axis, deg_to_rad(dorsal * scale_factor)) * Basis(ax.cross(rv).normalized(), deg_to_rad(radial_dev * scale_factor)) * Basis(ax, deg_to_rad(rotation * scale_factor))
+	var c: Vector3 = p.fracture_center
+	return Transform3D(b, c - b * c + (dv * shift - ax * shortening) * 0.001 * scale_factor)
+
+## Deel k van een standsafwijking, gedraaid om de breuk zelf (niet om de oorsprong van het lichaam).
+static func partial(f: Transform3D, c: Vector3, k: float) -> Transform3D:
+	var b: Basis = Basis(Quaternion.IDENTITY.slerp(f.basis.get_rotation_quaternion(), k))
+	return Transform3D(b, c - b * c + (f * c - c) * k)
+
+static func blend(a: Transform3D, b: Transform3D, c: Vector3, k: float) -> Transform3D:
+	var q: Basis = Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), k))
+	return Transform3D(q, (a * c).lerp(b * c, k) - q * c)
+
+func malalignment() -> float:
+	return SimUtil.sat(dorsal / 25.0 * 0.6 + shortening / 6.0 * 0.3 + radial_dev / 12.0 * 0.1)
+
+func to_dict() -> Dictionary:
+	return {"d": dorsal, "r": radial_dev, "s": shift, "k": shortening, "o": rotation, "c": callus, "red": reduced, "rh": reduction_hour}
+
+func load_dict(d: Dictionary) -> void:
+	dorsal = d["d"]; radial_dev = d["r"]; shift = d["s"]; shortening = d["k"]; rotation = d["o"]; callus = d["c"]; reduced = d["red"]; reduction_hour = d["rh"]
+
+func copy() -> FractureSystem:
+	var f: FractureSystem = FractureSystem.from_definition(definition); f.load_dict(to_dict()); return f

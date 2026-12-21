@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/material_definition.gd" id="1_2fe5w"]
+
+[resource]
+script = ExtResource("1_2fe5w")
+id = &"watten"
+display_name = "Synthetische watten"
+widths_cm = PackedFloat32Array(7.5, 10)
+ply_mm = 0.85
+cushioning = 1.0
+elasticity = 0.55
+color = Color(0.96, 0.96, 0.95, 1)
+tool_mesh = &"rol_watten"
+stock_start = 30
+info = "Polstering. Ongeveer half overlappend wikkelen, extra aandacht voor uitstekend bot."

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/material_definition.gd" id="1_ptimo"]
+
+[resource]
+script = ExtResource("1_ptimo")
+id = &"zwachtel"
+display_name = "Elastische zwachtel"
+kind = 4
+widths_cm = PackedFloat32Array(8)
+ply_mm = 0.45
+cushioning = 0.1
+elasticity = 1.0
+color = Color(0.86, 0.76, 0.62, 1)
+tool_mesh = &"rol_zwachtel"
+stock_start = 24
+info = "Fixeert een spalk. Gelijkmatig, niet te strak."

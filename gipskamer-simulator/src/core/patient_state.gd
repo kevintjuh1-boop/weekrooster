@@ -1,0 +1,126 @@
+class_name PatientState
+extends RefCounted
+## De WERKELIJKE interne toestand van de patient. De speler ziet deze nooit direct;
+## alleen ClinicalAssessment vertaalt hem (met onzekerheid) naar bevindingen.
+
+const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
+	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours"]
+
+var case_def: PatientCase
+var seed_value: int = 0
+var generated: bool = false         ## casus is met CaseGenerator uit seed_value gemaakt
+var start_hour: float = 10.0        ## kloktijd bij binnenkomst
+
+var hours: float = 2.0              ## uren sinds trauma
+var pain: float = 0.6
+var edema: float = 0.28
+var perfusion: float = 1.0
+var sens_median: float = 1.0
+var sens_ulnar: float = 1.0
+var sens_radial: float = 1.0
+var motor: float = 1.0
+var compartment: float = 0.0
+var macerat: float = 0.0
+var finger_mobility: float = 0.9
+var wrist_mobility: float = 0.5
+var shoulder_mobility: float = 1.0
+var atrophy: float = 0.0
+var comfort: float = 0.5
+var sleep: float = 0.6
+var self_care: float = 0.6
+var adherence: float = 0.6
+var anxiety: float = 0.4
+var trust: float = 0.5
+var neck_strain: float = 0.0
+var wetness: float = 0.0
+var settle: float = 0.0
+var support: float = 0.0
+var looseness: float = 1.0
+var constriction: float = 0.0
+var hematoma: float = 0.35
+var analgesia: float = 0.0
+var functional_recovery: float = 0.0
+var contact_drive: float = 0.0
+var aid_hours: float = 0.0
+
+var skin_dose: PackedFloat32Array = PackedFloat32Array()
+var zone_pressure: PackedFloat32Array = PackedFloat32Array()
+var skin_stage: PackedByteArray = PackedByteArray()      ## 0 gaaf,1 roodheid,2 irritatie,3 blaar,4 drukplek
+var fracture: FractureSystem
+var profile: LimbProfile
+var cast: CastLayerSystem
+var aid: StringName = &""
+var instructions: Dictionary = {}      ## sleutel -> begrip 0..1
+var complications: Dictionary = {}     ## naam -> {start, ernst, oorzaak}
+var timeline: Array[Dictionary] = []
+var images: Array[Dictionary] = []
+var traits: Dictionary = {}
+var summary: PressureSimulation.Summary
+var _summary_rev: int = -1
+
+static func create(c: PatientCase, s: int) -> PatientState:
+	var p: PatientState = PatientState.new()
+	p.case_def = c; p.seed_value = s
+	p.profile = LimbProfile.load_model(c.model)
+	p.cast = CastLayerSystem.new(p.profile, CastState.new(p.profile.nt * p.profile.na))
+	p.fracture = FractureSystem.from_definition(c.fracture)
+	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
+	for k: String in ["skin_fragility", "bone_quality", "anxiety", "pain_sensitivity", "conscientiousness", "health_literacy", "activity_drive"]:
+		p.traits[k] = clampf(float(c.get(k)) + SimUtil.noise(s, "trait/" + k) * 0.08, 0.02, 0.98)
+	p.anxiety = p.traits["anxiety"]; p.adherence = p.traits["conscientiousness"]
+	p.pain = 0.45 + 0.3 * float(p.traits["pain_sensitivity"])
+	p.refresh_summary()
+	return p
+
+func refresh_summary() -> PressureSimulation.Summary:
+	if _summary_rev != cast.revision or summary == null:
+		summary = PressureSimulation.summarize(profile, cast); _summary_rev = cast.revision
+	return summary
+
+func day() -> float:
+	return hours / 24.0
+
+func clock() -> float:
+	return fposmod(start_hour + hours - 2.0, 24.0)
+
+func log_event(kind: String, text: String, data: Dictionary = {}) -> void:
+	timeline.append({"h": hours, "kind": kind, "text": text, "data": data})
+
+func instruct(key: String) -> float:
+	return float(instructions.get(key, 0.0))
+
+func worst_skin() -> int:
+	var w: int = 0
+	for x: int in skin_stage:
+		w = maxi(w, x)
+	return w
+
+func finish_cast() -> void:
+	cast.state.edema_at_application = edema
+	cast.state.applied_hour = hours
+	settle = 0.0; wetness = 0.0
+	refresh_summary()
+
+func to_dict() -> Dictionary:
+	var f: Dictionary = {}
+	for k: String in FLOATS:
+		f[k] = get(k)
+	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "stage": SimUtil.pack_u8(skin_stage),
+		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
+
+static func from_dict(d: Dictionary) -> PatientState:
+	var c: PatientCase = GameDatabase.patient_case(StringName(d["case"]))
+	if d.get("gen", false):
+		c = CaseGenerator.generate(c, int(d["seed"]))
+	var p: PatientState = PatientState.create(c, int(d["seed"]))
+	p.generated = d.get("gen", false)
+	p.start_hour = d["start"]
+	for k: String in FLOATS:
+		p.set(k, float(d["f"][k]))
+	p.skin_dose = SimUtil.unpack_f32(d["dose"]); p.zone_pressure = SimUtil.unpack_f32(d["zp"]); p.skin_stage = SimUtil.unpack_u8(d["stage"])
+	p.fracture.load_dict(d["fracture"]); p.cast.state = CastState.from_dict(d["cast"]); p.cast.revision += 1
+	p.aid = StringName(d["aid"]); p.instructions = d["instr"]; p.complications = d["compl"]; p.traits = d["traits"]
+	p.timeline.assign(d["timeline"]); p.images.assign(d["images"])
+	p.refresh_summary()
+	return p

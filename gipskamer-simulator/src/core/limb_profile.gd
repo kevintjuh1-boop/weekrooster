@@ -1,0 +1,117 @@
+class_name LimbProfile
+extends RefCounted
+## AnatomySystem: radiaal profiel van het ledemaat, in Blender gemeten aan het echte huid- en botmodel.
+## Coordinaten: rustpose-ruimte van het skelet. Rij i loopt van elleboog naar knokkels,
+## kolom j draait van dorsaal (0) via radiaal (duimzijde) naar volair en ulnair.
+
+const SEGMENTS: PackedStringArray = ["proximale onderarm", "midden onderarm", "distale onderarm", "pols", "hand"]
+const QUADRANTS: PackedStringArray = ["dorsaal", "radiaal", "volair", "ulnair"]
+const ZONE_COUNT: int = 20
+
+var nt: int
+var na: int
+var t0: float
+var t1: float
+var t_wrist: float
+var t_mcp: float
+var t_fracture: float
+var origin: Vector3
+var axis: Vector3
+var dorsal: Vector3
+var radial: Vector3
+var bone_name: String
+var center: PackedVector2Array
+var radius: PackedFloat32Array       ## meters
+var bone_depth: PackedFloat32Array   ## meters weefsel tussen huid en bot
+var swell: PackedFloat32Array        ## radiale uitzetting (m) bij zwelling = 1
+var thumb_hole: PackedByteArray
+var zone_of: PackedByteArray
+var zone_cells: PackedInt32Array
+var landmarks: Dictionary = {}
+var fracture_center: Vector3
+var fracture_axes: Dictionary = {}
+var bone_map: Dictionary = {}
+var limb_span: float = 0.4
+var side: String = "L"
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+static func load_model(model: StringName) -> LimbProfile:
+	var txt: String = FileAccess.get_file_as_string("res://assets/models/%s.json" % model)
+	var d: Dictionary = JSON.parse_string(txt)
+	var p: LimbProfile = LimbProfile.new()
+	var q: Dictionary = d["profile"]
+	p.nt = int(q["nt"]); p.na = int(q["na"]); p.t0 = q["t0"]; p.t1 = q["t1"]
+	p.t_wrist = q["t_wrist"]; p.t_mcp = q["t_mcp"]; p.t_fracture = q["t_fracture"]
+	p.origin = _v(q["origin"]); p.axis = _v(q["axis"]).normalized(); p.dorsal = _v(q["dorsal"]).normalized(); p.radial = _v(q["radial"]).normalized()
+	p.bone_name = q["bone"]
+	var c: PackedFloat32Array = SimUtil.to_f32(q["center"])
+	for i: int in p.nt:
+		p.center.append(Vector2(c[i * 2], c[i * 2 + 1]))
+	p.radius = SimUtil.to_f32(q["radius"]); p.bone_depth = SimUtil.to_f32(q["bone_depth"]); p.swell = SimUtil.to_f32(q["swell"])
+	for x: Variant in (q["thumb_hole"] as Array):
+		p.thumb_hole.append(int(x))
+	p.landmarks = d["landmarks"]; p.fracture_center = _v(d["fracture_center"]); p.bone_map = d["bones"]
+	for k: String in (d["fracture_axes"] as Dictionary):
+		p.fracture_axes[k] = _v(d["fracture_axes"][k]).normalized()
+	p.limb_span = d["limb_span"]; p.side = d["side"]
+	p._build_zones()
+	return p
+
+func _build_zones() -> void:
+	zone_of.resize(nt * na); zone_cells.resize(ZONE_COUNT)
+	for i: int in nt:
+		var t: float = row_t(i)
+		var s: int = 4 if t > t_wrist + 0.018 else 3 if t > t_wrist - 0.022 else 2 if t > t_wrist * 0.62 else 1 if t > t_wrist * 0.33 else 0
+		for j: int in na:
+			var z: int = s * 4 + (int(roundf(float(j) / na * 4.0)) % 4)
+			zone_of[i * na + j] = z; zone_cells[z] += 1
+
+static func zone_name(z: int) -> String:
+	return "%s, %s" % [SEGMENTS[z / 4], QUADRANTS[z % 4]]
+
+func row_t(i: int) -> float:
+	return lerpf(t0, t1, float(i) / (nt - 1))
+
+func t_row(t: float) -> float:
+	return (t - t0) / (t1 - t0) * (nt - 1)
+
+func cell(i: int, j: int) -> int:
+	return clampi(i, 0, nt - 1) * na + posmod(j, na)
+
+func dir(theta: float) -> Vector3:
+	return dorsal * cos(theta) + radial * sin(theta)
+
+func axis_point(t: float) -> Vector3:
+	var f: float = clampf(t_row(t), 0.0, nt - 1.001)
+	var i: int = int(f)
+	var c: Vector2 = center[i].lerp(center[mini(i + 1, nt - 1)], f - i)
+	return origin + axis * t + dorsal * c.x + radial * c.y
+
+func point(i: int, j: int, r: float) -> Vector3:
+	return origin + axis * row_t(i) + dorsal * center[i].x + radial * center[i].y + dir(TAU * j / na) * r
+
+## Punt -> (t, theta, straal)
+func to_limb(p: Vector3) -> Vector3:
+	var t: float = (p - origin).dot(axis)
+	var r: Vector3 = p - axis_point(clampf(t, t0, t1))
+	r -= axis * r.dot(axis)
+	return Vector3(t, fposmod(atan2(r.dot(radial), r.dot(dorsal)), TAU), r.length())
+
+func landmarks_pos(k: String) -> Vector3:
+	return _v(landmarks[k]["pos"])
+
+func sample(a: PackedFloat32Array, t: float, theta: float) -> float:
+	var fi: float = clampf(t_row(t), 0.0, nt - 1.001)
+	var fj: float = fposmod(theta, TAU) / TAU * na
+	var i: int = int(fi)
+	var j: int = int(fj) % na
+	var u: float = fi - i
+	var v: float = fj - floorf(fj)
+	var j2: int = (j + 1) % na
+	return lerpf(lerpf(a[i * na + j], a[i * na + j2], v), lerpf(a[(i + 1) * na + j], a[(i + 1) * na + j2], v), u)
+
+## Uitstekendheid 0..1: hoe dunner het weefsel boven bot, hoe hoger.
+func prominence(c: int) -> float:
+	return SimUtil.sat(1.0 - (bone_depth[c] - 0.0015) / 0.0065)

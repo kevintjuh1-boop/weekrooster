@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AidDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/aid_definition.gd" id="1_7rc67"]
+
+[resource]
+script = ExtResource("1_7rc67")
+id = &"mitella"
+display_name = "Mitella (driekante doek)"
+elevation = 0.62
+arm_support = 0.7
+neck_load = 0.75
+shoulder_restriction = 0.75
+sleep_discomfort = 0.22
+adl_penalty = 0.16
+pros = PackedStringArray("Ondersteunt de hele onderarm", "Houdt de hand hoger bij lopen")
+cons = PackedStringArray("Knoop en doek drukken in de nek", "Nodigt uit tot stilhouden van de schouder")

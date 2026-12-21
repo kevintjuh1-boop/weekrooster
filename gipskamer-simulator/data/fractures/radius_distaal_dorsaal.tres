@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FractureDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/fracture_definition.gd" id="1_nbv8m"]
+
+[resource]
+script = ExtResource("1_nbv8m")
+id = &"radius_distaal_dorsaal"
+display_name = "Distale radiusfractuur, extra-articulair, dorsaal gekanteld"

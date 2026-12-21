@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/material_definition.gd" id="1_jocip"]
+
+[resource]
+script = ExtResource("1_jocip")
+id = &"kunststof"
+display_name = "Kunststofgips"
+kind = 2
+widths_cm = PackedFloat32Array(5, 7.5)
+ply_mm = 0.8
+stiffness = 1.0
+cure_minutes = 7.0
+elasticity = 1.0
+moldable = true
+color = Color(0.16, 0.36, 0.62, 1)
+tool_mesh = &"rol_kunststof"
+stock_start = 24
+info = "Licht en sterk; hardt snel uit; strak wikkelen telt zwaar door in de druk."

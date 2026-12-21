@@ -1,0 +1,145 @@
+extends SceneTree
+## godot --headless -s tests/run_tests.gd -- <suite>   (suites: cast, sim, traject, opslag, data)
+
+var fails: int = 0
+var count: int = 0
+var ria: PatientCase
+
+func ok(c: bool, msg: String) -> void:
+	count += 1
+	if not c:
+		fails += 1; printerr("  FOUT: ", msg)
+
+func _init() -> void:
+	ria = GameDatabase.patient_case(&"ria_van_dijk")
+	var suites: PackedStringArray = OS.get_cmdline_user_args()
+	for s: String in suites:
+		var n: int = fails
+		call("suite_" + s)
+		print("[%s] %s" % [s, "geslaagd" if fails == n else "MISLUKT"])
+	print("%d controles, %d fouten" % [count, fails])
+	quit(1 if fails > 0 else 0)
+
+func _new() -> PatientState:
+	return PatientState.create(ria, 1001)
+
+func suite_cast() -> void:
+	var s: PatientState = _new(); var p: LimbProfile = s.profile; var c: CastLayerSystem = s.cast
+	ok(p.nt * p.na == p.radius.size(), "profielgrootte")
+	for i: int in [5, 40, 80]:
+		for th: float in [0.3, 2.0, 5.0]:
+			var q: Vector3 = p.to_limb(p.axis_point(p.row_t(i)) + p.dir(th) * 0.05)
+			ok(absf(q.x - p.row_t(i)) < 1e-4 and absf(angle_difference(q.y, th)) < 1e-3 and absf(q.z - 0.05) < 1e-4, "limb-coordinaten omkeerbaar")
+	var st: CastLayerSystem.Stroke = c.begin_stroke(&"watten", 10.0, 0.12, 0.0, 2.0)
+	c.advance(st, TAU, 0.0, 0.3)
+	var mid: int = p.cell(int(p.t_row(0.12)), 10)
+	var one: float = st.layer.thickness[mid]
+	ok(absf(one - GameDatabase.material(&"watten").ply_mm) < 0.02, "een omwenteling = een laag (%.2f)" % one)
+	c.advance(st, TAU, 0.0, 0.3)
+	ok(absf(st.layer.thickness[mid] - 2.0 * one) < 0.02, "overlap telt op")
+	ok(st.layer.thickness[p.cell(int(p.t_row(0.12 + 0.07)), 10)] == 0.0, "breedte wordt gerespecteerd")
+	for i: int in p.nt * p.na:
+		if p.thumb_hole[i] and st.layer.thickness[i] > 0.0:
+			ok(false, "duimgat vrij"); break
+	# resultaat hangt af van handeling, niet van stapgrootte
+	var a: PatientState = _new(); var b: PatientState = _new()
+	var sa: CastLayerSystem.Stroke = a.cast.begin_stroke(&"watten", 7.5, 0.1, 0.0, 2.0); a.cast.advance(sa, TAU * 3.0, 0.05, 0.4)
+	var sb: CastLayerSystem.Stroke = b.cast.begin_stroke(&"watten", 7.5, 0.1, 0.0, 2.0)
+	for k: int in 300:
+		b.cast.advance(sb, TAU * 3.0 / 300.0, 0.05 / 300.0, 0.4)
+	var diff: float = 0.0; var tot: float = 0.0
+	for i: int in sa.layer.thickness.size():
+		diff += absf(sa.layer.thickness[i] - sb.layer.thickness[i]); tot += sa.layer.thickness[i]
+	ok(diff / tot < 0.04, "onafhankelijk van framerate (afwijking %.3f)" % (diff / tot))
+	Trajectories.apply_cast(a, "A")
+	ok(a.summary.circular and a.summary.rigid_present, "circulair gips herkend")
+	ok(a.summary.mold_index > 0.8, "driepuntsmodellering gemeten")
+	ok(not a.cast.mold(p.t_fracture, 0.0, 1.0, false), "uitgehard gips niet te modelleren")
+	ok(not a.cast.spread(5.0), "spreiden kan pas na zagen")
+	a.cast.saw(p.t0, p.t_fracture, 2.0); ok(not a.cast.is_split(), "half gezaagd is niet gespleten")
+	a.cast.saw(p.t_fracture, p.t1, 2.0); ok(a.cast.is_split(), "volledig gezaagd is gespleten")
+	ok(a.cast.cut_lines() == 1, "een zaaglijn")
+	a.cast.saw(p.t0, p.t1, 5.2); ok(a.cast.cut_lines() == 2, "twee zaaglijnen: schaal kan eraf")
+	ok(a.cast.spread(6.0), "spreiden lukt")
+	var d: PatientState = _new(); d.cast.pull_stockinette(&"tricot", 0.05, 0.25, 2.0)
+	d.cast.place_splint(&"spalk", 0.0, 0.08, 0.07, 0.23, 2.0); Trajectories.wind(d.cast, &"zwachtel", 8.0, 0.08, 0.22, 0.5, 0.3, 2.0); d.finish_cast()
+	ok(not d.summary.circular and d.summary.rigid_present, "spalk is niet-circulair")
+	var before: float = d.summary.distal_limit; d.cast.trim(p.t_mcp - 0.05, true); ok(d.refresh_summary().distal_limit < before, "inkorten verkort de rand")
+
+func suite_sim() -> void:
+	var a: PatientState = Trajectories.start("A", ria, 7); var b: PatientState = Trajectories.start("A", ria, 7); var c: PatientState = Trajectories.start("A", ria, 8)
+	TimeSimulation.advance(a, 48.0, false)
+	for k: int in 48:
+		TimeSimulation.advance(b, 1.0, false)
+	TimeSimulation.advance(c, 48.0, false)
+	ok(JSON.stringify(Trajectories.report(a)) == JSON.stringify(Trajectories.report(b)), "deterministisch, onafhankelijk van opdeling van de tijd")
+	ok(JSON.stringify(Trajectories.report(a)) != JSON.stringify(Trajectories.report(c)), "andere seed geeft variatie")
+	for k: String in PatientState.FLOATS:
+		ok(is_finite(float(a.get(k))), "eindig: " + k)
+	# causale richtingen
+	var hi: PatientState = Trajectories.start("A", ria, 7); hi.instructions.erase("hooghouden"); hi.aid = &""
+	var lo: PatientState = Trajectories.start("A", ria, 7)
+	TimeSimulation.advance(hi, 40.0, false); TimeSimulation.advance(lo, 40.0, false)
+	ok(hi.edema > lo.edema, "niet hooghouden geeft meer zwelling")
+	var b1: PatientState = Trajectories.start("B", ria, 7); TimeSimulation.advance(b1, 26.0, false)
+	var p0: float = b1.constriction
+	b1.cast.saw(b1.profile.t0, b1.profile.t1, 2.0); b1.cast.spread(8.0); TimeSimulation.advance(b1, 12.0, false)
+	ok(b1.constriction < p0 * 0.6, "splijten en spreiden verlaagt druk (%.2f -> %.2f)" % [p0, b1.constriction])
+	var low: float = b1.sens_median; TimeSimulation.advance(b1, 48.0, false); ok(b1.sens_median > low, "zenuwfunctie herstelt na ontlasting")
+	var f: FractureSystem = FractureSystem.from_definition(ria.fracture)
+	ok(f.fragment_transform(a.profile).basis.get_rotation_quaternion().get_angle() > 0.3, "fragment gekanteld"); var t: Vector3 = f.fragment_transform(a.profile) * a.profile.landmarks_pos("processus styloideus radii") - a.profile.landmarks_pos("processus styloideus radii")
+	ok(t.dot(a.profile.fracture_axes["dorsal"]) > 0.0, "distaal fragment staat naar dorsaal")
+
+func suite_traject() -> void:
+	var r: Dictionary = {}
+	for k: String in Trajectories.LIST:
+		var s: PatientState = Trajectories.start(k, ria, 1001)
+		var first: TimeSimulation.Result = TimeSimulation.advance(s, 24.0 * 7.0)
+		var at: float = s.hours
+		TimeSimulation.advance(s, 24.0 * 35.0 - s.hours, false)
+		r[k] = {"s": s, "contact": first.reason == TimeSimulation.Stop.CONTACT, "at": at}
+		print("  ", k, " contact=", r[k]["contact"], " uur=", at, " ", Trajectories.report(s))
+	ok(not r["A"]["contact"] and (r["A"]["s"] as PatientState).complications.is_empty(), "A: ongecompliceerd")
+	ok(r["B"]["contact"] and r["B"]["at"] < 60.0, "B: vroege spoedcontrole")
+	ok((r["B"]["s"] as PatientState).complications.has("zenuw_medianus"), "B: zenuwcompressie")
+	ok((r["C"]["s"] as PatientState).complications.has("dislocatie") and (r["C"]["s"] as PatientState).complications.has("los"), "C: los gips en secundaire dislocatie")
+	ok((r["D"]["s"] as PatientState).complications.has("schouderstijfheid") and (r["D"]["s"] as PatientState).complications.has("nek"), "D: schouderstijfheid en nekklachten")
+	ok(not (r["D"]["s"] as PatientState).complications.has("dislocatie"), "D: stand blijft behouden")
+	ok((r["A"]["s"] as PatientState).functional_recovery > (r["C"]["s"] as PatientState).functional_recovery + 0.1, "A herstelt beter dan C")
+	for k: String in r:
+		for c: Dictionary in (r[k]["s"] as PatientState).complications.values():
+			ok(String(c["oorzaak"]).length() > 5, "elke complicatie heeft een oorzaak")
+
+func suite_opslag() -> void:
+	var a: PatientState = Trajectories.start("B", ria, 5); TimeSimulation.advance(a, 20.0, false)
+	ok(SaveSystem.save("_test", {"p": a.to_dict()}) == OK, "opslaan")
+	var b: PatientState = PatientState.from_dict(SaveSystem.restore("_test")["p"])
+	ok(a.cast.state.layers.size() == b.cast.state.layers.size() and a.cast.state.layers[1].thickness == b.cast.state.layers[1].thickness, "gipslagen identiek")
+	ok(a.timeline.size() == b.timeline.size(), "tijdlijn identiek")
+	TimeSimulation.advance(a, 60.0, false); TimeSimulation.advance(b, 60.0, false)
+	ok(JSON.stringify(Trajectories.report(a)) == JSON.stringify(Trajectories.report(b)), "zelfde verloop na laden\n%s\n%s" % [Trajectories.report(a), Trajectories.report(b)])
+	var f: FileAccess = FileAccess.open(SaveSystem.path("_test"), FileAccess.WRITE); f.store_string("{\"version\":999}"); f.close()
+	ok(SaveSystem.restore("_test").is_empty(), "onbekende versie wordt geweigerd"); DirAccess.remove_absolute(SaveSystem.path("_test"))
+
+func suite_data() -> void:
+	for m: MaterialDefinition in GameDatabase.materials().values():
+		ok(m.widths_cm.size() > 0 and m.ply_mm > 0.0, "materiaal " + m.id)
+	ok(GameDatabase.aids().size() >= 4, "hulpmiddelen")
+	for k: String in GameDatabase.references():
+		if not k.begins_with("_"):
+			var d: Dictionary = GameDatabase.references()[k]
+			ok(d["status"] in ["bron", "vereenvoudigd", "fictief"] and String(d["bron"]).length() > 3, "referentie " + k)
+			ok(d["status"] != "bron" or String(d.get("url", "")).begins_with("https://"), "bron heeft url: " + k)
+	var s: PatientState = _new(); var dlg: PatientDialogue = PatientDialogue.new(s)
+	for ph: String in ["intake", "behandeling", "controle", "spoed"]:
+		ok(dlg.topics(ph).size() >= 5, "gespreksonderwerpen " + ph)
+	for t: Dictionary in dlg.data["topics"]:
+		ok(String(dlg.ask(t)["reply"]).length() > 3, "antwoord op " + t["id"])
+	for seed_value: int in 20:
+		var a: PatientCase = CaseGenerator.generate(ria, seed_value); var b: PatientCase = CaseGenerator.generate(ria, seed_value)
+		ok(a.fracture.dorsal_angulation == b.fracture.dorsal_angulation, "generator reproduceerbaar")
+	ok(ria.fracture.dorsal_angulation == 22.0, "basiscasus blijft ongewijzigd")
+	for z: int in LimbProfile.ZONE_COUNT:
+		ok(ClinicalAssessment.inspect_skin(s, z).text.length() > 4, "inspectie zone")
+	ok(ClinicalAssessment.palpate(s, 12, true, false).pain > ClinicalAssessment.palpate(s, 0, false, false).pain, "breuk is pijnlijker dan onderarm")
+	ok(Debrief.build(Trajectories.start("A", ria, 1))["items"].size() > 6, "nabespreking")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AidDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/aid_definition.gd" id="1_5emht"]
+
+[resource]
+script = ExtResource("1_5emht")
+id = &"schouderimmobilizer"
+display_name = "Schouderimmobilizer"
+elevation = 0.45
+arm_support = 0.9
+neck_load = 0.4
+shoulder_restriction = 1.0
+sleep_discomfort = 0.3
+adl_penalty = 0.3
+pros = PackedStringArray("Zeer stabiel bij schouderletsel")
+cons = PackedStringArray("Bij polsletsel meestal meer beperking dan nodig", "Onhandig bij slapen en aankleden")

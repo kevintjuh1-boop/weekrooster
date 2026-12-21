@@ -1,0 +1,97 @@
+class_name ClinicalAssessment
+extends RefCounted
+## Vertaalt de verborgen toestand naar bevindingen. Elke bevinding heeft onzekerheid en komt in het dossier.
+
+class Finding extends RefCounted:
+	var action: String
+	var place: String
+	var text: String
+	var abnormal: bool = false
+	var pain: float = 0.0       ## uitgelokte pijn 0..1 (stuurt mimiek en stem)
+	var value: float = 0.0
+
+static func _f(s: PatientState, action: String, place: String, text: String, abnormal: bool, pain: float = 0.0, value: float = 0.0) -> Finding:
+	var f: Finding = Finding.new()
+	f.action = action; f.place = place; f.text = text; f.abnormal = abnormal; f.pain = pain; f.value = value
+	s.log_event("onderzoek", "%s – %s: %s" % [action, place, text], {"actie": action, "afwijkend": abnormal})
+	return f
+
+static func covered(s: PatientState, z: int) -> bool:
+	return s.summary.present and s.summary.coverage[z] > 0.35
+
+static func _n(s: PatientState, k: String) -> float:
+	return SimUtil.noise(s.seed_value, "%s/%.0f" % [k, s.hours * 4.0])
+
+static func inspect_skin(s: PatientState, z: int) -> Finding:
+	var place: String = LimbProfile.zone_name(z)
+	if covered(s, z):
+		var extra: String = " Er komt een muffe geur vandaan." if s.macerat > 0.35 else ""
+		if s.skin_stage[z] >= 3:
+			extra += " De patiënt wijst hier een brandende plek aan."
+		return _f(s, "Inspectie", place, "Bedekt door verband; de huid is hier niet te beoordelen." + extra, s.macerat > 0.35 or s.skin_stage[z] >= 3)
+	var parts: PackedStringArray = PackedStringArray()
+	var seg: int = z / 4
+	if seg >= 2:
+		parts.append("forse zwelling" if s.edema > 0.62 else "matige zwelling" if s.edema > 0.33 else "geringe zwelling" if s.edema > 0.14 else "geen duidelijke zwelling")
+		if s.hematoma > 0.22:
+			parts.append("hematoom")
+		if s.fracture.dorsal > 12.0 and seg == 3:
+			parts.append("zichtbare standsafwijking naar dorsaal (vorkstand)")
+	else:
+		parts.append("geen zwelling")
+	parts.append(["huid gaaf", "wegdrukbare roodheid", "geïrriteerde, rode huid", "blaar met helder vocht", "drukplek met huiddefect"][s.skin_stage[z]])
+	if s.macerat > 0.35:
+		parts.append("witte, verweekte huid")
+	return _f(s, "Inspectie", place, ", ".join(parts) + ".", s.edema > 0.4 or s.skin_stage[z] > 0 or s.fracture.dorsal > 12.0)
+
+static func palpate(s: PatientState, z: int, near_fracture: bool, near_snuffbox: bool) -> Finding:
+	var place: String = LimbProfile.zone_name(z)
+	if covered(s, z):
+		var t: String = "Het gips voelt stevig." if s.cast.state.cure > 0.9 and s.wetness < 0.2 else "Het gips voelt zacht of vochtig."
+		if s.looseness > 0.5:
+			t += " Er past ruim een vinger tussen gips en huid; het gips schuift."
+		elif s.constriction > 0.45:
+			t += " Er is geen ruimte tussen gipsrand en huid."
+		return _f(s, "Palpatie", place, t, s.looseness > 0.5 or s.constriction > 0.45, s.pain * 0.3)
+	var p: float = s.pain * 0.25
+	if near_fracture:
+		p = SimUtil.sat((1.0 - s.fracture.callus) * 0.85 + 0.1 + _n(s, "palp") * 0.06)
+	elif near_snuffbox:
+		p = SimUtil.sat((1.0 - s.fracture.callus) * 0.32 + _n(s, "snuif") * 0.08)
+	var txt: String = "Hevige, scherpe drukpijn." if p > 0.65 else "Duidelijke drukpijn." if p > 0.38 else "Lichte gevoeligheid." if p > 0.16 else "Geen drukpijn."
+	return _f(s, "Palpatie", place, txt, p > 0.38, p)
+
+static func capillary_refill(s: PatientState, finger: String) -> Finding:
+	var sec: float = clampf(1.1 + (1.0 - s.perfusion) * 5.5 + _n(s, "crt" + finger) * 0.25, 0.7, 7.0)
+	return _f(s, "Capillaire refill", finger, "Kleur keert terug na ongeveer %.0f seconde(n); %s" % [maxf(1.0, roundf(sec)), "duidelijk vertraagd." if s.perfusion < 0.72 else "vlot."], s.perfusion < 0.72, 0.0, sec)
+
+static func temperature(s: PatientState, finger: String) -> Finding:
+	var t: String = "koud en bleek/blauwig" if s.perfusion < 0.5 else "koeler dan de andere hand" if s.perfusion < 0.75 else "warm en roze"
+	return _f(s, "Kleur en temperatuur", finger, "Vingers %s." % t, s.perfusion < 0.75)
+
+static func sensibility(s: PatientState, area: String) -> Finding:
+	var v: float = s.sens_median if area == "n. medianus" else s.sens_ulnar if area == "n. ulnaris" else s.sens_radial
+	v += _n(s, "sens" + area) * 0.05
+	var where: String = {"n. medianus": "top wijsvinger", "n. ulnaris": "top pink", "n. radialis": "handrug bij duim"}[area]
+	var t: String = "voelt de aanraking niet" if v < 0.35 else "doof, tintelend gevoel" if v < 0.72 else "iets anders dan rechts" if v < 0.88 else "normaal gevoel"
+	return _f(s, "Sensibiliteit", "%s (%s)" % [where, area], t.capitalize() + ".", v < 0.72, 0.0, v)
+
+static func motor_test(s: PatientState, move: String) -> Finding:
+	var p: float = SimUtil.sat(s.pain * 0.5 + (1.0 - s.finger_mobility) * 0.3)
+	var ok: float = minf(s.motor, s.finger_mobility + 0.15)
+	var t: String = "lukt volledig" if ok > 0.8 else "lukt gedeeltelijk, traag" if ok > 0.5 else "lukt nauwelijks"
+	return _f(s, "Motoriek", move, t.capitalize() + (", met pijn." if p > 0.4 else "."), ok <= 0.8, p, ok)
+
+static func passive_stretch(s: PatientState) -> Finding:
+	var p: float = SimUtil.sat(s.compartment * 1.15 + s.pain * 0.25)
+	return _f(s, "Passief strekken vingers", "vingers", "Hevige pijn in de onderarm bij passief strekken, niet in verhouding tot het letsel." if s.compartment > 0.45 else "Verdraagt passief strekken%s." % [" met enige pijn" if p > 0.25 else ""], s.compartment > 0.45, p)
+
+static func range_of_motion(s: PatientState) -> Finding:
+	if s.summary.rigid_present:
+		return _f(s, "Gewrichtsfunctie", "pols", "De pols is geïmmobiliseerd; niet te testen. Vingers buigen voor %d%%." % int(s.finger_mobility * 100.0), s.finger_mobility < 0.62, s.pain * 0.3)
+	return _f(s, "Gewrichtsfunctie", "pols", "Polsbeweging ongeveer %d%% van rechts, vingers %d%%, schouder %d%%." % [int(roundf(s.wrist_mobility * 20.0)) * 5, int(roundf(s.finger_mobility * 20.0)) * 5, int(roundf(s.shoulder_mobility * 20.0)) * 5], s.wrist_mobility < 0.7, SimUtil.sat((1.0 - s.fracture.callus) * 0.8), s.wrist_mobility)
+
+static func ask_nrs(s: PatientState) -> int:
+	var v: int = clampi(int(roundf(s.pain * 10.0 + _n(s, "nrs") * 0.6 + (s.anxiety - 0.4) * 1.2)), 0, 10)
+	s.log_event("onderzoek", "Pijnscore (NRS): %d" % v, {"actie": "Pijnscore", "afwijkend": v >= 7})
+	return v

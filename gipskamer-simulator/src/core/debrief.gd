@@ -1,0 +1,38 @@
+class_name Debrief
+extends RefCounted
+## Nabespreking: koppelt handelingen aan gevolgen. Geen enkelvoudig goed/fout, wel een onderbouwd profiel.
+
+static func build(s: PatientState) -> Dictionary:
+	var sm: PressureSimulation.Summary = s.refresh_summary()
+	var done: Dictionary = {}
+	for e: Dictionary in s.timeline:
+		if e["kind"] == "onderzoek":
+			done[e["data"].get("actie", "")] = int(done.get(e["data"].get("actie", ""), 0)) + 1
+	var q: Dictionary = s.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "gipskwaliteit").back() if s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "gipskwaliteit") else {}
+	var items: Array[Dictionary] = []
+	var add: Callable = func(cat: String, score: float, text: String) -> void: items.append({"cat": cat, "score": clampf(score, 0, 1), "text": text})
+	var nv: int = 0
+	for k: String in ["Sensibiliteit", "Motoriek", "Capillaire refill"]:
+		nv += 1 if done.has(k) else 0
+	add.call("Onderzoek", nv / 3.0 * 0.6 + (0.2 if done.has("Palpatie") else 0.0) + (0.2 if done.has("Inspectie") else 0.0), "Neurovasculair onderzoek: %d van 3 onderdelen uitgevoerd." % nv)
+	if not q.is_empty():
+		var d: Dictionary = q["data"]
+		add.call("Polstering", 1.0 - absf(float(d["pad"]) - 2.6) / 2.6, "Polstering gemiddeld %.1f mm (dunste plek boven uitstekend bot %.1f mm)." % [d["pad"], d["pad_min"]])
+		add.call("Wikkelspanning", 1.0 - absf(float(d["tension"]) - 0.32) / 0.4, "Gemiddelde spanning %d%%." % int(float(d["tension"]) * 100))
+		add.call("Gelijkmatigheid", 1.0 - float(d["cv"]), "Variatie in gipsdikte %d%%; vingerafdrukken %s." % [int(float(d["cv"]) * 100), "aanwezig" if float(d["dents"]) > 0.35 else "niet storend"])
+		add.call("Modellering", float(d["mold"]), "Driepuntssteun rond de breuk: %d%%." % int(float(d["mold"]) * 100))
+		add.call("Lengte en randen", float(d["length"]) * (0.5 if float(d["distal"]) > 0.002 else 1.0), "Distale rand %d mm %s de knokkels." % [int(absf(float(d["distal"])) * 1000), "voorbij" if float(d["distal"]) > 0.0 else "vóór"])
+	var keys: PackedStringArray = ["alarmsignalen", "hooghouden", "vingers_bewegen", "droog_houden", "niet_belasten", "pijnstilling"]
+	var n_i: int = 0; var und: float = 0.0
+	for k: String in keys:
+		if s.instruct(k) > 0.0:
+			n_i += 1; und += s.instruct(k)
+	add.call("Instructies", und / keys.size(), "%d van %d kerninstructies gegeven; gemiddeld begrip %d%%." % [n_i, keys.size(), int(und / maxi(1, n_i) * 100)])
+	var esc: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "overleg")
+	add.call("Samenwerking", 1.0 if esc else 0.3, "Overleg met de arts %s." % ["vastgelegd" if esc else "niet vastgelegd"])
+	add.call("Functioneel herstel", s.functional_recovery, "Functie bij afsluiten ongeveer %d%%; blijvende dorsale kanteling %d°." % [int(s.functional_recovery * 100), int(s.fracture.dorsal)])
+	add.call("Vertrouwen", s.trust, "Vertrouwen van de patiënt: %d%%." % int(s.trust * 100))
+	var tot: float = 0.0
+	for i: Dictionary in items:
+		tot += float(i["score"])
+	return {"items": items, "total": tot / items.size(), "complications": s.complications, "timeline": s.timeline}

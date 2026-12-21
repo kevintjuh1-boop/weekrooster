@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/material_definition.gd" id="1_v8yq2"]
+
+[resource]
+script = ExtResource("1_v8yq2")
+id = &"kalkgips"
+display_name = "Gipsverband (kalk)"
+kind = 2
+widths_cm = PackedFloat32Array(8, 10)
+ply_mm = 0.75
+stiffness = 0.85
+cure_minutes = 14.0
+elasticity = 0.8
+moldable = true
+color = Color(0.94, 0.94, 0.92, 1)
+tool_mesh = &"rol_gips"
+stock_start = 24
+info = "Goed te modelleren; relatief zwaar; mag niet nat worden."
