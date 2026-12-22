@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpfs7ohvr7nx5"
-path="res://.godot/imported/bezoeker_henk_outfit_shoes05.jpg-8f24b07c5d1e52167c065a1c9dc0efa5.ctex"
+path.bptc="res://.godot/imported/bezoeker_henk_outfit_shoes05.jpg-8f24b07c5d1e52167c065a1c9dc0efa5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b41e37ebf268f77a3367444f3d83bc50"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bezoeker_henk_outfit_shoes05.jpg"
-dest_files=["res://.godot/imported/bezoeker_henk_outfit_shoes05.jpg-8f24b07c5d1e52167c065a1c9dc0efa5.ctex"]
+dest_files=["res://.godot/imported/bezoeker_henk_outfit_shoes05.jpg-8f24b07c5d1e52167c065a1c9dc0efa5.bptc.ctex"]
 
 [params]
 

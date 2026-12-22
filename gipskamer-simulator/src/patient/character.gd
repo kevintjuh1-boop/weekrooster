@@ -68,7 +68,7 @@ func _materials() -> void:
 		var m: BaseMaterial3D = src.duplicate(); m.vertex_color_use_as_albedo = false
 		if n in ["wenkbrauwen", "wimpers"]:   # zacht doorschijnend; kleur volgt het haar
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.8; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var hc: Color = _brow_color(); m.albedo_color = Color(hc.r, hc.g, hc.b, 0.82) if n == "wenkbrauwen" else Color(0.5, 0.45, 0.42, 0.8)
+			var hc: Color = _brow_color(); m.albedo_color = Color(hc.r, hc.g, hc.b, 1.0) if n == "wenkbrauwen" else Color(0.5, 0.45, 0.42, 0.8)
 			if n == "wenkbrauwen": m.emission_enabled = true; m.emission_texture = null; m.emission = hc * 0.12; m.albedo_texture = _alpha_only(m.albedo_texture)
 		elif n == "kleding" or n == "doktersjas":
 			m.albedo_color = cloth_tint if n == "kleding" else m.albedo_color
@@ -86,7 +86,7 @@ static var _brow_tex: Dictionary = {}
 ## Wenkbrauwen iets donkerder dan het haar, ook bij wit haar.
 func _brow_color() -> Color:
 	var h: MeshInstance3D = meshes.get("haar"); var c: Color = (h.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color * hair_tint if h != null else hair_color
-	return Color(minf(c.r, 0.40), minf(c.g, 0.38), minf(c.b, 0.36)).darkened(0.22)
+	return Color(minf(c.r, 0.40), minf(c.g, 0.38), minf(c.b, 0.36)).darkened(0.42)
 
 ## De brontextuur is bijna zwart; alleen de vorm (dekking) gebruiken, de kleur komt van het haar.
 static func _alpha_only(t: Texture2D) -> Texture2D:
@@ -94,7 +94,7 @@ static func _alpha_only(t: Texture2D) -> Texture2D:
 	if not _brow_tex.has(t.resource_path):
 		var im: Image = t.get_image(); if im.is_compressed(): im.decompress()
 		im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); im.resize(512, 512); var d: PackedByteArray = im.get_data()
-		for i: int in range(0, d.size(), 4): d[i] = 255; d[i + 1] = 255; d[i + 2] = 255
+		for i: int in range(0, d.size(), 4): d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = int(255.0 * pow(d[i + 3] / 255.0, 0.55))
 		im = Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, d); im.generate_mipmaps(); _brow_tex[t.resource_path] = ImageTexture.create_from_image(im)
 	return _brow_tex[t.resource_path]
 

@@ -146,6 +146,7 @@ func finish_cast() -> void:
 	_dirty = false
 
 func set_tool(t: Tool) -> void:
+	if t == Tool.THUMB and state != null and state.profile.leg: return   # een been heeft geen duim
 	_release(); tool = t; _hide_tools(); _orbit = false
 	if state.profile.leg: _leg_tool(t)
 	elif t == Tool.AID:

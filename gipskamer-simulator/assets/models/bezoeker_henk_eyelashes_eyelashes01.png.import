@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2x0cdp8qyyt7"
-path="res://.godot/imported/bezoeker_henk_eyelashes_eyelashes01.png-becbc74e3acda6e4657e3da955bebac7.ctex"
+path.bptc="res://.godot/imported/bezoeker_henk_eyelashes_eyelashes01.png-becbc74e3acda6e4657e3da955bebac7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7322236bcb51841c58761a853d0358be"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bezoeker_henk_eyelashes_eyelashes01.png"
-dest_files=["res://.godot/imported/bezoeker_henk_eyelashes_eyelashes01.png-becbc74e3acda6e4657e3da955bebac7.ctex"]
+dest_files=["res://.godot/imported/bezoeker_henk_eyelashes_eyelashes01.png-becbc74e3acda6e4657e3da955bebac7.bptc.ctex"]
 
 [params]
 

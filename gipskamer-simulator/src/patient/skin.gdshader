@@ -62,7 +62,7 @@ void fragment() {
 	if (abs(dt) > 1e-12) NORMAL = normalize(NORMAL - near * clamp((dFdx(hgt) * r1 + dFdy(hgt) * r2) * sign(dt) / abs(dt), vec3(-0.6), vec3(0.6)));
 	float red = clamp((a.r - max(a.g, a.b)) * 3.0 - 0.75, 0.0, 1.0) * head;   // lippen glanzen iets
 	a *= 1.0 + (vnoise(vec3(UV * 60.0, 2.0)) - 0.5) * 0.10 * head; a.gb *= 1.0 - (vnoise(vec3(UV * 28.0, 7.0)) - 0.35) * 0.08 * head;
-	ALBEDO = a; ROUGHNESS = clamp(0.52 + (pores - 0.5) * 0.22 - bl * 0.35 - z.b * 0.12 - red * 0.16 - head * 0.05, 0.1, 1.0); SPECULAR = 0.42;
-	SSS_STRENGTH = 0.32; EMISSION = hc * heat_on * on * step(t, t_end) * 0.25;
+	ALBEDO = a; ROUGHNESS = clamp(0.61 + (pores - 0.5) * 0.22 - bl * 0.35 - z.b * 0.12 - red * 0.16 - head * 0.05, 0.1, 1.0); SPECULAR = 0.34;
+	SSS_STRENGTH = 0.18; EMISSION = hc * heat_on * on * step(t, t_end) * 0.25;
 	if (ghost > 0.0) { if (fract(dot(floor(FRAGCOORD.xy), vec2(0.5, 0.25)) + 0.1) < ghost * on * smoothstep(0.0, 0.03, t)) discard; }
 }

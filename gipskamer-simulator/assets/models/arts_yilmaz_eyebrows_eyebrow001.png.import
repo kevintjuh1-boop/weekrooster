@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwbc8aqvmavqd"
-path="res://.godot/imported/arts_yilmaz_eyebrows_eyebrow001.png-7490bb755394e2fa6edfe1e334538e64.ctex"
+path.bptc="res://.godot/imported/arts_yilmaz_eyebrows_eyebrow001.png-7490bb755394e2fa6edfe1e334538e64.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "66ede205e01d5014c03b9c9de8681b96"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/arts_yilmaz_eyebrows_eyebrow001.png"
-dest_files=["res://.godot/imported/arts_yilmaz_eyebrows_eyebrow001.png-7490bb755394e2fa6edfe1e334538e64.ctex"]
+dest_files=["res://.godot/imported/arts_yilmaz_eyebrows_eyebrow001.png-7490bb755394e2fa6edfe1e334538e64.bptc.ctex"]
 
 [params]
 

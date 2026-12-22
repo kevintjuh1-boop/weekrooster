@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bluqtvx7o23wx"
-path="res://.godot/imported/bezoeker_henk_eyebrows_eyebrow012.png-fb5afcb6c2fbc6a543ed1e2ea039b8d9.ctex"
+path.bptc="res://.godot/imported/bezoeker_henk_eyebrows_eyebrow012.png-fb5afcb6c2fbc6a543ed1e2ea039b8d9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7068fa61b85bb91268565c7a225dcd7c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bezoeker_henk_eyebrows_eyebrow012.png"
-dest_files=["res://.godot/imported/bezoeker_henk_eyebrows_eyebrow012.png-fb5afcb6c2fbc6a543ed1e2ea039b8d9.ctex"]
+dest_files=["res://.godot/imported/bezoeker_henk_eyebrows_eyebrow012.png-fb5afcb6c2fbc6a543ed1e2ea039b8d9.bptc.ctex"]
 
 [params]
 
