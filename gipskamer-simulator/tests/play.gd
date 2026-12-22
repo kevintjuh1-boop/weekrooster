@@ -37,7 +37,13 @@ func roll(mat: StringName, w: float, t_a: float, t_b: float, strokes: int, tensi
 
 func _run() -> void:
 	await process_frame; var a: PackedStringArray = OS.get_cmdline_user_args(); out = a[0]; root.size = Vector2i(1920, 1080) if not a.has("klein") else Vector2i(960, 540); root.content_scale_size = Vector2i(1920, 1080)
-	var t0: int = Time.get_ticks_msec(); g = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g); print("MELD geladen ", Time.get_ticks_msec() - t0); t0 = Time.get_ticks_msec(); await frames(2); print("MELD 2 frames ", Time.get_ticks_msec() - t0); pass
+	var t0: int = Time.get_ticks_msec(); g = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g); print("MELD geladen ", Time.get_ticks_msec() - t0); var worst: int = 0; var last: int = Time.get_ticks_msec()
+	while not g.ready_done:
+		await process_frame; var now: int = Time.get_ticks_msec()
+		if now - last > 1500: print("MELD haper ", now - last, " ms bij: ", g.loading._text.text)
+		worst = maxi(worst, now - last); last = now
+		if a[1] == "start" and g.loading._bar.value > 0.3 and not FileAccess.file_exists(out + "/g_laden.png"): await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/g_laden.png"); last = Time.get_ticks_msec()
+	await frames(2); print("MELD klaar na ", Time.get_ticks_msec() - t0, " ms, langste stilstand ", worst, " ms")
 	call("part_" + a[1])
 
 func begin(m: int = 2) -> void:
@@ -134,3 +140,5 @@ func part_band() -> void:   ## blauwe draagband met de muis aanleggen
 		await frames(3); mouse(z, 0)
 		for k: int in 70: g.bench.sling._physics_process(1.0 / 60.0)
 	print("MELD hulpmiddel: ", s.aid); await shot("band3", 3); quit()
+
+func part_start() -> void: await shot("start", 30); quit()

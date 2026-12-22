@@ -14,7 +14,7 @@ var static_meshes: Array[MeshInstance3D] = []
 var _doors: Array[Dictionary] = []
 var walkers: Array[Node3D] = []
 
-func build() -> void:
+func build(loading: LoadingScreen = null) -> void:
 	var root: Node3D = (load("res://assets/models/hospital.glb") as PackedScene).instantiate()
 	add_child(root)
 	for n: Node in root.get_children():
@@ -23,7 +23,12 @@ func build() -> void:
 			_setup_mesh(n3 as MeshInstance3D)
 		elif n3 != null:
 			markers[String(n3.name)] = n3.global_transform
-	_lights(); _signs(); _environment_props()
+		if loading != null: await loading.breathe()
+	_lights()
+	if loading != null: await loading.breathe(true)
+	_signs()
+	if loading != null: await loading.breathe(true)
+	_environment_props()
 
 func marker(n: String) -> Vector3:
 	return (markers.get(n, Transform3D.IDENTITY) as Transform3D).origin

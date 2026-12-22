@@ -2,7 +2,8 @@ extends SceneTree
 ## Meet de scripttijd per frame zonder te tekenen: godot --headless -s tests/perf.gd -- niveau=0
 func _initialize() -> void:
 	await process_frame
-	var g: Game = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g); await process_frame
+	var g: Game = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g)
+	while not g.ready_done: await process_frame
 	g.new_game(Session.Mode.TRAINING); await process_frame; g.seat_now(); await process_frame
 	var T: Callable = func(n: String, f: Callable, k: int = 20) -> void:
 		var t: int = Time.get_ticks_usec()

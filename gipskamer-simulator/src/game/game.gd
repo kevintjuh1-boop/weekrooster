@@ -27,19 +27,25 @@ var _armrest: Node3D
 var _armrest_x: float = 0.0
 var _goal_clock: float = 0.0
 var ready_done: bool = false
+var loading: LoadingScreen
 
+## Opstarten in stappen: na elke stap krijgt het venster de beurt, anders meldt Windows dat het spel niet reageert.
 func _ready() -> void:
-	_input_map(); hospital = Hospital.new(); add_child(hospital); hospital.build(); env = WorldEnv.new(); add_child(env); env.tier = _tier_arg(env.tier); env.build(hospital); sfx = Sfx.new(); add_child(sfx)
+	set_process(false); set_process_unhandled_input(false); set_process_input(false); loading = LoadingScreen.new(); add_child(loading); await loading.breathe(true); await loading.breathe(true)
+	_input_map(); settings.load_file(); await loading.step("Modellen en texturen laden...", 0.02); await loading.load_files(0.02, 0.55)
+	_menu_cam = Camera3D.new(); _menu_cam.fov = 58.0; add_child(_menu_cam); _menu_cam.look_at_from_position(Vector3(2.1, 1.65, -2.0), Vector3(5.3, 0.95, -5.6)); _menu_cam.current = true
+	await loading.step("Ziekenhuis inrichten...", 0.58); hospital = Hospital.new(); add_child(hospital); await hospital.build(loading)
+	await loading.step("Licht instellen...", 0.72); env = WorldEnv.new(); add_child(env); env.tier = _tier_arg(int(settings.v["beeld/niveau"])); env.build(hospital)
+	await loading.step("Geluid klaarzetten...", 0.80); sfx = Sfx.new(); add_child(sfx)
 	hospital.door_moved.connect(func(p: Vector3) -> void: if playing: sfx.play("deur", p, -6.0))
-	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1)
-	bench = Workbench.new(); add_child(bench); hud = Hud.new(); add_child(hud); hud.setup(self); radiology = RadiologySystem.new(); add_child(radiology)
+	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1); _menu_cam.current = true
+	await loading.step("Werkplek klaarzetten...", 0.84); bench = Workbench.new(); add_child(bench); await loading.breathe(); hud = Hud.new(); add_child(hud); hud.setup(self); await loading.breathe(); radiology = RadiologySystem.new(); add_child(radiology)
 	player.focus_changed.connect(func(l: String) -> void: hud.prompt.text = "[E]  " + l if l != "" else ""); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 4), player.global_position, -10.0))
 	bench.finding.connect(hud.add_finding); bench.message.connect(hud.notify_text); bench.speech.connect(_speech); bench.changed.connect(func() -> void: if in_bench: hud.options())
-	_people(); _colliders(); _load_settings(); sfx.loop("ruimte", true, -22.0)
+	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders(); await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -22.0)
 	_armrest = hospital.find_child("prop_gipstafel*", true, false) as Node3D
 	if _armrest != null: _armrest_x = _armrest.position.x
-	_menu_cam = Camera3D.new(); _menu_cam.fov = 58.0; add_child(_menu_cam); _menu_cam.look_at_from_position(Vector3(2.1, 1.65, -2.0), Vector3(5.3, 0.95, -5.6)); _menu_cam.current = true
-	open_view("menu"); ready_done = true
+	open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; await loading.finish()
 
 ## Opstartoptie: -- niveau=0..3 (gaat voor de opgeslagen instelling)
 func _tier_arg(d: int) -> int:
@@ -56,8 +62,8 @@ func _input_map() -> void:
 					var e: InputEventKey = InputEventKey.new(); e.physical_keycode = c as Key; InputMap.action_add_event(k[0], e)
 
 func _people() -> void:
-	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6)
-	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
+	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6); await loading.breathe(true)
+	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); await loading.breathe(true); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
 
 func _person(m: StringName, mk: String, sit_down: bool) -> Character:
 	var c: Character = Character.new(); add_child(c); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
@@ -252,4 +258,4 @@ func load_game() -> void:
 	else: open_view("balie")
 
 func _load_settings() -> void:
-	settings.load_file(); settings.apply_all(self, _tier_arg(int(settings.v["beeld/niveau"])))
+	settings.apply_all(self, _tier_arg(int(settings.v["beeld/niveau"])))
