@@ -53,11 +53,11 @@ func _shadow(l: Label) -> void:
 ## De handelingen in vijf groepjes; alleen het open groepje staat in beeld.
 const GROUPS: Array[Array] = [
 	["Onderzoek", "stethoscope", [Workbench.Tool.EXAM]],
-	["Aanleggen", "bandage", [Workbench.Tool.TRICOT, Workbench.Tool.WRAP, Workbench.Tool.SPLINT, Workbench.Tool.THUMB, Workbench.Tool.SOLE, Workbench.Tool.BRACE]],
+	["Aanleggen", "bandage", [Workbench.Tool.TRICOT, Workbench.Tool.WRAP, Workbench.Tool.SPLINT, Workbench.Tool.SOLE, Workbench.Tool.BRACE]],
 	["Afwerken", "hand-grab", [Workbench.Tool.MOLD, Workbench.Tool.FOLD, Workbench.Tool.TRIM]],
 	["Eraf", "scissors", [Workbench.Tool.SAW, Workbench.Tool.SPREAD, Workbench.Tool.REMOVE]],
 	["Hulp", "accessibility", [Workbench.Tool.AID]]]
-const TOOL_ICONS: Dictionary = {Workbench.Tool.EXAM: "stethoscope", Workbench.Tool.TRICOT: "shirt", Workbench.Tool.WRAP: "bandage", Workbench.Tool.SPLINT: "layers", Workbench.Tool.THUMB: "thumbs-up", Workbench.Tool.SOLE: "footprints", Workbench.Tool.BRACE: "accessibility", Workbench.Tool.MOLD: "hand-grab", Workbench.Tool.FOLD: "fold-vertical", Workbench.Tool.TRIM: "crop", Workbench.Tool.SAW: "scissors", Workbench.Tool.SPREAD: "unfold-horizontal", Workbench.Tool.REMOVE: "trash-2", Workbench.Tool.AID: "accessibility"}
+const TOOL_ICONS: Dictionary = {Workbench.Tool.EXAM: "stethoscope", Workbench.Tool.TRICOT: "shirt", Workbench.Tool.WRAP: "bandage", Workbench.Tool.SPLINT: "layers", Workbench.Tool.SOLE: "footprints", Workbench.Tool.BRACE: "accessibility", Workbench.Tool.MOLD: "hand-grab", Workbench.Tool.FOLD: "fold-vertical", Workbench.Tool.TRIM: "crop", Workbench.Tool.SAW: "scissors", Workbench.Tool.SPREAD: "unfold-horizontal", Workbench.Tool.REMOVE: "trash-2", Workbench.Tool.AID: "accessibility"}
 const EXAM_ICONS: Dictionary = {"Inspectie": "target", "Palpatie": "hand", "Capillaire refill": "droplets", "Kleur en temperatuur": "thermometer", "Sensibiliteit": "sparkles", "Motoriek": "activity", "Passief strekken": "move", "Gewrichtsfunctie": "ruler", "Pijnscore": "message-circle"}
 var _groups: Array[Button] = []
 var plan_button: Button
@@ -73,7 +73,7 @@ func _bench() -> void:
 		var b: Button = UiKit.icon_button(GROUPS[i][1], GROUPS[i][0], func() -> void: _open_group(i), true, i == 0); b.button_group = sg; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_font_size_override("font_size", 13); b.add_theme_constant_override("h_separation", 2); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_slim(b, 8, 2); seg.add_child(b); _groups.append(b)
 	var grp: ButtonGroup = ButtonGroup.new()
-	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.THUMB, "Duim inwikkelen"], [Workbench.Tool.SOLE, "Loopzool eronder"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.SOLE, "Loopzool eronder"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
 	for n: Array in names:
 		var b: Button = UiKit.icon_button(TOOL_ICONS[n[0]], n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 18); _slim(b, 8, 14)
 		v.add_child(b); _tool_buttons[n[0]] = b; _names[n[0]] = n[1]
@@ -109,7 +109,7 @@ func _steps() -> void:
 	if b.plan == &"" or game.state() == null: return
 	var nx: String = b.next_step(); var i: int = 0; var all: PackedStringArray = PackedStringArray(TreatmentPlan.steps(b.plan, b.with_thumb, b.with_water, b.with_sole)); var small: bool = all.size() > 6
 	for s: String in all:
-		i += 1; var ok: bool = TreatmentPlan.done(s, b.plan, game.state().cast)
+		i += 1; var ok: bool = TreatmentPlan.done(s, b.plan, game.state().cast, b.with_thumb and not _leg())
 		var x: Button = UiKit.button(String(TreatmentPlan.STEP_NAMES[s]) if ok else "%d. %s" % [i, TreatmentPlan.STEP_NAMES[s]], func() -> void: b.go_step(s)); x.focus_mode = Control.FOCUS_NONE; x.add_theme_font_size_override("font_size", 14 if small else 16); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.alignment = HORIZONTAL_ALIGNMENT_CENTER; x.clip_text = false; _slim(x, 7, 7 if small else 10); x.add_theme_constant_override("h_separation", 6); x.add_theme_constant_override("icon_max_width", 16)
 		if ok: x.icon = UiKit.icon("check"); x.add_theme_color_override("icon_normal_color", UiKit.GOOD); x.add_theme_color_override("font_color", UiKit.DIM)
 		if s == nx: UiKit.fill(x, UiKit.FILL, UiKit.FILL.lightened(0.14), 7)
@@ -135,12 +135,12 @@ func limb_bar(on: bool) -> void:
 
 func options() -> void:
 	_steps()
-	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.THUMB] as Button).visible = not _leg(); (_tool_buttons[Workbench.Tool.SOLE] as Button).visible = _leg()
+	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.SOLE] as Button).visible = _leg()
 	for i: int in GROUPS.size():
 		var open: bool = (GROUPS[i][2] as Array).has(b.tool); _groups[i].set_pressed_no_signal(open)
 		for k: int in GROUPS[i][2]:
 			if not open or (GROUPS[i][2] as Array).size() == 1: (_tool_buttons[k] as Button).visible = false
-			elif k not in [Workbench.Tool.THUMB, Workbench.Tool.SOLE]: (_tool_buttons[k] as Button).visible = true
+			elif k != Workbench.Tool.SOLE: (_tool_buttons[k] as Button).visible = true
 	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool); (_tool_buttons[k] as Button).text = ("Krukken" if k == Workbench.Tool.AID else "Brace of walker omdoen" if k == Workbench.Tool.BRACE else _names[k]) if _leg() else _names[k]
 	tool_title.text = (_tool_buttons[b.tool] as Button).text; meters.visible = b.tool == Workbench.Tool.WRAP or b._new_rigid; hint.text = Workbench.HINTS[b.tool] if b.assist or b.tool != Workbench.Tool.WRAP else "Houd de linkermuisknop vast en beweeg op en neer over de arm: de rol gaat voorlangs en achterlangs. Schuif opzij om te vorderen. Muiswiel: spanning."; var g: ButtonGroup = ButtonGroup.new()
 	if _leg():

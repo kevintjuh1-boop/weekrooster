@@ -96,9 +96,13 @@ func fold_edges(hour: float) -> bool:
 	var p: LimbProfile = profile
 	if state.layers.is_empty() or not state.layers.any(func(x: CastState.Layer) -> bool: return x.material == &"tricot") or state.layers.any(func(x: CastState.Layer) -> bool: return x.fold):
 		return false
-	var hard: PackedByteArray = PackedByteArray(); hard.resize(state.cells); var n: int = 0
+	var hard: PackedByteArray = PackedByteArray(); hard.resize(state.cells); var n: int = 0; var rim: float = 9.0
+	if state.thumb_fixed():   # de zoom bij de knokkels loopt dan recht langs de gipsrand
+		rim = 0.0
+		for c: int in state.cells:
+			if rigid_at(c) > 0.3: rim = maxf(rim, p.row_t(c / p.na))
 	for c: int in state.cells:   # de duimopening telt als dicht: die krijgt een eigen rol (ThumbRim)
-		if rigid_at(c) > 0.3 or state.cut[c] or (n > 0 and p.thumb_sd[c] < 0.004):
+		if rigid_at(c) > 0.3 or state.cut[c] or (n > 0 and p.thumb_sd[c] < 0.004 and p.row_t(c / p.na) <= rim):
 			hard[c] = 1; n += 1
 	if n < p.na * 6:
 		return false
@@ -111,7 +115,6 @@ func fold_edges(hour: float) -> bool:
 			for j: int in p.na:
 				d[i * p.na + j] = 0.34 * q[i * p.na + j] + 0.165 * (q[i * p.na + (j + 1) % p.na] + q[i * p.na + posmod(j - 1, p.na)] + q[mini(i + 1, p.nt - 1) * p.na + j] + q[maxi(i - 1, 0) * p.na + j])
 	for c: int in state.cells:
-		if state.thumb_fixed() and p.thumb_sd[c] < 0.024: continue   # daar loopt het gips door in de duimkoker
 		if p.thumb_sd[c] < 0.0:
 			for q: CastState.Layer in state.layers:
 				if q != l and q.material in [&"tricot", &"watten"]: q.thickness[c] = 0.0

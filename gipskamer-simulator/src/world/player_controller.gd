@@ -59,8 +59,12 @@ func _physics_process(delta: float) -> void:
 		_step = 0.0; footstep.emit()
 	_update_focus()
 
+## Richten: aanwijsbare dingen (laag 2) achter alleen muren en deuren (laag 4). Meubels tellen niet mee: hun botsblok is grover dan ze
+## eruitzien, en wie op het bed ligt, ligt in dat blok.
+const SIGHT: int = 2 | 8
+
 func _aim(off: Vector2, reach: float) -> Node:
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_transform * (Vector3(off.x, off.y, -1.0).normalized() * reach), 1 | 2, [get_rid()]); q.collide_with_areas = true
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_transform * (Vector3(off.x, off.y, -1.0).normalized() * reach), SIGHT, [get_rid()]); q.collide_with_areas = true
 	var h: Dictionary = get_world_3d().direct_space_state.intersect_ray(q); var c: Node = h.get("collider") as Node
 	return c if c != null and c.has_meta("interact") else null
 

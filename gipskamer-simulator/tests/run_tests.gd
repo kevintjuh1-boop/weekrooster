@@ -289,7 +289,7 @@ func suite_vorm() -> void:
 		ok(worst < 0.02, "coordinaten omkeerbaar in de bocht (%.4f)" % worst); ok(jump < 0.012, "hartlijn zonder sprong (%.4f)" % jump)
 		var bend: float = rad_to_deg(p.axis_at(p.t0).angle_to(p.axis_at(p.top_t + 0.01))); ok(absf(bend - (20.0 if p.leg else 90.0)) < 1.0, "stand van het gewricht %.0f graden" % bend)
 		Trajectories.apply_cast(s, "A"); ok(s.refresh_summary().joint_fixed, "gewricht zit vast"); ok(not s.set_long(false), "vorm ligt vast zolang er gips om zit")
-		if not p.leg: s.cast.state.thumb = {"m": "kunststof", "c": 0, "k": 1.0}
+		if not p.leg: s.cast.state.take_thumb()
 		var r: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))); ok(r.profile.long and r.cast.state.cells == s.cast.state.cells and r.cast.state.thumb_fixed() == not p.leg, "opslaan bewaart de vorm")
 		var k: PatientState = PatientState.create(GameDatabase.patient_case(id), 7); Trajectories.apply_cast(k, "A"); TimeSimulation.advance(s, 24.0 * 35.0, false); TimeSimulation.advance(k, 24.0 * 35.0, false)
 		ok(s.joint_mobility < k.joint_mobility - 0.1, "lang gips maakt elleboog of knie stijf (%.2f / %.2f)" % [s.joint_mobility, k.joint_mobility]); ok(s.self_care < k.self_care, "lang gips kost zelfredzaamheid")

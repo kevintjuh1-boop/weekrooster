@@ -23,19 +23,27 @@ uniform float heat_on = 0.0;
 uniform float ghost = 0.0;
 uniform float t_break = -1.0;          // breuk midden in onderarm of onderbeen: blauwe plek en zwelling zitten daar
 uniform float shaft_swell = 0.0;
+// Gips met duim: huid tussen hand en duimkoker zit in het gips. Per arm: ruimte van het ledemaat, midden (w = aan), eindvlak van de koker en gipsrand bij de knokkels.
+uniform mat4 spica_inv[2];
+uniform vec4 spica_mid[2];
+uniform vec4 spica_end[2];
+uniform vec4 spica_rim[2];
 varying vec4 limb;
+varying vec3 wpos;
 varying vec3 opos;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-void vertex() { limb = COLOR; if (shaft_swell > 0.0 && COLOR.a > 0.5 && COLOR.r > 0.001) { float k = (COLOR.r * limb_span - t_break) / mix(0.035, 0.06, leg); VERTEX += NORMAL * shaft_swell * exp(-k * k); } opos = vec3(UV * 40.0, 0.0); }
+void vertex() { limb = COLOR; if (shaft_swell > 0.0 && COLOR.a > 0.5 && COLOR.r > 0.001) { float k = (COLOR.r * limb_span - t_break) / mix(0.035, 0.06, leg); VERTEX += NORMAL * shaft_swell * exp(-k * k); } opos = vec3(UV * 40.0, 0.0); wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb * tint.rgb;
 	float la = dot(a, vec3(0.33)); a = max(vec3(0.0), mix(vec3(la), a, 1.0 + 0.32 * smoothstep(0.12, 0.45, la))) * mix(vec3(1.0), vec3(0.93, 0.83, 0.76), smoothstep(0.12, 0.5, la));   // lichte huid warmer en minder krijtachtig
 	float t = limb.r * limb_span; float th = atan(limb.b * 2.0 - 1.0, limb.g * 2.0 - 1.0);
 	float on = smoothstep(0.02, 0.05, t);
 	if (cover_on > 0.5 && heat_on < 0.5 && limb.r > 0.001 && limb.a > 0.5 && t > t0 && t < t_end && ((t > pull.x && t < pull.y) || texture(cover_tex, vec2(fract(th / 6.2831853), clamp((t - t0) / (t_end + 0.006 - t0), 0.004, 0.996))).r > 0.5)) discard;
+	for (int q = 0; q < 2; q++) if (spica_mid[q].w > 0.0 && heat_on < 0.5) { vec3 l = (spica_inv[q] * vec4(wpos, 1.0)).xyz;
+		if (distance(l, spica_mid[q].xyz) < spica_mid[q].w && dot(l, spica_end[q].xyz) < spica_end[q].w && dot(l, spica_rim[q].xyz) < spica_rim[q].w) discard; }
 	vec3 np = vec3(t * 90.0, cos(th) * 2.4, sin(th) * 2.4);
 	float n = vnoise(np * 1.3) * 0.6 + vnoise(np * 3.1) * 0.4;
 	float wrist = exp(-pow((t - t_wrist + 0.012) / mix(0.045, 0.075, leg), 2.0)) * on;

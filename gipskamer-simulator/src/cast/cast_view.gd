@@ -41,7 +41,9 @@ func _update_wet() -> void:
 	var w: float = 1.0 - state.cast.state.cure
 	if absf(w - _wet) < 0.004: return
 	_wet = w
-	for n: MeshInstance3D in nodes: (n.material_override as ShaderMaterial).set_shader_parameter("wetness", w)
+	for n: MeshInstance3D in nodes:
+		(n.material_override as ShaderMaterial).set_shader_parameter("wetness", w); var d: MeshInstance3D = n.get_node_or_null("Duim") as MeshInstance3D
+		if d != null: (d.material_override as ShaderMaterial).set_shader_parameter("wetness", w)
 
 ## Laat een laag (deels) opnieuw opbouwen, verdeeld over beeldjes zodat het spel vloeiend blijft.
 func queue_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
@@ -95,6 +97,7 @@ func _work(budget: int) -> void:
 		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = i <= visible_upto
 		if r.size.x > 0: return
 		if fold: _rim(i, gen[i].outer)
+		_spica(i)
 
 ## Rol langs de duimopening; hangt onder de teruggeslagen kous en is dus samen zichtbaar.
 func _rim(i: int, outer: PackedFloat32Array) -> void:
@@ -102,7 +105,67 @@ func _rim(i: int, outer: PackedFloat32Array) -> void:
 	if p.leg: return
 	var m: MeshInstance3D = nodes[i].get_node_or_null("Rand") as MeshInstance3D
 	if m == null: m = RollView._node_plain(nodes[i]); m.name = "Rand"; m.material_override = RollView._look(&"tricot", 0, 1.0); (m.material_override as ShaderMaterial).set_shader_parameter("circ", 0.25)
-	m.visible = not state.cast.state.thumb_fixed() and ThumbRim.build(m, p, _skin, outer)
+	m.visible = true
+	if not state.cast.state.thumb_fixed(): m.visible = ThumbRim.build(m, p, _skin, outer); return
+	for j: int in nodes.size():   # de zachte rand is er meteen; kous en watten zitten er nu in
+		if j != i: _spica(j)
+	m.visible = _hard_spica != null
+	if m.visible: ThumbRim.build_end(m, _hard_spica)
+
+var _spicas: Array[SpicaMesh] = []     ## duimdeel per laag
+var _hard_spica: SpicaMesh
+var _hard_edge: float = 0.0
+var _spica_ms: int = 0
+
+## Waar de huid in het gips verdwijnt (Limb-ruimte): [midden en straal, eindvlak duim, vlak bij de knokkels]; leeg zonder duimgips.
+func spica_skin() -> Array[Vector4]:
+	var r: Array[Vector4] = []; var p: LimbProfile = state.profile
+	if _hard_spica == null or not state.cast.state.thumb_fixed() or not visible: return r
+	var o: Vector4 = p.thumb_oval; var c: Vector3 = p.axis_point(o.x) + p.dir(o.y, o.x) * 0.040; var e: Vector3 = _hard_spica.end_axis; var x: Vector3 = p.axis_at(_hard_edge)
+	r.append(Vector4(c.x, c.y, c.z, 0.042)); r.append(Vector4(e.x, e.y, e.z, e.dot(_hard_spica.end_center) - 0.004)); r.append(Vector4(x.x, x.y, x.z, x.dot(p.axis_point(_hard_edge)) + 0.006)); return r
+
+## Rand van een laag bij de knokkels, aan de duimkant.
+func _edge_t(l: CastState.Layer) -> float:
+	var p: LimbProfile = state.profile; var j: int = posmod(int(roundf(p.thumb_oval.y / TAU * p.na)), p.na)
+	for r: int in range(p.nt - 1, 0, -1):
+		if l.thickness[r * p.na + j] > 0.2: return p.row_t(r)
+	return p.t_mcp - 0.006
+
+## Dikte die een laag op de duim geeft (m) en hoeveel korter hij is dan de laag eronder.
+const ON_THUMB: Dictionary = {&"tricot": [0.0007, 0.0], &"watten": [0.0023, 0.0025], &"zwachtel": [0.0009, 0.0035]}
+
+## Duimdeel van laag i, als kind van die laag: het ligt vlak op de laag om de hand en loopt door over de duim.
+func _spica(i: int) -> void:
+	var p: LimbProfile = state.profile; var l: CastState.Layer = state.cast.state.layers[i]; var m: MeshInstance3D = nodes[i].get_node_or_null("Duim") as MeshInstance3D
+	if p.leg or l.fold or l.thumb <= 0.0 or p.thumb.is_empty() or p.thumb_oval == Vector4.ZERO:
+		if m != null: m.visible = false
+		return
+	var s: SpicaMesh = spica_for(i); var hard: bool = GameDatabase.material(l.material).stiffness > 0.0
+	if m == null: m = RollView._node_plain(nodes[i]); m.name = "Duim"; m.material_override = layer_material(l, state.cast.state.waterproof)
+	var sm: ShaderMaterial = m.material_override; sm.set_shader_parameter("t_range", Vector2(0.0, s.length)); sm.set_shader_parameter("circ", 0.105); sm.set_shader_parameter("half_w", SpicaMesh.TAPE * 0.5); sm.set_shader_parameter("lapped", 1.0 if l.wrapped else 0.0); sm.set_shader_parameter("lap_tex", s.laps()); sm.set_shader_parameter("alpha_cut", 0.4 if hard else 0.03); sm.set_shader_parameter("wetness", 1.0 - state.cast.state.cure)
+	s.draw(m, l.thumb, 0.0022 if hard else 0.0008, l.material == &"spalk"); m.visible = true
+	if hard: _hard_spica = s; _hard_edge = _edge_t(l)
+
+func spica_for(i: int) -> SpicaMesh:
+	var p: LimbProfile = state.profile; var st: CastState = state.cast.state; var lift: float = 0.0006; var l: CastState.Layer = st.layers[i]; var folded: bool = st.layers.any(func(x: CastState.Layer) -> bool: return x.fold)
+	for k: int in i + 1:
+		if not st.layers[k].fold and (st.layers[k].thumb > 0.0 or k == i): lift += float(ON_THUMB.get(st.layers[k].material, [0.0024])[0])
+	var edge: float = _edge_t(l)
+	var back: float = float(ON_THUMB.get(l.material, [0.0, 0.0055])[1])
+	if folded and not GameDatabase.material(l.material).stiffness > 0.0: back = 0.0065
+	while _spicas.size() <= i: _spicas.append(null)
+	_spicas[i] = SpicaMesh.build(p, gen[i].outer, lift, back, maxf(edge, p.thumb_oval.x + p.thumb_oval.z * 0.9)); return _spicas[i]
+
+## Alleen de voortgang bijwerken tijdens het wikkelen; de vorm zelf staat al klaar.
+func grow_thumb(i: int) -> void:
+	var m: MeshInstance3D = nodes[i].get_node_or_null("Duim") as MeshInstance3D
+	if m == null or i >= _spicas.size() or _spicas[i] == null: _spica(i); return
+	var l: CastState.Layer = state.cast.state.layers[i]; _spicas[i].draw(m, l.thumb, 0.0022 if GameDatabase.material(l.material).stiffness > 0.0 else 0.0008, l.material == &"spalk"); m.visible = l.thumb > 0.0
+
+## Plek van de rol om de duim (wereld): punt, duimas en richting naar buiten.
+func thumb_spot(i: int, k: float, a: float) -> Array[Vector3]:
+	if i >= _spicas.size() or _spicas[i] == null: spica_for(i)
+	var r: Array[Vector3] = _spicas[i].spot(k, a); return [global_transform * r[0], (global_basis * r[1]).normalized(), (global_basis * r[2]).normalized()]
 
 func _exit_tree() -> void:
 	if _fold_task >= 0: WorkerThreadPool.wait_for_task_completion(_fold_task); _fold_task = -1
@@ -115,7 +178,7 @@ func skin_r() -> PackedFloat32Array:
 func rebuild_all() -> void:
 	for n: MeshInstance3D in nodes:
 		n.queue_free()
-	nodes.clear(); gen.clear(); _lap.clear(); _dirty.clear(); _fold_in = PackedFloat32Array(); _refresh_skin()
+	nodes.clear(); gen.clear(); _spicas.clear(); _hard_spica = null; _lap.clear(); _dirty.clear(); _fold_in = PackedFloat32Array(); _refresh_skin()
 	for i: int in state.cast.state.layers.size():
 		_ensure(i); refresh_layer(i, 0, state.profile.nt - 1)
 
@@ -158,6 +221,7 @@ func refresh_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
 	CastMeshGenerator.commit(state.profile, gen[i])
 	_lap_texture(i, r0, r1); nodes[i].visible = i <= visible_upto
 	if state.cast.state.layers[i].fold: _rim(i, gen[i].outer)
+	if state.cast.state.layers[i].thumb > 0.0 and (c1 < 0 or (Time.get_ticks_msec() - _spica_ms > 400 and state.profile.row_t(clampi(r1, 0, state.profile.nt - 1)) > state.profile.thumb_oval.x - state.profile.thumb_oval.z * 1.7)): _spica_ms = Time.get_ticks_msec(); _spica(i)
 
 func refresh_rigid() -> void:
 	for i: int in state.cast.state.layers.size():

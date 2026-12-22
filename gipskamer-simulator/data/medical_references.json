@@ -258,6 +258,22 @@
   "gewoon": "Een bovenarmgips hoort vooral bij een breuk midden in de onderarm: dan mag de onderarm niet draaien.",
   "bij": "arm"
  },
+ "duimgips_lagen": {
+  "tekst": "Bij een gips met duim gaan kous en watten ook om de duim, zonder plooien, en wordt het gips zorgvuldig door de plooi tussen duim en wijsvinger gelegd. De duim staat iets gebogen en van de hand af, alsof iemand een glas vasthoudt. De knokkels van de vingers blijven vrij. Het gips loopt over het onderste kootje van de duim. Hoe vaak de rol om hand en duim gaat, is in het spel bedacht.",
+  "status": "vereenvoudigd",
+  "bron": "MSD Manual, How To Apply a Thumb Spica Splint; Pediatric Casting (PMC12341709); AAFP, Splints and Casts",
+  "url": "https://www.msdmanuals.com/professional/injuries-poisoning/how-to-splint-or-immobilize-an-upper-limb/how-to-apply-a-thumb-spica-splint",
+  "gewoon": "De duim doet bij elke laag mee: kous, watten en gips. Het topje blijft vrij, zodat je kunt zien of het warm en roze is.",
+  "bij": "arm"
+ },
+ "duimgips_lang": {
+  "tekst": "Een duimgips tot boven de elleboog houdt ook het draaien van de onderarm tegen. Het werd vooral gebruikt bij een breuk in het bovenste deel van het scheepvormig botje. Nadeel: de elleboog kan stijf worden.",
+  "status": "bron",
+  "bron": "Wheeless' Textbook of Orthopaedics, Casting of Scaphoid Fractures; University of Maryland, Emergency Medicine pearls",
+  "url": "https://www.wheelessonline.com/joints/wrist/casting-of-scaphoid-fractures/",
+  "gewoon": "Met een lang gips kan de patiënt de hand niet meer draaien. Dat geeft meer rust, maar de elleboog wordt er stijf van.",
+  "bij": "arm"
+ },
  "vorm_duim": {
   "tekst": "Niet of nauwelijks verplaatste breuk van het scheepvormig botje: gips met of zonder duim gaf in gerandomiseerd onderzoek geen nadeel voor gips zonder duim.",
   "status": "bron",

@@ -43,6 +43,8 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 - `art/make_cast_textures.py` maakt de weefsels (kunststof, kalk, softcast, tricot, watten, zwachtel, schuim). RG = normaal, B = hoogte, A = garenmasker.
 - `CastState.Layer.lap_t` en `lap_o` bewaren per cel de hartlijn en volgorde van de bovenste slag. `bandage.gdshader` zoekt daarmee per beeldpunt de zichtbare slag, zodat bandranden scherp zijn los van het celraster.
 - `LimbProfile.thumb_sd` is de vloeiende afstand tot de duimopening. `fold_edges` bouwt daaruit de kousboord.
+- Duimgips: `CastState.Layer.thumb` (0..1) zegt hoe ver een laag over de duim loopt. `SpicaMesh` maakt per laag het duimdeel, dat vlak op de armlaag begint; `CastView` hangt het onder die laag. De huid in de plooi verdwijnt in de huidshader (`spica_*`).
+- Richten gebruikt lagen 2 (aanwijsbaar) en 8 (muren, deuren); botsblokken van meubels op laag 1 tellen niet mee.
 - `Workbench._guided` (wikkelhulp) draait gelijkmatig en schuift per omwenteling hooguit een halve bandbreedte op. `_free` is volledig handmatig.
 - `Sfx.loop` mag ieder frame worden aangeroepen: het geluid fadet en wordt nooit herstart.
 - `GameSettings` is de enige plek voor instellingen; `SettingsView` toont ze. `TreatmentPlan` beschrijft de behandelopties en stappen.

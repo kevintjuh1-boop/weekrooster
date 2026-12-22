@@ -19,7 +19,7 @@ const SHAPED: Array[StringName] = [&"kunststof", &"kalkgips", &"softcast", &"spa
 const SHAPES: Dictionary = {
 	"kort": ["Onderarm", "Van de knokkels tot net onder de elleboog. De elleboog blijft vrij."], "lang": ["Bovenarm", "Loopt door over de haakse elleboog tot halverwege de bovenarm. De onderarm kan dan niet meer draaien, maar de elleboog wordt stijf en veel gaat alleen met één hand."],
 	"kort_been": ["Onderbeen", "Van de tenen tot net onder de knie. De knie blijft vrij."], "lang_been": ["Bovenbeen", "Loopt door over de licht gebogen knie tot halverwege het bovenbeen. Het been kan niet meer draaien, maar de knie wordt stijf en lopen is veel zwaarder."],
-	"vrij": ["Zonder duim", "De duim blijft vrij en kan blijven grijpen."], "duim": ["Met duim", "Ook de duim zit vast, tot aan het bovenste kootje. Meer rust voor de duimkant, maar pakken en schrijven gaan lastig."]}
+	"vrij": ["Zonder duim", "De duim blijft vrij en kan blijven grijpen."], "duim": ["Met duim", "Ook de duim zit vast, tot aan het bovenste kootje. Kous, watten en gips lopen in één keer door over de duim. Meer rust voor de duimkant, maar pakken en schrijven gaan lastig."]}
 
 ## Vulling en zool: extra keuzes bij gips.
 const WATER: Array[StringName] = [&"kunststof", &"softcast"]      ## kalkgips en een gipsspalk worden zacht van water
@@ -32,17 +32,16 @@ static func steps(plan: StringName, thumb: bool, water: bool = false, sole: bool
 	var r: Array = (PLANS[plan]["stappen"] as Array).duplicate()
 	if water and plan in WATER: r.erase("tricot"); r.erase("randen")
 	if sole and plan in SOLED: r.append("zool")
-	if thumb and plan in SHAPED: r.insert(r.find("spalk" if plan == &"spalk" else "gips") + 1, "duim")
 	return r
 
-const STEP_NAMES: Dictionary = {"duim": "Duim", "zool": "Loopzool","tricot": "Kous", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Aandrukken", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen", "walker": "Walker aandoen"}
+const STEP_NAMES: Dictionary = {"zool": "Loopzool","tricot": "Kous", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Aandrukken", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen", "walker": "Walker aandoen"}
 
 static func order(leg: bool) -> Array[StringName]: return ORDER_LEG if leg else ORDER
 
-static func done(step: String, plan: StringName, c: CastLayerSystem) -> bool:
-	var has: Callable = func(m: StringName) -> bool: return c.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == m and not l.fold)
+## Met de duim erbij is een laag pas klaar als hij ook over de duim loopt.
+static func done(step: String, plan: StringName, c: CastLayerSystem, thumb: bool = false) -> bool:
+	var has: Callable = func(m: StringName) -> bool: return c.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == m and not l.fold and (l.thumb > 0.95 or not thumb))
 	match step:
-		"duim": return c.state.thumb_fixed()
 		"zool": return c.state.sole
 		"gips": return has.call(plan)
 		"modelleren": return Array(c.state.mold).any(func(x: float) -> bool: return x < -0.4)
@@ -52,5 +51,5 @@ static func done(step: String, plan: StringName, c: CastLayerSystem) -> bool:
 static func next_step(plan: StringName, c: CastLayerSystem, thumb: bool = false, water: bool = false, sole: bool = false) -> String:
 	if not PLANS.has(plan): return ""
 	for s: String in steps(plan, thumb, water, sole):
-		if not done(s, plan, c): return s
+		if not done(s, plan, c, thumb): return s
 	return ""

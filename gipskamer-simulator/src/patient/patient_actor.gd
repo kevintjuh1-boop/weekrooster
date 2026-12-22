@@ -7,7 +7,6 @@ enum ArmPose { REST_TABLE, RAISED, SLING, LAP }
 var state: PatientState
 var limb: Node3D                       ## ruimte = rustpose van het skelet, vast aan de onderarm
 var cast_view: CastView
-var thumb_view: ThumbView
 var _turn_now: Quaternion = Quaternion.IDENTITY   ## stand van de onderarm bij een vastgezette elleboog
 var _turn_set: bool = false
 var bones: Dictionary = {}
@@ -43,7 +42,6 @@ func setup(s: PatientState) -> void:
 	limb = _attach(p.bone_name, "Limb")
 	_setup_bones()
 	cast_view = CastView.new(); limb.add_child(cast_view); cast_view.setup(s)
-	thumb_view = ThumbView.new(); (_attach("finger1-2." + p.side, "Duim") if not p.leg else limb).add_child(thumb_view); thumb_view.setup(self)
 	_zone_img = Image.create(4, 5, false, Image.FORMAT_RGBAF); _zone_tex = ImageTexture.create_from_image(_zone_img); skin.set_shader_parameter("zone_tex", _zone_tex)
 	var hi: Image = Image.create(8, 8, false, Image.FORMAT_RF); skin.set_shader_parameter("heat_tex", ImageTexture.create_from_image(hi))
 	frag_shown = s.fracture.fragment_transform(p); bone_shown = s.fracture.bone_transform(p)
@@ -58,7 +56,7 @@ func _skin_ranges() -> void:
 
 ## Na een wissel tussen kort en lang gips: andere maten en de vaste stand van elleboog of knie.
 func apply_profile() -> void:
-	_skin_ranges(); _turn_set = false; cast_view._skin_e = -1.0; cast_view._skin = PackedFloat32Array(); cast_view.rebuild_all(); update_cover(); thumb_view.show_now(); set_arm(arm_pose)
+	_skin_ranges(); _turn_set = false; cast_view._skin_e = -1.0; cast_view._skin = PackedFloat32Array(); cast_view.rebuild_all(); update_cover(); set_arm(arm_pose)
 
 ## Limb-ruimte -> skeletruimte, direct uit de pose (BoneAttachment loopt een frame achter).
 func limb_xf() -> Transform3D:
@@ -255,7 +253,7 @@ func _process(delta: float) -> void:
 	else: _solve_arm()
 	pain_flash = maxf(0.0, pain_flash - delta * 0.55)
 	if _point_t > 0.0 or _point_k > 0.0: _point(delta)
-	_solve_mates()
+	_solve_mates(); _hide_web()
 	if _fist_t > 0.0: _fist_t = maxf(0.0, _fist_t - delta); flex_target = lerpf(0.18, 1.25 * state.finger_mobility, sin(_fist_t / 2.4 * PI))
 	_flex = lerpf(_flex, flex_target, 1.0 - exp(-delta * 4.0))
 	if state.profile.leg: _toes(_flex - 0.12)
@@ -289,13 +287,26 @@ func set_mates(list: Array[PatientState]) -> void:
 		if m.profile.leg:
 			if m.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"): x.holder.add_child(WalkerView.build(m.profile, x.view))
 			elif m.cast.state.sole: x.holder.add_child(WalkerView.build(m.profile, x.view, true))
-		else: var th: ThumbView = ThumbView.new(); th.mate = m; _attach("finger1-2." + m.profile.side, "OokDuim").add_child(th); th.setup(self)
 	_solve_mates()
 
 func mate_point(i: int) -> Vector3:
 	var m: Mate = mates[i]; return m.holder.global_transform * m.state.profile.axis_point(m.state.profile.t_wrist)
 
 ## Dezelfde houdingsregels als voor het actieve ledemaat, met tijdelijk een andere toestand.
+var _web_on: bool = false
+
+## Met de duim in het gips zit ook de huid in de plooi tussen duim en hand in het gips.
+func _hide_web() -> void:
+	var inv: Array[Projection] = []; var mid: PackedVector4Array = PackedVector4Array(); var end: PackedVector4Array = PackedVector4Array(); var rim: PackedVector4Array = PackedVector4Array(); var views: Array[CastView] = [cast_view]
+	for m: Mate in mates: views.append(m.view)
+	for v: CastView in views:
+		var w: Array[Vector4] = v.spica_skin()
+		if not w.is_empty() and mid.size() < 2: inv.append(Projection(v.global_transform.affine_inverse())); mid.append(w[0]); end.append(w[1]); rim.append(w[2])
+	if mid.is_empty() and not _web_on: return
+	_web_on = not mid.is_empty()
+	while mid.size() < 2: inv.append(Projection.IDENTITY); mid.append(Vector4.ZERO); end.append(Vector4.ZERO); rim.append(Vector4.ZERO)
+	skin.set_shader_parameter("spica_inv", inv); skin.set_shader_parameter("spica_mid", mid); skin.set_shader_parameter("spica_end", end); skin.set_shader_parameter("spica_rim", rim)
+
 func _solve_mates() -> void:
 	if mates.is_empty(): return
 	var keep: Array = [state, arm_pose, _wrist_now, _dorsal_now, _arm_t, _turn_now, _turn_set, frag_shown, _bend_k, _leg_k]
@@ -360,7 +371,7 @@ func sync_state(now: bool = true) -> void:
 	skin.set_shader_parameter("hematoma", state.hematoma); skin.set_shader_parameter("pallor", 1.0 - state.perfusion)
 	if now: cast_view.rebuild_all()
 	else: cast_view.queue_all()
-	update_cover(); _update_walker(); thumb_view.show_now()
+	update_cover(); _update_walker()
 
 func set_heatmap(on: bool) -> void:
 	skin.set_shader_parameter("heat_on", 1.0 if on else 0.0)

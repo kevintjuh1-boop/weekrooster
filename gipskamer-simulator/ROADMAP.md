@@ -28,6 +28,8 @@ Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op 
 - Willekeurige namen, leeftijden, beroepen en stemmingen per patiënt.
 - Walker, gipsschoen en blauwe sling naar echte voorbeelden; doeken bewegen mee bij het lopen.
 - Buiskous rolt onder het gips vandaan, met een eigen rol langs de duimopening.
+- Duimgips (kort en tot boven de elleboog) als één geheel: kous, watten en gips lopen per laag door over de duim.
+- Richten op de patiënt gaat langs meubels heen; een been op het bed is daardoor weer aan te wijzen.
 
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.

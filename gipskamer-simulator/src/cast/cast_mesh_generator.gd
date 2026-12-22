@@ -30,6 +30,9 @@ static func create(p: LimbProfile) -> LayerMesh:
 	var m: LayerMesh = LayerMesh.new()
 	var n: int = p.nt * (p.na + 1)
 	m.verts.resize(n); m.normals.resize(n); m.uvs.resize(n); m.uv2.resize(n); m.uv2.fill(Vector2.ONE); m.colors.resize(n); m.outer.resize(p.nt * p.na)
+	for i: int in p.nt:   # rijen die nog niet berekend zijn liggen alvast op de huid; anders steekt er even een punt uit
+		var base: Vector3 = p.row_base(i)
+		for j: int in p.na + 1: m.verts[i * (p.na + 1) + j] = base + p.row_dir(i, TAU * j / p.na) * p.radius[i * p.na + j % p.na]
 	return m
 
 ## inner = buitenstraal van de laag eronder (of de huid). cs = lagensysteem, li = laagindex.

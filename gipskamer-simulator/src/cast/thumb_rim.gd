@@ -18,18 +18,26 @@ static func build(m: MeshInstance3D, p: LimbProfile, inner: PackedFloat32Array, 
 		hi.append(top)
 		if hi[k] - lo[k] > 0.0012: solid += 1
 	if solid < n * 0.6: return false
-	for r: int in 6: lo = _soft(lo); hi = _soft(hi)
-	var v: PackedVector3Array = PackedVector3Array(); var nn: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var c: PackedVector3Array = PackedVector3Array(); var run: float = 0.0; var up: PackedVector3Array = PackedVector3Array(); var half: PackedFloat32Array = PackedFloat32Array()
-	for k: int in n:
-		var q: Vector2 = _at(o, TAU * k / n, 0.95); half.append(HALF_H); up.append(p.dir(q.y, q.x)); c.append(p.axis_point(q.x) + up[k] * (hi[k] + 0.0002))
-	for k: int in AROUND:
+	for r: int in 6: hi = _soft(hi)
+	var c: PackedVector3Array = PackedVector3Array(); var up: PackedVector3Array = PackedVector3Array()
+	for k: int in n: var q: Vector2 = _at(o, TAU * k / n, 0.95); up.append(p.dir(q.y, q.x)); c.append(p.axis_point(q.x) + up[k] * (hi[k] + 0.0002))
+	roll(m, c, up); return true
+
+## Rol om het einde van de duimkoker: zit half onder de gipsrand en steekt er zacht onder uit.
+static func build_end(m: MeshInstance3D, s: SpicaMesh) -> void:
+	var c: PackedVector3Array = PackedVector3Array(); var up: PackedVector3Array = PackedVector3Array()
+	for j: int in SpicaMesh.COLS - 1: var o: Vector3 = s.end_ring[j] - s.end_center; o = (o - s.end_axis * o.dot(s.end_axis)).normalized(); up.append(o); c.append(s.end_ring[j] - o * 0.0016 + s.end_axis * 0.0014)
+	roll(m, c, up)
+
+static func roll(m: MeshInstance3D, c: PackedVector3Array, up: PackedVector3Array) -> void:
+	var n: int = c.size(); var v: PackedVector3Array = PackedVector3Array(); var nn: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var run: float = 0.0
+	for k: int in n + 1:
 		var i: int = k % n; var tan: Vector3 = (c[(i + 1) % n] - c[posmod(i - 1, n)]).normalized(); var side: Vector3 = up[i].cross(tan).normalized(); var u: Vector3 = tan.cross(side).normalized()
 		for j: int in SECTION:
 			var b: float = -TAU * j / (SECTION - 1); var s: float = sin(b); var w: float = cos(b)
-			v.append(c[i] + side * w * HALF_W + u * s * half[i]); nn.append((side * w / HALF_W + u * s / half[i]).normalized()); uv.append(Vector2(run / 0.25, float(j) / (SECTION - 1) * 0.018))
+			v.append(c[i] + side * w * HALF_W + u * s * HALF_H); nn.append((side * w / HALF_W + u * s / HALF_H).normalized()); uv.append(Vector2(run / 0.25, float(j) / (SECTION - 1) * 0.018))
 		run += c[i].distance_to(c[(i + 1) % n])
-	RollView._fill(m, v, nn, uv, SECTION, AROUND, 0.3)
-	return true
+	RollView._fill(m, v, nn, uv, SECTION, n + 1, 0.3)
 
 static func _at(o: Vector4, a: float, k: float) -> Vector2: return Vector2(o.x + o.z * k * cos(a), o.y + o.w * k * sin(a))
 

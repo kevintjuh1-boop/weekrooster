@@ -44,6 +44,8 @@ func _setup_mesh(m: MeshInstance3D) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if n.begins_with("arch_"):
 		m.create_trimesh_collision()
+		for k: Node in m.get_children():
+			if k is StaticBody3D: (k as StaticBody3D).collision_layer = 1 | 8
 	elif n.begins_with("prop_") or n.begins_with("int_"):
 		var b: StaticBody3D = StaticBody3D.new(); var cs: CollisionShape3D = CollisionShape3D.new(); var bx: BoxShape3D = BoxShape3D.new()
 		var ab: AABB = m.mesh.get_aabb(); bx.size = ab.size.max(Vector3.ONE * 0.05); cs.shape = bx; cs.position = ab.get_center(); b.add_child(cs); m.add_child(b)
@@ -56,7 +58,7 @@ func _setup_mesh(m: MeshInstance3D) -> void:
 func _door(m: MeshInstance3D) -> void:
 	var b: AnimatableBody3D = AnimatableBody3D.new(); var cs: CollisionShape3D = CollisionShape3D.new(); var bx: BoxShape3D = BoxShape3D.new()
 	var ab: AABB = m.mesh.get_aabb(); bx.size = ab.size; cs.shape = bx; cs.position = ab.get_center()
-	b.sync_to_physics = false; m.add_child(b); b.add_child(cs)
+	b.collision_layer = 1 | 8; b.sync_to_physics = false; m.add_child(b); b.add_child(cs)
 	_doors.append({"node": m, "x0": m.position.x, "w": ab.size.x, "open": 0.0, "target": 0.0})
 
 func _process(delta: float) -> void:

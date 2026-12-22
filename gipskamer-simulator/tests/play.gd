@@ -230,9 +230,27 @@ func part_vormen() -> void:
 	g.bench.with_thumb = not leg; g.bench.set_shape(true); g.open_view("behandeling"); if not a.has("staat"): await shot("v0_keuze")
 	g.close_view(); g.bench.choose_plan(&"kunststof"); await frames(12 if a.has("staat") else 30)
 	if not a.has("staat"): await shot("v1_houding")
-	var p: LimbProfile = s.profile; Trajectories.apply_cast(s, "A"); if not leg: s.cast.state.thumb = {"m": "kunststof", "c": 0, "k": 1.0}
+	var p: LimbProfile = s.profile; Trajectories.apply_cast(s, "A"); if not leg: s.cast.state.take_thumb()
 	s.cast.fold_edges(s.hours); g.actor.sync_state()
 	if not a.has("staat"): await frames(8); await shot("v2_klaar"); g.bench._dist = 0.40; g.bench._yaw -= 1.0; await frames(12); await shot("v4_dicht"); quit(); return
 	if leg: s.aid = &"krukken"; g.actor.update_crutches()
 	g.close_bench(); g.player.position = g.actor.global_position + Vector3(0.6, 0.05, 1.9).rotated(Vector3.UP, g.actor.rotation.y); g.player.face(g.actor.rotation.y + 0.3, -0.25); await frames(30); await shot("v5_zit")
 	g.actor.transition(g.actor.stand); await frames(75); await shot("v6_staat"); quit()
+
+## Gips met duim, echt aangelegd met de muis: kous, watten, gips, randen.  X2="lang" = tot boven de elleboog
+func part_duim() -> void:
+	await begin(); g._drop_actor(); g.session = Session.create(Session.Mode.TRAINING, 4); g.session.add_patient(&"sanne_de_wit", 7, 0.0); g.call_next(true); await frames(3)
+	while g.busy: await process_frame
+	g.seat_now(); await frames(6); var s: PatientState = g.state(); s.fracture.reduce(0.9, s.hours); var b: Workbench = g.bench; b.with_thumb = true; b.set_shape(OS.get_cmdline_user_args().has("lang")); b.choose_plan(&"kunststof"); g.open_bench(); await frames(10); var p: LimbProfile = s.profile; print("MELD stappen ", TreatmentPlan.steps(b.plan, true))
+	b.set_tool(Workbench.Tool.TRICOT); await frames(6); mouse(at(p.t_mcp - 0.01)); await frames(1); mouse(at(p.t_mcp - 0.01), 1)
+	for i: int in 34: mouse(at(lerpf(p.t_mcp - 0.01, p.t0 + 0.02, minf(1.0, i / 24.0)))); step()
+	mouse(b._mouse, 0); await frames(3); await shot("d1_kous", 0); print("MELD kous duim ", s.cast.state.layers[-1].thumb, " volgende ", b.next_step())
+	for m: StringName in [&"watten", &"kunststof"] as Array[StringName]:
+		b.go_step("watten" if m == &"watten" else "gips"); await frames(3); var t: float = p.t_mcp - 0.045; mouse(at(t)); await frames(1); mouse(at(t), 1); var n: int = 0; var seen: bool = false
+		while n < 900 and b.material == m and b.tool == Workbench.Tool.WRAP and b.covered < 0.97:
+			var l: CastState.Layer = s.cast.state.layers[-1]; t = p.t_mcp - 0.045 if l.thumb < 1.0 else move_toward(t, p.t0 + 0.02, 0.0016); mouse(at(t)); step(); n += 1
+			if b._stroke == null: mouse(at(t), 1)
+			if n % 40 == 0: b.covered = b.coverage()
+			if not seen and l.thumb > 0.6: seen = true; await shot("d2_%s_half" % m, 0)
+		mouse(b._mouse, 0); print("MELD ", m, " duim ", s.cast.state.layers[-1].thumb, " dekking ", snappedf(b.coverage(), 0.01), " na ", n, " stappen, volgende ", b.next_step()); await shot("d3_%s" % m, 3)
+	b._fold(); await create_timer(1.5).timeout; await shot("d4_klaar", 6); g.close_bench(); g.player.position = g.actor.position + Vector3(0.35, 0.05, 1.15); g.player.face(0.25, -0.45); await shot("d5_afstand", 6); quit()

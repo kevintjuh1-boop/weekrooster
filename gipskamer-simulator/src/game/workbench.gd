@@ -8,14 +8,13 @@ signal message(text: String)
 signal speech(text: String, seconds: float)
 signal changed
 
-enum Tool { EXAM, TRICOT, WRAP, SPLINT, MOLD, FOLD, TRIM, SAW, SPREAD, REMOVE, AID, BRACE, THUMB, SOLE }
+enum Tool { EXAM, TRICOT, WRAP, SPLINT, MOLD, FOLD, TRIM, SAW, SPREAD, REMOVE, AID, BRACE, SOLE }
 const EXAMS: PackedStringArray = ["Inspectie", "Palpatie", "Capillaire refill", "Kleur en temperatuur", "Sensibiliteit", "Motoriek", "Passief strekken", "Gewrichtsfunctie", "Pijnscore"]
 const HINTS: Dictionary = {
 	Tool.EXAM: "Klik op de plek die je wilt onderzoeken. Bij doorbloeding: vingertop indrukken, vasthouden en loslaten.",
 	Tool.TRICOT: "Klik bij de knokkels en trek de kous richting de elleboog.",
 	Tool.WRAP: "Houd de linkermuisknop vast: de rol draait vanzelf rond. Beweeg de muis langs de arm om hem te sturen. Loslaten = stoppen. Muiswiel: spanning.",
 	Tool.SPLINT: "Klik op de handrug en sleep richting de elleboog om de spalk neer te leggen.",
-	Tool.THUMB: "Houd de linkermuisknop vast bij de duim: de smalle rol draait vanzelf om de duim heen.",
 	Tool.MOLD: "Druk rustig op het zachte gips, net naast de breuk. Shift = puntig drukken (geeft deuken!).",
 	Tool.FOLD: "Klik op het gips om de kous over de randen terug te slaan.",
 	Tool.TRIM: "Klik op de plek waar je de rand wilt inkorten.",
@@ -45,7 +44,8 @@ var brace_id: StringName = &"brace"
 var plan: StringName = &""              ## gekozen behandeling (TreatmentPlan)
 var with_water: bool = false            ## waterdichte vulling
 var with_sole: bool = false             ## loopzool onder het gips
-var with_thumb: bool = false            ## gekozen vorm: duim mee in het gips
+var with_thumb: bool = false:           ## gekozen vorm: duim mee in het gips (een been heeft geen duim)
+	set(v): with_thumb = v and not (state != null and state.profile.leg)
 var roll_left: float = 0.0              ## meters verband op de rol
 var hands: Dictionary = {}
 var minutes: float = 0.0                ## bestede consulttijd
@@ -153,7 +153,6 @@ func finish_cast() -> void:
 
 func set_tool(t: Tool) -> void:
 	if not is_instance_valid(actor) or state == null: return   # patiënt is net vertrokken
-	if t == Tool.THUMB and state != null and state.profile.leg: return   # een been heeft geen duim
 	_release(); tool = t; _hide_tools(); _orbit = false
 	if t != Tool.EXAM and actor.moves.practising(): actor.moves.stop()
 	if state.profile.leg: _leg_tool(t)
@@ -272,7 +271,6 @@ func _press() -> void:
 			if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard: randen terugslaan kan alleen tijdens het aanleggen.")
 			else: _fold()
 		Tool.REMOVE: _remove()
-		Tool.THUMB: _start_thumb()
 		Tool.BRACE: _put_brace()
 		Tool.SOLE: _put_sole()
 		Tool.AID:
@@ -287,9 +285,11 @@ func _release() -> void:
 		Tool.WRAP:
 			if _stroke != null and _stroke.turns > 0.2:
 				actor.update_cover()
+				if _stroke.layer.thumb > 0.0: actor.cast_view._spica(state.cast.state.layers.size() - 1)
 			_stroke = null; roll_view.strip.visible = false; covered = coverage(); changed.emit(); _advance_step()
-		Tool.THUMB: actor.thumb_view.show_now(); changed.emit(); _advance_step()
-		Tool.TRICOT, Tool.SPLINT: _rebuild(); _advance_step(); roll_view.sock.visible = false
+		Tool.TRICOT, Tool.SPLINT:
+			if tool == Tool.SPLINT and _with_thumb_layer() and not state.cast.state.is_empty() and state.cast.state.layers[-1].material == &"spalk": state.cast.state.wrap_thumb(state.cast.state.layers[-1], 1.0)
+			_rebuild(); _advance_step(); roll_view.sock.visible = false
 		Tool.MOLD, Tool.SAW: actor.update_cover(); changed.emit()
 		Tool.AID:
 			if _drag_corner >= 0 and sling != null:
@@ -319,7 +319,7 @@ func _exit_tree() -> void:
 	if _fold_job >= 0: WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
 
 func _rebuild() -> void:
-	actor.cast_view.queue_all(); actor.update_cover(); actor.thumb_view.show_now(); actor._update_walker(); changed.emit()
+	actor.cast_view.queue_all(); actor.update_cover(); actor._update_walker(); changed.emit()
 
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
@@ -336,7 +336,6 @@ func _process(delta: float) -> void:
 		Tool.SAW: _saw(delta)
 		Tool.TRICOT: _tricot()
 		Tool.SPLINT: _splint()
-		Tool.THUMB: _thumb(delta)
 		Tool.EXAM: _exam_visuals(delta)
 		Tool.AID: _aid(delta)
 		Tool.TRIM, Tool.REMOVE, Tool.SPREAD, Tool.FOLD, Tool.BRACE, Tool.SOLE: _hold_tool()
@@ -376,7 +375,7 @@ func _start_roll() -> void:
 		else: sfx.play("pakken")
 	_snapshot(); var lim: Vector2 = _wrap_limits(); state.cast.state.waterproof = with_water if material == &"watten" and not state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"watten") else state.cast.state.waterproof; _stroke = state.cast.begin_stroke(material, width, clampf(h.x, lim.x, lim.y) if assist else h.x, h.y, state.hours, color); _front = true; _edge = false; _dir = 0.0; _still = 0.0; _spin = 0.0; _slide = 0.0
 	if m.stiffness > 0.0: _new_rigid = true
-	_grip_in = 0.0; _dirty = true; actor.cast_view.queue_all() if actor.cast_view.nodes.size() > state.cast.state.layers.size() else actor.cast_view._ensure(state.cast.state.layers.size() - 1); roll_view.set_layer_look(material, color, width * 0.01)
+	_grip_in = 0.0; _thumb_left = 0.0; _since = 0.0; _dirty = true; actor.cast_view.queue_all() if actor.cast_view.nodes.size() > state.cast.state.layers.size() else actor.cast_view._ensure(state.cast.state.layers.size() - 1); roll_view.set_layer_look(material, color, width * 0.01)
 
 ## Bereik van de hartlijn van de rol. De hulp houdt hard materiaal achter de knokkels en polstering net daarbuiten.
 func _wrap_limits() -> Vector2:
@@ -395,7 +394,8 @@ func _wrap(delta: float) -> void:
 			if show: _hold_roll(clampf(_axis_t(_mouse), _wrap_limits().x, _wrap_limits().y) if assist else pointer.x, pointer.y if pointer.z >= 0.0 else 0.0, delta)
 			else: (hands["R"] as HandRig).hide_hand(); _support_hand()
 		_swish_at = 0.0; return
-	var step: Vector2 = _guided(delta) if assist else _free(delta); var moved: float = absf(step.x)
+	if _around_thumb(delta): return
+	var step: Vector2 = _guided(delta) if assist else _free(delta); _since += absf(step.x); var moved: float = absf(step.x)
 	if moved > 0.0:
 		var rad: float = actor.cast_view.outer_radius(_stroke.t, _stroke.theta) + 0.004
 		state.cast.advance(_stroke, step.x, step.y, _tension_now); roll_left -= moved * rad; _run += moved * rad; _roll_turn += moved * rad / _roll_r()
@@ -414,6 +414,7 @@ func _wrap(delta: float) -> void:
 ## Per omwenteling schuift hij hooguit de halve breedte op, zodat iedere slag de vorige voor de helft overlapt.
 func _guided(delta: float) -> Vector2:
 	var lim: Vector2 = _wrap_limits(); var gap: float = clampf(_axis_t(_mouse), lim.x, lim.y) - _stroke.t; var want: float = 0.0
+	if _with_thumb_layer() and _stroke.layer.thumb < 1.0 and _thumb_zone(_stroke.t): gap = 0.0; _still = minf(_still, TAU)   # eerst de duim afmaken, dan pas weer verder
 	if absf(gap) > 0.004: want = signf(gap) * minf(1.0, absf(gap) / 0.018); _still = 0.0
 	_slide = lerpf(_slide, want, 1.0 - exp(-delta * 12.0))
 	if _dir == 0.0: _dir = 1.0
@@ -497,7 +498,9 @@ func coverage() -> float:
 			var th: float = 0.0
 			for l: CastState.Layer in ls: th += l.thickness[c]
 			n += 1; good += 1 if th >= need else 0
-	return float(good) / maxi(1, n)
+	var part: float = 0.0
+	for l: CastState.Layer in ls: part = maxf(part, l.thumb)
+	return float(good) / maxi(1, n) * (1.0 if not _with_thumb_layer() else 0.85 + 0.15 * part)
 
 ## Met hulp gaat het spel vanzelf naar de volgende stap zodra een laag goed zit.
 func _advance_step() -> void:
@@ -506,7 +509,6 @@ func _advance_step() -> void:
 	if tool == Tool.TRICOT and not state.cast.state.is_empty():
 		if _t_low < state.profile.t0 + 0.075: next = "De kous zit goed."
 	elif tool == Tool.WRAP and material == &"watten" and covered >= 0.97: next = "De watten zitten overal goed."
-	elif tool == Tool.THUMB and state.cast.state.thumb_fixed(): next = "De duim zit goed."
 	elif tool == Tool.WRAP and GameDatabase.material(material).stiffness > 0.0 and covered >= 0.97: message.emit("Het gips dekt overal. Nog een laag maakt het steviger; anders kun je het nu aandrukken."); return
 	if next == "": return
 	var st: String = next_step()
@@ -535,6 +537,7 @@ func _tricot() -> void:
 			if p.row_t(i) > _t_start: continue
 			for c: int in range(i * p.na, (i + 1) * p.na):
 				if l.thickness[c] <= 0.0 and p.thumb_sd[c] > -CastLayerSystem.HOLE_MARGIN: l.thickness[c] = ply; l.tension[c] = 0.12
+		if _with_thumb_layer() and x < p.thumb_oval.x - p.thumb_oval.z * 1.5: l.thumb = minf(1.0, (p.thumb_oval.x - p.thumb_oval.z * 1.5 - x) / 0.025)   # het losse stukje kous over de duim
 		_t_low = x; state.cast.revision += 1; actor.cast_view.queue_layer(li, a - 1, b); _swish_at -= _t_low_old - x if _t_low_old > x else 0.0
 		if _swish_at <= 0.0: _swish_at = 0.05; sfx.swish("zacht")
 		_t_low_old = x
@@ -569,31 +572,31 @@ func _splint() -> void:
 
 # ------------------------------------------------------------------ duim
 var _thumb_a: float = 0.0
+var _thumb_left: float = 0.0           ## radialen die de rol nog om de duim draait voor hij teruggaat naar de hand
+var _since: float = 0.0                ## radialen om de hand sinds de vorige keer om de duim
 
-func _start_thumb() -> void:
-	if state.profile.leg or state.cast.rigid_mean() <= 0.0: message.emit("Leg eerst het gips om de onderarm aan; daarna doe je de duim."); _down = false; return
-	if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard. De duim meenemen kan alleen tijdens het aanleggen."); _down = false; return
-	if state.cast.state.thumb.is_empty():
-		_snapshot(); var id: StringName = &"kalkgips"; var c: int = 0
-		for l: CastState.Layer in state.cast.state.layers:
-			if l.material in [&"kunststof", &"kalkgips", &"softcast"]: id = l.material; c = l.color
-		state.cast.state.thumb = {"m": String(id), "c": c, "k": 0.0}; sfx.play("water")
-	_new_rigid = true; _dirty = true; with_thumb = true; _swish_at = 0.0
+func _with_thumb_layer() -> bool: return with_thumb and not state.profile.leg and (plan == &"" or plan in TreatmentPlan.SHAPED)
 
-## De smalle rol loopt in een spiraal van de basis van de duim naar het bovenste kootje.
-func _thumb(delta: float) -> void:
-	var tv: ThumbView = actor.thumb_view; var k: float = float(state.cast.state.thumb.get("k", 0.0)); var n: String = "gips" if _roll == null else ""
-	if n != "": _roll = _tools.get(String(GameDatabase.material(&"kunststof").tool_mesh))
-	if _down and k < 1.0:
-		var step: float = delta * 7.5 * pace; _thumb_a += step; k = minf(1.0, k + step / (TAU * ThumbView.TURNS)); state.cast.state.thumb["k"] = k; tv.show_now(); state.cast.revision += 1
-		_swish_at -= step
-		if _swish_at <= 0.0: _swish_at = PI; sfx.swish(Sfx.swish_kind(StringName(state.cast.state.thumb["m"])))
-		if k >= 1.0: message.emit("De duim zit in het gips, het topje blijft vrij."); _release(); return
-	var f: Array[Vector3] = tv.spot(k, _thumb_a); var ax: Vector3 = f[1]; var out: Vector3 = f[2]; var rr: float = 0.014
+func _thumb_zone(t: float) -> bool: return t > state.profile.thumb_oval.x - state.profile.thumb_oval.z * 1.3
+
+## Een rol gaat om en om: een slag om de hand, dan schuin door de plooi om de duim en weer terug. Geeft true zolang hij om de duim draait.
+func _around_thumb(delta: float) -> bool:
+	if not _with_thumb_layer() or _stroke == null or not _thumb_zone(_stroke.t): return false
+	var l: CastState.Layer = _stroke.layer; var li: int = state.cast.state.layers.size() - 1
+	if l.thumb >= 1.0: return false
+	if _thumb_left <= 0.0:
+		if _since < TAU * 0.6 and not (_spin < 0.5 and _still > PI): return false
+		_thumb_left = TAU * SpicaMesh.TURNS * 0.5 + 0.01; _since = 0.0; _still = 0.0; actor.cast_view._spica(li)
+	var d: float = minf(delta * 8.0 * pace, _thumb_left); _thumb_left -= d; _thumb_a += d; state.cast.state.wrap_thumb(l, l.thumb + d / (TAU * SpicaMesh.TURNS)); state.cast.revision += 1; _dirty = true
+	roll_left -= d * 0.018; _run += d * 0.018; _roll_turn += d * 0.9; _swish_at -= d; actor.cast_view.grow_thumb(li); roll_view.strip.visible = false
+	if _swish_at <= 0.0: _swish_at = PI; sfx.swish(Sfx.swish_kind(material))
+	if l.thumb >= 1.0: _thumb_left = 0.0; message.emit("De duim zit erin; het topje blijft vrij om te bewegen.")
+	var f: Array[Vector3] = actor.cast_view.thumb_spot(li, l.thumb, _thumb_a); var rr: float = _roll_r() * 0.8
 	if _roll != null:
-		var ab: AABB = (_roll as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0; var sc: Vector3 = Vector3.ONE * (rr * 2.0 / maxf(ab.size[(long + 1) % 3], 0.01)); sc[long] = 0.028 / maxf(ab.size[long], 0.01)
-		var b: Basis = Basis(ax, _thumb_a * 1.6) * Basis(Quaternion(ln, ax)) * Basis.from_scale(sc); _roll.visible = true; _roll.global_transform = Transform3D(b, f[0] + out * rr - b * ab.get_center())
-	var h: HandRig = hands["R"]; var c: Vector3 = f[0] + out * rr + cam.global_basis.x * 0.035 + cam.global_basis.z * 0.02; h.follow = 14.0; h.elbow = _elbow("R"); h.curl_goal = 0.8; h.thumb_goal = 0.5; h.place(c, _reach("R", cam.global_basis.z), -cam.global_basis.z, "palm"); _support_hand()
+		var ab: AABB = (_roll as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0; var sc: Vector3 = Vector3.ONE * (rr * 2.0 / maxf(ab.size[(long + 1) % 3], 0.01)); sc[long] = 0.045 / maxf(ab.size[long], 0.01)
+		var b: Basis = Basis(f[1], _roll_turn) * Basis(Quaternion(ln, f[1])) * Basis.from_scale(sc); _roll.visible = true; _roll.global_transform = Transform3D(b, f[0] + f[2] * rr - b * ab.get_center())
+	var h: HandRig = hands["R"]; h.follow = 14.0; h.elbow = _elbow("R"); h.curl_goal = 0.8; h.thumb_goal = 0.5; h.place(f[0] + f[2] * rr + cam.global_basis.x * 0.035 + cam.global_basis.z * 0.02, _reach("R", cam.global_basis.z), -cam.global_basis.z, "palm"); _support_hand()
+	return true
 
 ## Loopzool: een ronde zool onder het harde gips, waarop de patient mag staan.
 func _put_sole() -> void:
@@ -641,7 +644,6 @@ func go_step(step: String) -> void:
 	if not is_instance_valid(actor) or state == null: return   # patiënt is net vertrokken
 	match step:
 		"zool": set_tool(Tool.SOLE)
-		"duim": set_tool(Tool.THUMB)
 		"tricot": set_tool(Tool.TRICOT)
 		"watten": material = &"watten"; width = _wide(material); tension = 0.25; set_tool(Tool.WRAP)
 		"gips": material = plan if plan in [&"kunststof", &"kalkgips", &"softcast"] else &"kunststof"; width = _wide(material); tension = 0.33; set_tool(Tool.WRAP)
