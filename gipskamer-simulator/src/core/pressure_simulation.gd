@@ -28,6 +28,7 @@ class Summary extends RefCounted:
 	var proximal_limit: float = 0.0   ## m vanaf de elleboogplooi
 	var length_score: float = 0.0
 	var wrist_support: float = 0.0
+	var joint_fixed: bool = false     ## elleboog of knie zit mee vast
 
 static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 	var s: Summary = Summary.new()
@@ -145,6 +146,7 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 		var forearm: float = SimUtil.sat((p.t_fracture - s.proximal_limit) / (p.t_fracture * 0.72))
 		var hand: float = SimUtil.sat((p.row_t(last_row) - p.t_wrist) / ((p.t_mcp - p.t_wrist) * 0.62))
 		s.length_score = 0.5 * forearm + 0.5 * hand
+	s.joint_fixed = p.long and s.coverage[20] + s.coverage[22] > 0.9 and s.coverage[24] + s.coverage[26] > 0.4
 	s.wrist_support = float(wrist_rig) / maxi(1, wrist_cells)
 	return s
 

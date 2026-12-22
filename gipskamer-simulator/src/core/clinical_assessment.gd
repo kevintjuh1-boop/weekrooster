@@ -94,8 +94,8 @@ static func passive_stretch(s: PatientState) -> Finding:
 
 static func range_of_motion(s: PatientState) -> Finding:
 	if s.summary.rigid_present:
-		return _f(s, "Gewrichtsfunctie", "pols", "De pols zit vast in het verband en is nu niet te testen. Vingers buigen voor %d%%." % int(s.finger_mobility * 100.0), s.finger_mobility < 0.62, s.pain * 0.3)
-	return _f(s, "Gewrichtsfunctie", "pols", ("Polsbeweging ongeveer %d%% van de andere kant, vingers %d%%." if s.profile.leg else "Polsbeweging ongeveer %d%% van de andere kant, vingers %d%%, schouder %d%%.") % ([int(roundf(s.wrist_mobility * 20.0)) * 5, int(roundf(s.finger_mobility * 20.0)) * 5, int(roundf(s.shoulder_mobility * 20.0)) * 5].slice(0, 2 if s.profile.leg else 3)), s.wrist_mobility < 0.7, SimUtil.sat((1.0 - s.fracture.callus) * 0.8), s.wrist_mobility)
+		return _f(s, "Gewrichtsfunctie", "pols", "De pols zit vast in het verband en is nu niet te testen. Vingers buigen voor %d%%." % int(s.finger_mobility * 100.0) + (" Ook %s zit vast." % ("de knie" if s.profile.leg else "de elleboog") if s.summary.joint_fixed else "") + (" De duim kan niet bewegen." if s.cast.state.thumb_fixed() else ""), s.finger_mobility < 0.62, s.pain * 0.3)
+	return _f(s, "Gewrichtsfunctie", "pols", ("Polsbeweging ongeveer %d%% van de andere kant, vingers %d%%." if s.profile.leg else "Polsbeweging ongeveer %d%% van de andere kant, vingers %d%%, schouder %d%%.") % ([int(roundf(s.wrist_mobility * 20.0)) * 5, int(roundf(s.finger_mobility * 20.0)) * 5, int(roundf(s.shoulder_mobility * 20.0)) * 5].slice(0, 2 if s.profile.leg else 3)) + (" %s buigt en strekt voor ongeveer %d%%." % ["De knie" if s.profile.leg else "De elleboog", int(roundf(s.joint_mobility * 20.0)) * 5] if s.joint_mobility < 0.95 else "") + (" De duim beweegt voor ongeveer %d%%." % (int(roundf(s.thumb_mobility * 20.0)) * 5) if s.thumb_mobility < 0.95 else ""), s.wrist_mobility < 0.7, SimUtil.sat((1.0 - s.fracture.callus) * 0.8), s.wrist_mobility)
 
 static func ask_nrs(s: PatientState) -> int:
 	var v: int = clampi(int(roundf(s.pain * 10.0 + _n(s, "nrs") * 0.6 + (s.anxiety - 0.4) * 1.2)), 0, 10)

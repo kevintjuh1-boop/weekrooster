@@ -39,7 +39,7 @@ static func step(s: PatientState) -> void:
 	s.edema = clampf(s.edema + (target - s.edema) * dt / 9.0, 0.0, 1.4)
 
 	# --- druk per zone
-	var seg: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0])
+	var seg: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
 	for z: int in LimbProfile.ZONE_COUNT:
 		var p: float = PressureSimulation.zone_pressure(sm, z, s.edema, st.edema_at_application, s.settle, st.split_gap_mm)
 		s.zone_pressure[z] = p; s.zone_peak[z] = maxf(s.zone_peak[z], p); seg[z / 4] += p * 0.25
@@ -85,7 +85,7 @@ static func step(s: PatientState) -> void:
 	else:
 		s.neck_strain = maxf(0.0, s.neck_strain - 0.012 * dt)
 	var itch: float = 0.12 if sm.present and d > 6.0 else 0.0
-	s.comfort = lerpf(s.comfort, SimUtil.sat(1.0 - s.pain * 0.7 - s.neck_strain * 0.25 - s.wetness * 0.3 - itch - (0.08 if sm.distal_limit > 0.004 and sm.present else 0.0)), dt / 8.0)
+	s.comfort = lerpf(s.comfort, SimUtil.sat(1.0 - s.pain * 0.7 - s.neck_strain * 0.25 - s.wetness * 0.3 - itch - (0.10 if sm.hard and sm.joint_fixed else 0.0) - (0.08 if sm.distal_limit > 0.004 and sm.present else 0.0)), dt / 8.0)
 	if b.asleep:
 		s.sleep = lerpf(s.sleep, SimUtil.sat(1.0 - s.pain * 0.85 - s.anxiety * 0.2 - (a.sleep_discomfort if a != null and b.aid_worn else 0.0)), dt / 10.0)
 
@@ -102,10 +102,15 @@ static func step(s: PatientState) -> void:
 		s.atrophy = maxf(0.0, s.atrophy - prm.atrophy_per_day * 0.7 * dt / 24.0 * s.fracture.callus)
 	s.shoulder_mobility = clampf(s.shoulder_mobility + k * ((-1.5 * a.shoulder_restriction if a != null and b.aid_worn else 0.35) + b.shoulder_exercise * 1.5 * (0.4 if a != null and b.aid_worn else 1.0)), 0.3, 1.0)
 
+	# lang gips of duimgips: ook het gewricht dat meedoet wordt stijf; daarna komt het langzaam terug
+	var far: bool = sm.hard and sm.joint_fixed; var thumb: bool = sm.hard and st.thumb_fixed()
+	s.joint_mobility = maxf(0.35, s.joint_mobility - k * 0.8) if far else minf(1.0, s.joint_mobility + k * (0.8 + b.exercise))
+	s.thumb_mobility = maxf(0.35, s.thumb_mobility - k * 0.8) if thumb else minf(1.0, s.thumb_mobility + k * (0.8 + b.exercise))
+
 	# --- gedrag en beleving
 	s.anxiety = clampf(lerpf(s.anxiety, SimUtil.sat(float(s.traits["anxiety"]) * (1.25 - s.trust * 0.7) + s.pain * 0.3 - s.instruct("alarmsignalen") * 0.12), dt / 24.0), 0.0, 1.0)
 	s.adherence = lerpf(s.adherence, SimUtil.sat(0.22 + 0.42 * float(s.traits["conscientiousness"]) + 0.32 * s.trust + 0.12 * float(s.traits["health_literacy"]) - 0.12 * (1.0 - s.comfort) - 0.004 * d), dt / 24.0)
-	s.self_care = lerpf(s.self_care, SimUtil.sat(0.92 - s.pain * 0.5 - (a.adl_penalty if a != null and b.aid_worn else 0.0) - (0.18 if sm.rigid_present else 0.0) - (1.0 - s.finger_mobility) * 0.3), dt / 12.0)
+	s.self_care = lerpf(s.self_care, SimUtil.sat(0.92 - s.pain * 0.5 - (a.adl_penalty if a != null and b.aid_worn else 0.0) - (0.18 if sm.rigid_present else 0.0) - (0.12 if far else 0.0) - (0.08 if thumb else 0.0) - (1.0 - s.joint_mobility) * 0.15 - (1.0 - s.thumb_mobility) * 0.12 - (1.0 - s.finger_mobility) * 0.3), dt / 12.0)
 	s.functional_recovery = SimUtil.sat(s.fracture.callus * (0.34 * s.wrist_mobility + 0.26 * s.finger_mobility + 0.12 * s.shoulder_mobility + 0.18 * (1.0 - s.atrophy) + 0.10 * (1.0 - s.pain)) - 0.22 * s.fracture.malalignment())
 
 	# --- aandrang om contact op te nemen (de patient interpreteert klachten zelf)

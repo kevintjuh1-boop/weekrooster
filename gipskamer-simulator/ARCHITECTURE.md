@@ -5,7 +5,7 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 | Systeem | Bestand (`src/`) | Taak |
 |---|---|---|
 | PatientState | `core/patient_state.gd` | Volledige verborgen toestand, tijdlijn, opslag |
-| AnatomySystem (`LimbProfile`) | `core/limb_profile.gd`, `patient/character.gd` | Armvorm als raster 112 × 72, 20 zones, botuitsteeksels |
+| AnatomySystem (`LimbProfile`) | `core/limb_profile.gd`, `patient/character.gd` | Armvorm als raster 112 × 72, 20 zones (28 bij een lang gips), botuitsteeksels |
 | FractureSystem | `core/fracture_system.gd` | Fragmentstand, stabiliteit, callus, dislocatie |
 | PhysiologyEngine | `core/physiology_engine.gd` | Pijn, zwelling, slaap, vertrouwen, gedrag |
 | CastLayerSystem | `core/cast_layer_system.gd` | Lagen, dikte, spanning, uitharding, zaagsnede |
@@ -33,6 +33,10 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 **Texturen.** `MaterialLibrary` zoekt `assets/textures/<set>/{color,normal,roughness,ao}`; ontbreekt een set, dan een effen PBR-materiaal.
 
 **Testen.** `tests/run.sh` (parser + simulatie), `tests/shots.sh play <map> <deel>` (speelt de game met muisinvoer), `tests/shot_rt.gd` (raytracing), `tests/perf.gd` (rekentijd).
+
+**Gipsvormen.** Een lang gips gebruikt hetzelfde raster met extra rijen op negatieve t, gebogen om elleboog (90°) of knie (20°). De gegevens komen uit `art/blender/long.py`. `PatientState.set_long` wisselt alleen zolang er niets om zit. De duim is een eigen koker (`CastState.thumb`, `cast/thumb_view.gd`). Zones 20–27 liggen boven het gewricht.
+
+**Gesprek.** `data/dialogue/gesprek.json` bevat vervolgkeuzes, eigen vragen van de patiënt en dingen waarop die later terugkomt. `PatientDialogue.respond` past vertrouwen, angst en begrip aan.
 
 ## Verbandweergave, bediening en instellingen
 

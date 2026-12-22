@@ -59,11 +59,19 @@ func _physics_process(delta: float) -> void:
 		_step = 0.0; footstep.emit()
 	_update_focus()
 
+func _aim(off: Vector2, reach: float) -> Node:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_transform * (Vector3(off.x, off.y, -1.0).normalized() * reach), 1 | 2, [get_rid()]); q.collide_with_areas = true
+	var h: Dictionary = get_world_3d().direct_space_state.intersect_ray(q); var c: Node = h.get("collider") as Node
+	return c if c != null and c.has_meta("interact") else null
+
 func _update_focus() -> void:
 	var f: Node = null
-	if active and _ray.is_colliding():
-		var c: Node = _ray.get_collider() as Node
-		if c != null and c.has_meta("interact"):
-			f = c
+	if active: f = _aim(Vector2.ZERO, _ray.target_position.length())
+	if active and f == null:   # net ernaast gericht telt ook: eerst krap, dan ruimer
+		for r: float in [0.035, 0.07]:
+			for k: int in 8:
+				f = _aim(Vector2.from_angle(TAU * k / 8.0) * r, _ray.target_position.length())
+				if f != null: break
+			if f != null: break
 	if f != _focus:
 		_focus = f; focus_changed.emit(String(f.get_meta("label")) if f != null else "")

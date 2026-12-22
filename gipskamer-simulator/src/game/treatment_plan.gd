@@ -14,20 +14,33 @@ const PLANS: Dictionary = {
 	&"brace": {"naam": "Polsbrace", "soort": "Afneembaar", "plus": "Af te doen voor wassen en oefenen", "min": "Beperkte steun; hangt af van trouw dragen", "stappen": ["brace"]},
 	&"zwachtel": {"naam": "Steunverband", "soort": "Zwachtel over watten", "plus": "Steun en lichte druk, bewegen blijft mogelijk", "min": "Houdt een gebroken bot niet op zijn plek", "stappen": ["watten", "zwachtel"]},
 	&"geen": {"naam": "Geen verband", "soort": "Alleen advies", "plus": "Volledige bewegingsvrijheid", "min": "Geen steun of bescherming", "stappen": []}}
-const STEP_NAMES: Dictionary = {"tricot": "Kous", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Aandrukken", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen", "walker": "Walker aandoen"}
+## Vormen: hoe ver het gips doorloopt. Alleen voor behandelingen met hard of half hard gips.
+const SHAPED: Array[StringName] = [&"kunststof", &"kalkgips", &"softcast", &"spalk"]
+const SHAPES: Dictionary = {
+	"kort": ["Onderarm", "Van de knokkels tot net onder de elleboog. De elleboog blijft vrij."], "lang": ["Bovenarm", "Loopt door over de haakse elleboog tot halverwege de bovenarm. De onderarm kan dan niet meer draaien, maar de elleboog wordt stijf en veel gaat alleen met één hand."],
+	"kort_been": ["Onderbeen", "Van de tenen tot net onder de knie. De knie blijft vrij."], "lang_been": ["Bovenbeen", "Loopt door over de licht gebogen knie tot halverwege het bovenbeen. Het been kan niet meer draaien, maar de knie wordt stijf en lopen is veel zwaarder."],
+	"vrij": ["Zonder duim", "De duim blijft vrij en kan blijven grijpen."], "duim": ["Met duim", "Ook de duim zit vast, tot aan het bovenste kootje. Meer rust voor de duimkant, maar pakken en schrijven gaan lastig."]}
+
+static func steps(plan: StringName, thumb: bool) -> Array:
+	var r: Array = (PLANS[plan]["stappen"] as Array).duplicate()
+	if thumb and plan in SHAPED: r.insert(r.find("spalk" if plan == &"spalk" else "gips") + 1, "duim")
+	return r
+
+const STEP_NAMES: Dictionary = {"duim": "Duim","tricot": "Kous", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Aandrukken", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen", "walker": "Walker aandoen"}
 
 static func order(leg: bool) -> Array[StringName]: return ORDER_LEG if leg else ORDER
 
 static func done(step: String, plan: StringName, c: CastLayerSystem) -> bool:
 	var has: Callable = func(m: StringName) -> bool: return c.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == m and not l.fold)
 	match step:
+		"duim": return c.state.thumb_fixed()
 		"gips": return has.call(plan)
 		"modelleren": return Array(c.state.mold).any(func(x: float) -> bool: return x < -0.4)
 		"randen": return c.state.layers.any(func(l: CastState.Layer) -> bool: return l.fold)
 	return has.call(StringName(step))
 
-static func next_step(plan: StringName, c: CastLayerSystem) -> String:
+static func next_step(plan: StringName, c: CastLayerSystem, thumb: bool = false) -> String:
 	if not PLANS.has(plan): return ""
-	for s: String in PLANS[plan]["stappen"]:
+	for s: String in steps(plan, thumb):
 		if not done(s, plan, c): return s
 	return ""

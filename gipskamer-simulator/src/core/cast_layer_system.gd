@@ -110,6 +110,7 @@ func fold_edges(hour: float) -> bool:
 				d[i * p.na + j] = 0.34 * q[i * p.na + j] + 0.165 * (q[i * p.na + (j + 1) % p.na] + q[i * p.na + posmod(j - 1, p.na)] + q[mini(i + 1, p.nt - 1) * p.na + j] + q[maxi(i - 1, 0) * p.na + j])
 	for c: int in state.cells:
 		if absf(p.thumb_sd[c]) < 0.020: d[c] = p.thumb_sd[c] if d[c] > 0.015 or absf(p.thumb_sd[c]) < 0.004 else minf(d[c], p.thumb_sd[c])
+		if state.thumb_fixed() and p.thumb_sd[c] < 0.024: continue   # daar loopt het gips door in de duimkoker
 		var x: float = d[c] * 1000.0      # mm: + = op het gips, - = erbuiten
 		if x > -4.5 and x < 12.0:
 			l.thickness[c] = 3.7 * sqrt(maxf(0.0, 1.0 - pow((x - 3.75) / 8.2, 2.0))); l.tension[c] = 0.1

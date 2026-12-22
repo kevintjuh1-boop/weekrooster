@@ -5,7 +5,7 @@ extends RefCounted
 const LABELS: Dictionary = {
 	"drukplek": "Drukplek onder het gips", "huidirritatie": "Huidirritatie", "blaar": "Blaar", "verweking": "Verweekte, witte huid", "zenuw_medianus": "Beknelde zenuw (gevoel in de vingers)",
 	"zenuw_ulnaris": "Beknelde zenuw (gevoel in de pink)", "zenuw_radialis": "Beknelde zenuw (gevoel op de handrug)", "circulatie": "Te weinig doorbloeding", "compartiment": "Gevaarlijk hoge druk in de spieren (spoed)",
-	"dislocatie": "Bot opnieuw verschoven", "los": "Loszittend gips", "vingerstijfheid": "Vingerstijfheid", "schouderstijfheid": "Schouderstijfheid", "nek": "Nekklachten door draagband", "atrofie": "Dunnere, zwakkere spieren", "pijn": "Toenemende pijn"}
+	"dislocatie": "Bot opnieuw verschoven", "los": "Loszittend gips", "vingerstijfheid": "Vingerstijfheid", "schouderstijfheid": "Schouderstijfheid", "gewrichtsstijfheid": "Stijve elleboog", "duimstijfheid": "Stijve duim", "nek": "Nekklachten door draagband", "atrofie": "Dunnere, zwakkere spieren", "pijn": "Toenemende pijn"}
 
 static func evaluate(s: PatientState) -> Array[String]:
 	var fresh: Array[String] = []
@@ -30,6 +30,8 @@ static func evaluate(s: PatientState) -> Array[String]:
 		"onvoldoende steun (%s%s)" % ["loszittend gips" if s.looseness > 0.45 else "te weinig aangedrukt" if sm.mold_index < 0.4 else "losse breuk", ", veel belasting" if s.instruct("niet_belasten") < 0.3 else ""])
 	_mark(s, fresh, "vingerstijfheid", s.finger_mobility < 0.62, 1.0 - s.finger_mobility, "te weinig vingeroefeningen%s" % [" en gipsrand voorbij de knokkels" if sm.distal_limit > 0.002 else ""])
 	_mark(s, fresh, "schouderstijfheid", s.shoulder_mobility < 0.78, 1.0 - s.shoulder_mobility, "langdurig dragen van het hulpmiddel zonder schouderoefeningen")
+	_mark(s, fresh, "gewrichtsstijfheid", s.joint_mobility < 0.72, 1.0 - s.joint_mobility, "het lange gips hield %s al die tijd stil" % ("de knie" if s.profile.leg else "de elleboog"))
+	_mark(s, fresh, "duimstijfheid", s.thumb_mobility < 0.72, 1.0 - s.thumb_mobility, "de duim zat al die tijd vast in het gips")
 	_mark(s, fresh, "nek", s.neck_strain > 0.5, s.neck_strain, "krukken staan %d cm te %s" % [int(absf(s.crutch_cm)), "hoog" if s.crutch_cm > 0.0 else "laag"] if s.profile.leg else "druk van de draagband in de nek")
 	_mark(s, fresh, "atrofie", s.atrophy > 0.4, s.atrophy, "het lange stilzitten in het gips")
 	for k: String in fresh:
@@ -40,7 +42,7 @@ static func label(k: String, leg: bool = false) -> String:
 	if leg and LABELS_LEG.has(k): return LABELS_LEG[k]
 	return LABELS.get(k, k)
 
-const LABELS_LEG: Dictionary = {"nek": "Zere schouders en polsen door de krukken", "zenuw_medianus": "Beknelde zenuw (gevoel in de voetzool)", "zenuw_ulnaris": "Beknelde zenuw (buitenrand van de voet)", "zenuw_radialis": "Beknelde zenuw onder de knie (gevoel op de voet)", "schouderstijfheid": "Stijve knie"}
+const LABELS_LEG: Dictionary = {"nek": "Zere schouders en polsen door de krukken", "zenuw_medianus": "Beknelde zenuw (gevoel in de voetzool)", "zenuw_ulnaris": "Beknelde zenuw (buitenrand van de voet)", "zenuw_radialis": "Beknelde zenuw onder de knie (gevoel op de voet)", "schouderstijfheid": "Stijve knie", "gewrichtsstijfheid": "Stijve knie na het lange gips"}
 
 static func _mark(s: PatientState, fresh: Array[String], id: String, on: bool, sev: float, cause: String) -> void:
 	if on:

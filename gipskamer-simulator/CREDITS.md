@@ -1,7 +1,7 @@
 # Bronvermelding
 
 - **Skelet en spieren:** BodyParts3D, © The Database Center for Life Science, licentie CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Bewerkt: geselecteerd, vereenvoudigd en passend gemaakt op het lichaamsmodel.
-- **Mensen, kleding, haar:** MakeHuman-basismodel en -assets, CC0.
+- **Mensen en kleding:** MakeHuman-basismodel en -assets, CC0. Het haar is voor dit project gemaakt met `art/blender/hair.py` en `art/make_hair_texture.py`.
 - **Texturen:** Poly Haven (https://polyhaven.com), CC0: beige_wall_001, linoleum_brown, leather_white, caban, rough_linen, ash_veneer, terrazzo_tiles, cotton_jersey. Bewerkt met `art/make_textures.py`.
 - **Engine:** Godot Engine, MIT-licentie.
 - **Geluidsopnames** (geknipt, gefilterd en gemengd met `art/make_audio.py`; opgehaald uit het Ubuntu-pakket `minetest-data`):

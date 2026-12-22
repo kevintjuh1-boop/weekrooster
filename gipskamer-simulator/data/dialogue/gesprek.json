@@ -1,0 +1,1107 @@
+{
+  "vervolg": {
+    "wat_gebeurd": [
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "Wat schrikken, zeg! Goed dat je meteen bent gekomen.",
+            "a": "Ja... Ik moest eerst heel hard huilen. Nu gaat het wel weer.",
+            "t": 0.06,
+            "c": 0.08
+          },
+          {
+            "z": "Hoe kwam je precies terecht? Doe eens voor met je andere arm.",
+            "a": "Zo, met mijn hand vooruit. En toen deed het meteen pijn.",
+            "t": 0.03,
+            "weet": "manier van vallen"
+          },
+          {
+            "z": "Dan moet je de volgende keer beter uitkijken.",
+            "a": "Ik kon er niks aan doen!",
+            "t": -0.08,
+            "c": -0.05,
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Dat klinkt pijnlijk. Fijn dat u er bent, we gaan het rustig bekijken.",
+            "a": "Dank u. Ik was er eerlijk gezegd wel van geschrokken.",
+            "t": 0.06,
+            "c": 0.07
+          },
+          {
+            "z": "Kon u hem direct daarna nog bewegen?",
+            "a": "Een beetje. Maar het werd al snel dik, en toen liet ik dat wel uit mijn hoofd.",
+            "t": 0.03,
+            "weet": "kon direct daarna nog iets bewegen"
+          },
+          {
+            "z": "Dat is ook vragen om problemen.",
+            "a": "Tja. Dat hoef ik nu even niet te horen.",
+            "t": -0.09,
+            "c": -0.03,
+            "mood": "zorgen"
+          }
+        ]
+      }
+    ],
+    "waar_pijn": [
+      {
+        "if": [
+          "gips",
+          "pijn_hoog"
+        ],
+        "opties": [
+          {
+            "z": "Dat neem ik serieus. Ik kijk er nu meteen naar.",
+            "a": "Gelukkig. Ik was bang dat u zou zeggen dat het erbij hoort.",
+            "t": 0.1,
+            "c": 0.08
+          },
+          {
+            "z": "Sinds wanneer wordt het erger?",
+            "a": "Sinds gisteren. Eerst zeurde het, nu bonkt het.",
+            "t": 0.03,
+            "weet": "pijn neemt sinds gisteren toe"
+          },
+          {
+            "z": "Dat hoort erbij, probeer het nog even aan te kijken.",
+            "a": "O. Oké... als u het zegt.",
+            "t": -0.05,
+            "fout": "alarmsignalen",
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "if": [
+          "!kind"
+        ],
+        "opties": [
+          {
+            "z": "Ik raak de plek straks aan. Zeg stop wanneer u wilt, dan stop ik.",
+            "a": "Fijn dat u dat zegt. Dan durf ik wel.",
+            "t": 0.07,
+            "c": 0.07
+          },
+          {
+            "z": "Straalt de pijn ergens naartoe uit?",
+            "a": "Soms een beetje omhoog, maar het zit vooral op die ene plek.",
+            "t": 0.02,
+            "weet": "pijn vooral op één plek"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Jij bent de baas. Als jij stop zegt, stop ik.",
+            "a": "Echt? Oké. Dan mag je kijken.",
+            "t": 0.09,
+            "c": 0.1
+          },
+          {
+            "z": "Hoe erg is het, als tien het allerergste is?",
+            "a": "Eh... een zes. Of een zeven als ik hem beweeg.",
+            "t": 0.02
+          }
+        ]
+      }
+    ],
+    "tintelingen": [
+      {
+        "if": [
+          "tintelt"
+        ],
+        "opties": [
+          {
+            "z": "Goed dat u het zegt. Dat wil ik nu onderzoeken.",
+            "a": "Is het ernstig? Ik wist niet of ik ervoor mocht bellen.",
+            "t": 0.08,
+            "c": 0.03,
+            "leer": "alarmsignalen"
+          },
+          {
+            "z": "Welke vingers slapen het meest?",
+            "a": "Vooral deze kant. En 's nachts word ik er wakker van.",
+            "t": 0.03,
+            "weet": "slapende vingers, ook 's nachts"
+          },
+          {
+            "z": "Dat trekt vanzelf weer weg.",
+            "a": "Dan wacht ik het maar af.",
+            "fout": "alarmsignalen",
+            "later": "U zei dat dat slapende gevoel vanzelf weg zou gaan. Dus ik heb thuis maar niet gebeld."
+          }
+        ]
+      }
+    ],
+    "thuis": [
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "(aan ouder) Lukt dat, naast uw werk?",
+            "a": "Het wordt puzzelen, maar het komt goed. Lief dat u het vraagt.",
+            "t": 0.06,
+            "c": 0.03
+          },
+          {
+            "z": "Kun jij thuis iemand laten helpen met aankleden?",
+            "a": "Ja, maar niet mijn broertje. Die maakt er een grap van.",
+            "t": 0.04,
+            "mood": "glimlach"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Wie zou u kunnen bellen als iets niet lukt?",
+            "a": "Daar had ik nog niet aan gedacht. Er is wel iemand die wil helpen, denk ik.",
+            "t": 0.07,
+            "c": 0.06,
+            "weet": "heeft iemand om te bellen"
+          },
+          {
+            "if": [
+              "!been"
+            ],
+            "z": "Eén hand missen is lastiger dan je denkt. Zullen we doornemen wat niet gaat?",
+            "a": "Graag. Een pot openen, daar begint het al mee.",
+            "t": 0.08,
+            "c": 0.04,
+            "mood": "glimlach"
+          },
+          {
+            "if": [
+              "been"
+            ],
+            "z": "Lopen is straks lastig. Zullen we doornemen wat niet gaat?",
+            "a": "Graag. Een kop koffie naar de tafel dragen, daar begint het al mee.",
+            "t": 0.08,
+            "c": 0.04,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Dat ziet u dan vanzelf wel.",
+            "a": "Ja... dat zal wel.",
+            "t": -0.06,
+            "c": -0.03
+          }
+        ]
+      }
+    ],
+    "werk": [
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "Wat goed! Laat je me later zien hoe dat gaat?",
+            "a": "Ja! Als hij weer beter is. Beloofd?",
+            "t": 0.09,
+            "c": 0.06,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Dat moet je wel een tijdje laten.",
+            "a": "Hoe lang is een tijdje?",
+            "c": -0.02,
+            "leer": "niet_belasten"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Kan iemand het zware werk een tijdje overnemen?",
+            "a": "Dat ga ik vragen. Als ik het maar kan uitleggen.",
+            "t": 0.05,
+            "leer": "niet_belasten"
+          },
+          {
+            "z": "U vindt het moeilijk om stil te zitten, hoor ik.",
+            "a": "Heel moeilijk. Dus zeg me maar goed duidelijk wat wel en niet mag.",
+            "t": 0.08,
+            "weet": "zit moeilijk stil"
+          }
+        ]
+      }
+    ],
+    "zorgen": [
+      {
+        "if": [
+          "koud"
+        ],
+        "opties": [
+          {
+            "z": "Dat klopt niet. Ik ga er nu meteen naar kijken.",
+            "a": "Dank u. Ik voelde al dat er iets mis was.",
+            "t": 0.12,
+            "c": 0.06,
+            "leer": "alarmsignalen"
+          },
+          {
+            "z": "Koude vingers heeft iedereen in de winter.",
+            "a": "Maar de andere hand is gewoon warm...",
+            "t": -0.1,
+            "fout": "alarmsignalen",
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "Snap ik. Ik vertel je steeds eerst wat ik ga doen, en dan pas doe ik het.",
+            "a": "Oké. En niet stiekem tellen en dan al bij twee beginnen.",
+            "t": 0.1,
+            "c": 0.14,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Wil je het gereedschap eerst zelf vasthouden?",
+            "a": "Mag dat? Die rol is best zacht.",
+            "t": 0.08,
+            "c": 0.12,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Grote kinderen zijn daar niet bang voor.",
+            "a": "...",
+            "t": -0.12,
+            "c": -0.1,
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Dat begrijp ik. Vertel eens, wat zou het ergste zijn?",
+            "a": "Dat ik afhankelijk word. Dat is het eigenlijk. Goed dat u ernaar vraagt.",
+            "t": 0.12,
+            "c": 0.12,
+            "weet": "bang om afhankelijk te worden"
+          },
+          {
+            "z": "Ik kan niets beloven, maar we houden het samen goed in de gaten.",
+            "a": "Eerlijk antwoord. Daar kan ik wat mee.",
+            "t": 0.09,
+            "c": 0.06
+          },
+          {
+            "z": "Komt allemaal goed, maakt u zich geen zorgen.",
+            "a": "Dat zeggen ze altijd...",
+            "t": -0.02,
+            "c": 0.02
+          }
+        ]
+      }
+    ],
+    "uitleg_behandeling": [
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "Eerst een kous, dan zachte watten, dan het harde verband. Het wordt even warm.",
+            "a": "Warm? Zoals een warm bad? Dat is niet erg.",
+            "t": 0.06,
+            "c": 0.12
+          },
+          {
+            "z": "Heb je nog een vraag?",
+            "a": "Mag iedereen er straks op tekenen?",
+            "t": 0.05,
+            "mood": "glimlach"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Tijdens het uitharden wordt het warm. Dat hoort zo; zeg het als het te heet voelt.",
+            "a": "Goed dat ik het weet, anders was ik geschrokken.",
+            "t": 0.06,
+            "c": 0.12
+          },
+          {
+            "z": "Wat zou u nog willen weten?",
+            "a": "Of ik er mijn kleren overheen krijg. Verder is het me duidelijk.",
+            "t": 0.07,
+            "mood": "glimlach"
+          },
+          {
+            "z": "U hoeft alleen maar stil te zitten.",
+            "a": "Goed. U bent de vakman.",
+            "t": -0.02
+          }
+        ]
+      }
+    ],
+    "samen_beslissen": [
+      {
+        "opties": [
+          {
+            "z": "Dan houd ik daar rekening mee. Ik leg uit wat elke keuze voor u betekent.",
+            "a": "Dat waardeer ik. Dan sta ik er ook achter.",
+            "t": 0.1,
+            "c": 0.04
+          },
+          {
+            "z": "Ik kies wat medisch het beste past, en leg uit waarom.",
+            "a": "Ook goed, als ik het maar snap.",
+            "t": 0.04
+          }
+        ]
+      }
+    ],
+    "hoe_gegaan": [
+      {
+        "if": [
+          "belast"
+        ],
+        "opties": [
+          {
+            "z": "Eerlijk dat u het vertelt. Het bot heeft zonder pijn ook nog rust nodig.",
+            "a": "O. Ik dacht: geen pijn, dan is het klaar. Ik doe rustiger aan.",
+            "t": 0.06,
+            "leer": "niet_belasten"
+          },
+          {
+            "z": "Wat maakt het lastig om rust te houden?",
+            "a": "Dat niemand anders het doet. Maar ik zal om hulp vragen.",
+            "t": 0.09,
+            "leer": "niet_belasten",
+            "weet": "vraagt moeilijk om hulp"
+          },
+          {
+            "z": "Dat had ik u toch gezegd!",
+            "a": "Ja, ja. Volgende keer zeg ik wel niets.",
+            "t": -0.14,
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "if": [
+          "slecht_slapen"
+        ],
+        "opties": [
+          {
+            "z": "Leg er een kussen onder, dan ligt hij hoog en rustig.",
+            "a": "Dat ga ik vannacht proberen.",
+            "t": 0.05,
+            "c": 0.05,
+            "leer": "hooghouden",
+            "slaap": 0.1
+          },
+          {
+            "z": "Houdt de pijn u wakker, of het gewicht?",
+            "a": "Vooral het gewicht. En steeds dezelfde houding.",
+            "t": 0.04,
+            "weet": "slaapt slecht door gewicht en houding"
+          }
+        ]
+      },
+      {
+        "if": [
+          "nat"
+        ],
+        "opties": [
+          {
+            "z": "Goed dat u het meldt. Ik kijk of de huid eronder nog gaaf is.",
+            "a": "Ik schaamde me er een beetje voor.",
+            "t": 0.09,
+            "leer": "droog_houden"
+          },
+          {
+            "z": "Dat droogt wel op.",
+            "a": "Oké, dan hoef ik me daar geen zorgen over te maken.",
+            "fout": "droog_houden",
+            "later": "Ik let niet meer zo op met douchen. U zei dat het wel opdroogt."
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Fijn. Wat ging er beter dan u dacht?",
+            "a": "Dat ik zoveel nog zelf kan. Ik word er handig in.",
+            "t": 0.05,
+            "c": 0.04,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Zijn er dingen die u niet durfde te vragen?",
+            "a": "Nou... of het erg is dat het zo gaat ruiken.",
+            "t": 0.08
+          }
+        ]
+      }
+    ],
+    "oefenen": [
+      {
+        "if": [
+          "stijf"
+        ],
+        "opties": [
+          {
+            "z": "Zullen we het samen één keer doen? Vuist... en strek.",
+            "a": "Hè hè. Au. Maar het gaat wel!",
+            "t": 0.08,
+            "leer": "vingers_bewegen",
+            "doe": "vuist"
+          },
+          {
+            "z": "U moet echt beter uw best doen.",
+            "a": "Ik doe mijn best.",
+            "t": -0.1,
+            "mood": "zorgen"
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Heel goed. Laat eens zien?",
+            "a": "Kijk maar. Vuist, en open.",
+            "t": 0.06,
+            "leer": "vingers_bewegen",
+            "doe": "vuist",
+            "mood": "glimlach"
+          },
+          {
+            "z": "Mooi. Doe het elk uur een paar keer, ook als het saai is.",
+            "a": "Ik zet wel een wekker op mijn telefoon.",
+            "t": 0.04,
+            "leer": "vingers_bewegen"
+          }
+        ]
+      }
+    ],
+    "verward": [
+      {
+        "if": [
+          "kind"
+        ],
+        "opties": [
+          {
+            "z": "Ik leg het nog eens uit, met een tekening erbij.",
+            "a": "O, zo! Nu snap ik het.",
+            "t": 0.05,
+            "leer": "*",
+            "min": 1.5
+          },
+          {
+            "z": "(aan ouder) Wilt u hier thuis op letten?",
+            "a": "Dat doe ik. We hangen het op de koelkast.",
+            "t": 0.04,
+            "leer": "*"
+          },
+          {
+            "z": "Gewoon doen, hè.",
+            "a": "Hmm.",
+            "t": -0.05
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Ik leg het anders uit. Waar het om gaat is het waarom.",
+            "a": "Ah, nu begrijp ik waarom. Dan onthoud ik het ook.",
+            "t": 0.06,
+            "leer": "*",
+            "min": 1.5
+          },
+          {
+            "z": "Ik schrijf het voor u op.",
+            "a": "Graag. Dan hang ik het bij de telefoon.",
+            "t": 0.05,
+            "leer": "*",
+            "min": 1.0
+          },
+          {
+            "z": "Het staat allemaal in de folder.",
+            "a": "Die lees ik dan wel een keer.",
+            "t": -0.04
+          }
+        ]
+      }
+    ],
+    "teach_back": [
+      {
+        "if": [
+          "!alarmsignalen"
+        ],
+        "opties": [
+          {
+            "z": "Bijna. Bij knellen, tintelen of verkleuren belt u meteen. Herhaalt u dat eens?",
+            "a": "Knellen, tintelen, verkleuren: meteen bellen. Die onthoud ik.",
+            "t": 0.05,
+            "c": 0.04,
+            "leer": "alarmsignalen"
+          },
+          {
+            "z": "Zo ongeveer, ja.",
+            "a": "Mooi, dan zijn we klaar?",
+            "t": 0.0
+          }
+        ]
+      },
+      {
+        "opties": [
+          {
+            "z": "Precies goed. En bij twijfel belt u ook gewoon.",
+            "a": "Dat geeft een gerust gevoel.",
+            "t": 0.07,
+            "c": 0.08,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Wat doet u als het 's avonds of in het weekend gebeurt?",
+            "a": "Dan bel ik ook gewoon, en ik wacht niet tot maandag.",
+            "t": 0.05,
+            "c": 0.05,
+            "leer": "alarmsignalen"
+          }
+        ]
+      }
+    ]
+  },
+  "vraag": [
+    {
+      "id": "zaag",
+      "if": [
+        "!uitleg_zaag",
+        "angstig"
+      ],
+      "tekst": "Die zaag straks... gaat die niet door mijn huid?",
+      "opties": [
+        {
+          "z": "Het blad trilt alleen heen en weer, het draait niet. Ik laat het eerst zien.",
+          "a": "O, dat is een heel ander verhaal. Dank u.",
+          "t": 0.08,
+          "c": 0.12,
+          "leer": "uitleg_zaag"
+        },
+        {
+          "z": "Daar hebben we het later wel over.",
+          "a": "Oké... maar ik blijf eraan denken.",
+          "c": -0.05,
+          "mood": "zorgen"
+        }
+      ]
+    },
+    {
+      "id": "nodig",
+      "if": [
+        "!vervolg",
+        "!kind",
+        "!gips"
+      ],
+      "tekst": "Mijn zus had gips bij precies hetzelfde. Krijg ik dat dan ook?",
+      "opties": [
+        {
+          "z": "Dat hangt af van wat we vinden. Niet elk letsel wordt beter van gips.",
+          "a": "Dat wist ik niet. Ik dacht: gips is altijd het veiligst.",
+          "t": 0.08,
+          "c": 0.03
+        },
+        {
+          "z": "Dat zou goed kunnen. Eerst de foto's bekijken.",
+          "a": "Goed, dan wacht ik dat af.",
+          "t": 0.03
+        },
+        {
+          "z": "Ja, dat doen we altijd.",
+          "a": "Mooi, dan weet ik waar ik aan toe ben.",
+          "t": 0.0,
+          "later": "U zei meteen al dat er gips om moest. Was dat eigenlijk wel nodig?"
+        }
+      ]
+    },
+    {
+      "id": "pijn_doen",
+      "if": [
+        "kind",
+        "!vervolg"
+      ],
+      "tekst": "Ga je me pijn doen?",
+      "opties": [
+        {
+          "z": "Ik doe heel voorzichtig. Sommige dingen voel je even, en dan zeg ik het van tevoren.",
+          "a": "Oké. Dat is eerlijk.",
+          "t": 0.12,
+          "c": 0.12
+        },
+        {
+          "z": "Nee hoor, je voelt er niets van.",
+          "a": "Echt niks? Beloofd?",
+          "t": 0.02,
+          "c": 0.06,
+          "later": "Jij zei dat ik er niks van zou voelen. Dat was niet waar."
+        },
+        {
+          "z": "Ligt eraan of je stil blijft zitten.",
+          "a": "Dan wil ik naar huis.",
+          "t": -0.12,
+          "c": -0.12,
+          "mood": "zorgen"
+        }
+      ]
+    },
+    {
+      "id": "kleur",
+      "if": [
+        "kind",
+        "!gips",
+        "!vervolg"
+      ],
+      "tekst": "Als ik gips krijg, mag ik dan zelf een kleur kiezen?",
+      "opties": [
+        {
+          "z": "Zeker! Denk er maar vast over na.",
+          "a": "Dan wil ik blauw. Of groen. Nee, blauw!",
+          "t": 0.1,
+          "c": 0.1,
+          "mood": "glimlach"
+        },
+        {
+          "z": "Eerst kijken of je het nodig hebt.",
+          "a": "O ja. Misschien valt het mee.",
+          "t": 0.03
+        }
+      ]
+    },
+    {
+      "id": "tintel_beetje",
+      "if": [
+        "!alarmsignalen",
+        "gips"
+      ],
+      "tekst": "Als het straks een beetje tintelt, hoort dat er dan bij?",
+      "opties": [
+        {
+          "z": "Nee. Tintelt of knelt het, dan belt u meteen. Ook 's nachts.",
+          "a": "Goed dat ik het vraag. Dan bel ik.",
+          "t": 0.08,
+          "leer": "alarmsignalen"
+        },
+        {
+          "z": "Een beetje kan geen kwaad.",
+          "a": "Oké, dan zal ik niet te snel aan de bel trekken.",
+          "fout": "alarmsignalen",
+          "later": "Ik heb steeds gedacht: als het tintelt, bel ik niet. U had gezegd dat een beetje geen kwaad kan."
+        }
+      ]
+    },
+    {
+      "id": "jeuk",
+      "if": [
+        "gips"
+      ],
+      "tekst": "En als het jeukt? Mag ik er dan met een breinaald bij?",
+      "opties": [
+        {
+          "z": "Liever niet. Daarmee maakt u wondjes die u niet ziet.",
+          "a": "Hm, daar zit wat in. Dan blijf ik eraf.",
+          "t": 0.05,
+          "leer": "droog_houden"
+        },
+        {
+          "z": "Als u voorzichtig doet, kan dat wel.",
+          "a": "Fijn, want ik ken mezelf.",
+          "fout": "droog_houden",
+          "later": "Ik heb er met een breinaald in zitten krabben. Dat mocht toch van u?"
+        }
+      ]
+    },
+    {
+      "id": "stilhouden",
+      "if": [
+        "!vingers_bewegen",
+        "gips"
+      ],
+      "tekst": "Moet ik mijn vingers nu ook helemaal stilhouden?",
+      "opties": [
+        {
+          "z": "Juist niet. Elk uur een vuist maken en weer strekken.",
+          "a": "O! Dan had ik het precies verkeerd gedaan.",
+          "t": 0.06,
+          "leer": "vingers_bewegen",
+          "doe": "vuist"
+        },
+        {
+          "z": "Voor de zekerheid wel.",
+          "a": "Dan beweeg ik niets.",
+          "fout": "vingers_bewegen",
+          "later": "Ik heb mijn vingers netjes stilgehouden, zoals u zei. Dat was toch goed?"
+        }
+      ]
+    },
+    {
+      "id": "goed_komen",
+      "if": [
+        "!kind",
+        "angstig"
+      ],
+      "tekst": "Wordt hij weer helemaal zoals eerst, denkt u?",
+      "opties": [
+        {
+          "z": "Dat weet ik nog niet. We kunnen er wel samen veel aan doen.",
+          "a": "Goed. Zeg maar wat ik kan doen.",
+          "t": 0.11,
+          "c": 0.06
+        },
+        {
+          "z": "Ja, dat beloof ik.",
+          "a": "Dat is een pak van mijn hart!",
+          "t": 0.02,
+          "c": 0.12,
+          "later": "U had beloofd dat hij weer als nieuw zou worden. Dat voelt nog niet zo."
+        },
+        {
+          "z": "Dat moet u de dokter vragen.",
+          "a": "O. Oké.",
+          "t": -0.03
+        }
+      ]
+    },
+    {
+      "id": "eerder_af",
+      "if": [
+        "vervolg",
+        "gips",
+        "pijn_laag"
+      ],
+      "tekst": "Ik voel bijna niets meer. Kan het er dan niet gewoon eerder af?",
+      "opties": [
+        {
+          "z": "Geen pijn is niet hetzelfde als genezen. De foto en de arts bepalen het.",
+          "a": "Jammer, maar ik snap het.",
+          "t": 0.06,
+          "leer": "niet_belasten"
+        },
+        {
+          "z": "Ik begrijp dat u er klaar mee bent. Wat stoort u het meest?",
+          "a": "Het douchen. En dat iedereen ernaar vraagt.",
+          "t": 0.09,
+          "c": 0.04,
+          "mood": "glimlach"
+        }
+      ]
+    },
+    {
+      "id": "op_tijd",
+      "if": [
+        "vervolg",
+        "!vertrouwt"
+      ],
+      "tekst": "Vorige keer ging het wel erg snel allemaal. Heeft u nu iets meer tijd?",
+      "opties": [
+        {
+          "z": "Dat spijt me. We nemen er nu de tijd voor. Waar wilt u beginnen?",
+          "a": "Bij het begin. Dank u.",
+          "t": 0.18,
+          "c": 0.08
+        },
+        {
+          "z": "Het is druk vandaag.",
+          "a": "Dat is het altijd.",
+          "t": -0.06
+        }
+      ]
+    }
+  ],
+  "bank": [
+    {
+      "id": "b_warm",
+      "stap": "gips",
+      "tekst": "Het wordt warm. Is dat normaal?",
+      "opties": [
+        {
+          "z": "Ja, het hardt uit. Zeg het als het te heet wordt.",
+          "a": "Oké, dan is het goed.",
+          "t": 0.05,
+          "c": 0.08
+        },
+        {
+          "z": "Even volhouden.",
+          "a": "Hm.",
+          "c": -0.03
+        }
+      ]
+    },
+    {
+      "id": "b_strak",
+      "stap": "gips",
+      "tekst": "Zit dat niet te strak zo?",
+      "opties": [
+        {
+          "z": "Goed dat u het zegt. Ik voel even na.",
+          "a": "Fijn, dank u.",
+          "t": 0.07,
+          "c": 0.05
+        },
+        {
+          "z": "Het moet stevig zitten.",
+          "a": "Als u het zegt...",
+          "t": -0.03
+        }
+      ]
+    },
+    {
+      "id": "b_kietel",
+      "stap": "tricot",
+      "tekst": "Ha, dat kietelt!",
+      "opties": [
+        {
+          "z": "Even stilzitten, ik ben er zo.",
+          "a": "Ik doe mijn best!",
+          "t": 0.03,
+          "mood": "glimlach"
+        },
+        {
+          "z": "Dat hoor ik vaker. Dit is het leukste deel.",
+          "a": "Haha, dat geloof ik graag.",
+          "t": 0.06,
+          "c": 0.06,
+          "mood": "glimlach"
+        }
+      ]
+    },
+    {
+      "id": "b_watten",
+      "stap": "watten",
+      "tekst": "Waar zijn die watten eigenlijk voor?",
+      "opties": [
+        {
+          "z": "Die beschermen uw huid tegen het harde gips.",
+          "a": "Slim. Net een winterjas.",
+          "t": 0.06,
+          "c": 0.05,
+          "mood": "glimlach"
+        },
+        {
+          "z": "Dat is gewoon de onderlaag.",
+          "a": "Aha.",
+          "t": 0.0
+        }
+      ]
+    },
+    {
+      "id": "b_werk",
+      "stap": "watten",
+      "tekst": "Doet u dit werk al lang?",
+      "opties": [
+        {
+          "z": "Lang genoeg om het graag goed te doen.",
+          "a": "Dat zie ik aan uw handen.",
+          "t": 0.07,
+          "c": 0.05,
+          "mood": "glimlach"
+        },
+        {
+          "z": "U bent mijn eerste vandaag!",
+          "a": "Dan ben ik vast het proefkonijn!",
+          "t": 0.04,
+          "c": 0.02,
+          "mood": "glimlach"
+        }
+      ]
+    }
+  ],
+  "praat": {
+    "ria_van_dijk": [
+      {
+        "z": "Leest u nog wat moois?",
+        "a": "Een dikke streekroman. Maar bladzijden omslaan met één hand, dat is een kunst!",
+        "opties": [
+          {
+            "z": "Een luisterboek misschien?",
+            "a": "Wat een goed idee. Dat ik daar als bibliothecaresse niet op kom.",
+            "t": 0.1,
+            "c": 0.06,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Ik lees nooit.",
+            "a": "Daar kan ik iets aan doen, hoor.",
+            "t": 0.04,
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ],
+    "henk_mulder": [
+      {
+        "z": "Wat groeit er nu in uw tuin?",
+        "a": "Boerenkool en prei. En een dahlia waar de buurman jaloers op is.",
+        "opties": [
+          {
+            "z": "Wie geeft ze zolang water?",
+            "a": "De buurman dan maar. Dat wordt nog wat.",
+            "t": 0.08,
+            "leer": "niet_belasten",
+            "mood": "glimlach"
+          },
+          {
+            "z": "Hopelijk staat u er snel weer in.",
+            "a": "Daar doe ik het voor.",
+            "t": 0.07,
+            "c": 0.06
+          }
+        ]
+      }
+    ],
+    "sanne_de_wit": [
+      {
+        "z": "Wat doe je het liefst als je vrij bent?",
+        "a": "Naar buiten. Stilzitten is echt mijn straf.",
+        "opties": [
+          {
+            "z": "Wandelen mag vaak wel. Zullen we kijken wat er wél kan?",
+            "a": "Ja! Dat is fijner dan een lijst met wat niet mag.",
+            "t": 0.11,
+            "c": 0.08,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Dat wordt een paar weken Netflix.",
+            "a": "Pff. Heb je tips?",
+            "t": 0.05,
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ],
+    "daan_visser": [
+      {
+        "z": "Ben je sportief?",
+        "a": "Drie keer per week. Mijn team belde al of ik zaterdag kan spelen.",
+        "opties": [
+          {
+            "z": "Zaterdag niet. Je kunt wel langs de lijn staan.",
+            "a": "Dan word ik wel de luidste supporter.",
+            "t": 0.07,
+            "leer": "niet_belasten",
+            "mood": "glimlach"
+          },
+          {
+            "z": "Wie weet lukt het.",
+            "a": "Top, dan zeg ik niet af!",
+            "fout": "niet_belasten",
+            "later": "Ik heb zaterdag toch even meegedaan. Je zei: wie weet lukt het."
+          }
+        ]
+      }
+    ],
+    "els_vermeer": [
+      {
+        "z": "Komt er straks iemand u ophalen?",
+        "a": "Mijn kleindochter. Ze heeft net haar rijbewijs, dus houdt u mij maar goed heel.",
+        "opties": [
+          {
+            "z": "Dan pak ik u extra stevig in.",
+            "a": "Ha! U begrijpt het.",
+            "t": 0.1,
+            "c": 0.08,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Kan ze ook even helpen thuis?",
+            "a": "Dat vraag ik in de auto. Als we stilstaan.",
+            "t": 0.07,
+            "c": 0.05,
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ],
+    "amir_rahimi": [
+      {
+        "z": "Heeft u kinderen?",
+        "a": "Twee. De jongste vroeg of mijn voet eraf moest.",
+        "opties": [
+          {
+            "z": "Wat heeft u gezegd?",
+            "a": "Dat ik dan voortaan goedkoper uit ben met schoenen.",
+            "t": 0.09,
+            "c": 0.07,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Laat ze straks maar op het verband tekenen.",
+            "a": "Dan word ik een wandelend schilderij.",
+            "t": 0.08,
+            "c": 0.05,
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ],
+    "noor_bakker": [
+      {
+        "z": "Wat is het moeilijkste met turnen?",
+        "a": "De balk! Die is maar tien centimeter breed.",
+        "opties": [
+          {
+            "z": "Wauw. Ik zou er zo afvallen.",
+            "a": "Je moet gewoon niet naar beneden kijken.",
+            "t": 0.1,
+            "c": 0.1,
+            "mood": "glimlach"
+          },
+          {
+            "z": "Kun je zonder mee te doen toch meekijken bij de les?",
+            "a": "Dan word ik de juf!",
+            "t": 0.09,
+            "c": 0.06,
+            "leer": "niet_belasten",
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ],
+    "sem_jansen": [
+      {
+        "z": "Wat vind jij het leukst op school?",
+        "a": "De pauze.",
+        "opties": [
+          {
+            "z": "Goede keuze. En daarna?",
+            "a": "Gym. Maar dat mag nu zeker niet?",
+            "t": 0.09,
+            "c": 0.09,
+            "leer": "niet_belasten",
+            "mood": "glimlach"
+          },
+          {
+            "z": "Vertel dat maar niet aan je juf.",
+            "a": "Die weet het al.",
+            "t": 0.09,
+            "c": 0.09,
+            "mood": "glimlach"
+          }
+        ]
+      }
+    ]
+  }
+}

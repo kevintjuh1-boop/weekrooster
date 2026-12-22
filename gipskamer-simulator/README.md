@@ -22,6 +22,8 @@ First-person 3D-simulatie van een Nederlandse gipskamer, gemaakt in Godot 4.7 (W
 
 **Behandeling kiezen:** aan de arm staat linksboven *Behandeling kiezen*: kunststofgips, kalkgips, softcast, gipsspalk, brace, walker (alleen been), steunverband of geen verband. De stappenbalk onderaan toont de opbouw.
 
+**Vorm kiezen:** in hetzelfde scherm kies je onderarm of bovenarm, met of zonder duim, en bij een been onderbeen of bovenbeen. Dat kan zolang er nog niets om zit.
+
 **Beenpatiënten:** Daan, Els en Amir hebben een enkelletsel. Hun been ligt op een steun. Je wikkelt van de tenen over de hiel naar de knie. Krukken stel je af terwijl de patiënt staat: de greep hoort op polshoogte.
 
 **Gewone taal:** het spel gebruikt geen vaktermen. Bij de röntgenfoto's staat wat je ziet, en *Laat zien waar ik moet kijken* zet een cirkel op de plek waar het om gaat (niet in het examen).

@@ -59,6 +59,18 @@ func play(n: String, at: Vector3 = Vector3.INF, db: float = 0.0, pitch_var: floa
 			if not b.playing:
 				b.stream = s; b.volume_db = db; b.pitch_scale = pitch; b.bus = bus_of(n); b.global_position = at; b.play(); return
 
+## Zachte veeg van verband of kous. Nooit twee keer achter elkaar dezelfde opname.
+const SWISHES: int = 5
+var _swish_last: int = -1
+
+func swish(kind: String, db: float = 0.0) -> void:
+	if Time.get_ticks_msec() - int(_last.get("veeg", -1000)) < 170: return
+	_last["veeg"] = Time.get_ticks_msec(); _swish_last = (_swish_last + 1 + _rng.randi() % (SWISHES - 1)) % SWISHES if _swish_last >= 0 else 0
+	play("veeg_%s%d" % [kind, _swish_last], Vector3.INF, db, 0.06)
+
+static func swish_kind(material: StringName) -> String:
+	return "nat" if material == &"kalkgips" else "zacht" if material in [&"watten", &"zwachtel", &"tricot"] else "stroef"
+
 ## Zet een doorlopend geluid aan of uit. Mag ieder frame worden aangeroepen; het geluid wordt nooit herstart.
 func loop(n: String, on: bool, db: float = 0.0, pitch: float = 1.0) -> void:
 	var l: Loop = _loops.get(n)
@@ -70,7 +82,7 @@ func loop(n: String, on: bool, db: float = 0.0, pitch: float = 1.0) -> void:
 	elif l.hold <= 0.0: l.goal = 0.0
 
 func stop_loops() -> void:
-	for n: String in ["wikkel", "watten", "zaag", "zaag_gips"]: loop(n, false)
+	for n: String in ["zaag", "zaag_gips"]: loop(n, false)
 
 func loop_level(n: String) -> float:
 	return (_loops[n] as Loop).level if _loops.has(n) else 0.0

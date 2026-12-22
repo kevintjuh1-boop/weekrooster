@@ -38,3 +38,10 @@ Alle waarden in `data/sim_parameters.tres` (druk, dosis, tolerantie, genezingssn
 - Deukbreuk: zwachtel gelijkwaardig aan hard verband voor pijn op dag 3 (FORCE, Lancet 2022). Bron.
 - Sterk geknikte of verplaatste polsbreuk: zetten en vier weken onderarmgips (FMS-richtlijn 2019; actualiteit nagaan). Bron.
 - Snelheid van genezing en rechtgroeien, verminderde doorbloeding bij een sterk scheve breuk en de volgorde in de wachtkamer: vereenvoudigd of fictief, zonder klinische waarde.
+
+## Gipsvormen en gesprek (te valideren)
+- Kind met een breuk bij de pols: onderarmgips niet slechter dan bovenarmgips (meta-analyse 2023, PMC10242373; via samenvatting gelezen). Bron.
+- Breuk midden in de onderarm bij een kind: eerst bovenarmgips, daarna onderarmgips (FMS-richtlijn 2019). Bron; deze breuk zit nog niet in het spel.
+- Gips met of zonder duim bij een scheepvormig botje: duim meestal niet nodig (Buijze 2014). Bron.
+- Bovenbeengips bij enkelletsel: geen vergelijkend onderzoek gevonden. Vereenvoudigd.
+- Snelheid van stijf worden van elleboog, knie en duim, en het effect van woorden op vertrouwen en angst: fictief.

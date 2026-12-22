@@ -274,3 +274,50 @@ func suite_wacht() -> void:
 	first.fracture.reduce(0.95, first.hours); TimeSimulation.advance(first, 1.0, false); ok(first.perfusion > 0.9, "rechtzetten herstelt de doorbloeding")
 	var a2: Session.Appointment = bk.waiting().filter(func(a: Session.Appointment) -> bool: return a.patient == line[0].patient)[0]; bk.start_visit(a2); var good: Dictionary = Debrief.build(bk.patients[a2.patient]); var sc: Callable = func(d: Dictionary) -> float: return (d["items"] as Array).filter(func(i: Dictionary) -> bool: return i["cat"] == "Volgorde")[0]["score"]
 	ok(sc.call(bad) < 0.3 and sc.call(good) == 1.0, "nabespreking beoordeelt de volgorde (%.2f / %.2f)" % [sc.call(bad), sc.call(good)])
+
+## Gipsvormen: over elleboog of knie, en met of zonder duim.
+func suite_vorm() -> void:
+	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"daan_visser"]:
+		var s: PatientState = PatientState.create(GameDatabase.patient_case(id), 7); var rows: int = s.profile.nt; var old: Vector3 = s.profile.axis_point(s.profile.t_wrist)
+		ok(s.set_long(true) and s.profile.long, "%s: lang gips kan" % id)
+		var p: LimbProfile = s.profile; ok(p.nt > rows + 20 and p.nt * p.na == p.radius.size() and s.cast.state.cells == p.radius.size(), "profiel loopt door"); ok(old.distance_to(p.axis_point(p.t_wrist)) < 1e-4, "pols of enkel blijft op zijn plek")
+		var worst: float = 0.0; var jump: float = 0.0
+		for i: int in p.nt:
+			for th: float in [0.3, 1.6, 3.2, 4.7]:
+				var q: Vector3 = p.to_limb(p.axis_point(p.row_t(i)) + p.dir(th, p.row_t(i)) * 0.02); worst = maxf(worst, absf(q.x - p.row_t(i)) + absf(angle_difference(q.y, th)))
+			if i > 0: jump = maxf(jump, p.row_base(i).distance_to(p.row_base(i - 1)))
+		ok(worst < 0.02, "coordinaten omkeerbaar in de bocht (%.4f)" % worst); ok(jump < 0.012, "hartlijn zonder sprong (%.4f)" % jump)
+		var bend: float = rad_to_deg(p.axis_at(p.t0).angle_to(p.axis_at(p.top_t + 0.01))); ok(absf(bend - (20.0 if p.leg else 90.0)) < 1.0, "stand van het gewricht %.0f graden" % bend)
+		Trajectories.apply_cast(s, "A"); ok(s.refresh_summary().joint_fixed, "gewricht zit vast"); ok(not s.set_long(false), "vorm ligt vast zolang er gips om zit")
+		if not p.leg: s.cast.state.thumb = {"m": "kunststof", "c": 0, "k": 1.0}
+		var r: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))); ok(r.profile.long and r.cast.state.cells == s.cast.state.cells and r.cast.state.thumb_fixed() == not p.leg, "opslaan bewaart de vorm")
+		var k: PatientState = PatientState.create(GameDatabase.patient_case(id), 7); Trajectories.apply_cast(k, "A"); TimeSimulation.advance(s, 24.0 * 35.0, false); TimeSimulation.advance(k, 24.0 * 35.0, false)
+		ok(s.joint_mobility < k.joint_mobility - 0.1, "lang gips maakt elleboog of knie stijf (%.2f / %.2f)" % [s.joint_mobility, k.joint_mobility]); ok(s.self_care < k.self_care, "lang gips kost zelfredzaamheid")
+		if not p.leg: ok(s.thumb_mobility < 0.9 and k.thumb_mobility == 1.0, "duim wordt alleen stijf in duimgips")
+		print("    ", id, " gewricht %.2f duim %.2f steun %.2f/%.2f" % [s.joint_mobility, s.thumb_mobility, s.support, k.support])
+
+## Gesprekken: elk onderwerp en elke keuze geeft een geldig antwoord; waarden blijven binnen bereik.
+func suite_gesprek() -> void:
+	var n: int = 0; var gaps: RegEx = RegEx.create_from_string("[%{}]|\\b(null|TODO)\\b")
+	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit", &"daan_visser", &"els_vermeer", &"amir_rahimi", &"noor_bakker", &"sem_jansen"]:
+		for visit: String in ["intake", "controle"]:
+			for pick: int in 3:
+				var s: PatientState = PatientState.create(GameDatabase.patient_case(id), 3 + pick); var d: PatientDialogue = PatientDialogue.new(s); d.visit = visit
+				var seen: Array[String] = []; var o: Dictionary = d.opening(); if not o.is_empty(): seen.append(o["reply"])
+				var phases: Array = []; 
+				for t: Dictionary in (d.data["topics"] as Array):
+					for p: String in (t["phases"] as Array): if not p in phases: phases.append(p)
+				for ph: String in phases:
+					for t: Dictionary in d.topics(ph):
+						var a: Dictionary = d.ask(t); seen.append(a["reply"]); ok(String(a["reply"]) != "", "%s: antwoord op %s" % [id, t["id"]])
+						if not d.pending.is_empty():
+							var op: Array = d.pending["opties"]; ok(op.size() >= 2, "%s: keuze bij %s" % [id, t["id"]]); var r: Dictionary = d.respond(mini(pick, op.size() - 1)); seen.append(r["reply"]); ok(d.pending.is_empty() and String(r["reply"]) != "", "keuze afgehandeld")
+				for q: int in 12:
+					var v: Dictionary = d.own_question(true)
+					if v.is_empty(): break
+					seen.append(v["reply"]); seen.append(d.respond(mini(pick, (d.pending["opties"] as Array).size() - 1))["reply"])
+				for x: String in seen: ok(gaps.search(x) == null, "nette tekst: " + x)
+				ok(s.trust >= 0.0 and s.trust <= 1.0 and s.anxiety >= 0.0 and s.anxiety <= 1.0, "vertrouwen en angst binnen bereik"); n += seen.size()
+	print("    %d antwoorden bekeken" % n)
+	var lie: PatientState = PatientState.create(ria, 5); lie.log_event("gesprek", "x", {"id": "antwoord_x", "later": "U zei dat het zo over zou zijn."}); var b: PatientDialogue = PatientDialogue.new(lie); b.visit = "controle"
+	ok(b.opening().get("reply", "") != "" and b.opening().is_empty(), "patient komt een keer terug op een verkeerde uitspraak")

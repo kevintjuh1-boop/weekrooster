@@ -39,9 +39,17 @@ save("deur_open", mix(.95, (0, .30, norm(band(rec("m:doors_glass_door_open.ogg",
 save("deur_dicht", mix(1.15, (0, .55, norm(glide(.60))), (.52, .55, norm(slam))), .10)
 for i in range(6): save("stap%d" % i, band(rec("m:default_hard_footstep.%d.ogg" % (i % 3 + 1), (.92, 1.05)[i // 3]), 60, 2300) * env(len(rec("m:default_hard_footstep.%d.ogg" % (i % 3 + 1), (.92, 1.05)[i // 3])), .001, .12), .12)
 N = 12.; r = band(noise(N + 1), 45, 260, 3) + .12 * band(noise(N + 1), 300, 1100, 3); k = np.linspace(0, 1, R); y = r[:int(N * R)].copy(); y[:R] = r[:R] * np.sqrt(k) + r[int(N * R):int(N * R) + R] * np.sqrt(1 - k); save("ruimte", y * (.85 + .15 * slow(len(y), .5)), .05, fade=False)
-cloth = [rec("k:foley-fabric-slide.flac"), rec("k:foley-fabric-touch.flac"), rec("m:default_dig_snappy.ogg", .6)]
-g = grains(cloth[1:], 5., .22, .06, 150, 2600); save("wikkel", g * slow(len(g), 5), .09, fade=False)
-g = grains(cloth[:2], 5., .30, .09, 120, 1300); save("watten", g * slow(len(g), 3), .08, fade=False)
+# Wikkelen: losse, zachte vegen (een per halve slag) die in elkaar overvloeien; geen lus en dus geen naad of gebrom.
+# Basis is zachte ruis die tijdens de veeg open- en dichtgaat, met daaroverheen de korrel van een opname per materiaal.
+def swish(s, top, grain, amount, seed):
+    global rng; rng = np.random.default_rng(seed); n = int(R * s); u = np.arange(n) / n; e = np.sin(np.pi * u ** .8) ** 2
+    q = np.fft.rfftfreq(n, 1 / R); base = np.fft.irfft(np.fft.rfft(rng.normal(size=n)) / np.sqrt(np.maximum(q, 40)), n); lo, hi = norm(band(base, 180, top * .55, 3)), norm(band(base, 260, top, 3)); k = np.sin(np.pi * u) ** 1.5
+    y = lo * (1 - k) + hi * k; a = rng.integers(0, max(1, len(grain) - n)); g = np.resize(grain[a:a + n], n)
+    return (norm(y) + amount * norm(band(g, 300, top * 1.4, 3))) * e
+soft = np.concatenate([rec("m:default_grass_footstep.%d.ogg" % k, .55) for k in (1, 2, 3)]); snow = np.concatenate([rec("m:default_snow_footstep.%d.ogg" % k, .8) for k in (1, 2, 3)]); wet = np.concatenate([rec("m:default_water_footstep.%d.ogg" % k, .6) for k in (1, 2, 3)])
+for i in range(5):
+    save("veeg_zacht%d" % i, swish(.62 + .04 * i, 1100 + 60 * i, soft, .18, 40 + i), .045, .3); save("veeg_stroef%d" % i, swish(.58 + .04 * i, 1900 + 90 * i, snow, .22, 50 + i), .045, .3); save("veeg_nat%d" % i, swish(.60 + .04 * i, 1300 + 70 * i, wet, .30, 60 + i), .050, .3)
+rng = np.random.default_rng(7)
 # Gipszaag: trillend blad (motorbrom met lichte onregelmaat) en, als hij snijdt, korrelig schuren uit een opname
 S = 4.; T = t(S); wob = np.cumsum(1 + .006 * (slow(len(T), 6) - 1)) / R; wob *= S / (wob[-1] + 1 / R); mot = sum(np.sin(2 * np.pi * 110 * h * wob + h * h) / h ** 1.25 for h in range(1, 22)); air = band(noise(S), 900, 3600); air = norm(air)
 save("zaag", norm(band(mot, 80, 2600)) + .22 * air, .10, fade=False)

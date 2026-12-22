@@ -41,14 +41,14 @@ void fragment() {
 	if (lapped > 0.5) {
 		for (int a = -1; a < 3; a++) for (int k = 0; k < 2; k++) {
 			vec4 q = texelFetch(lap_tex, ivec2((c0 + k + sz.x) % sz.x, clamp(r0 + a, 0, sz.y - 1)), 0);
-			if (q.r < 0.0) continue;
+			if (q.r < -0.9) continue;
 			float o = q.g + lap_dir * (cf - float(c0 + k)) / float(sz.x); float d = half_w - abs(UV.y - q.r);
 			if (d > 0.0) { if (o > best) { best = o; v = UV.y - q.r; } }
 		}
 		if (best < 0.0) discard;
 		for (int a = -2; a < 4; a++) {   // slag die hier net overheen ligt: schaduwlijn langs zijn rand
 			vec4 q = texelFetch(lap_tex, ivec2((c0 + sz.x) % sz.x, clamp(r0 + a, 0, sz.y - 1)), 0);
-			if (q.r >= 0.0 && q.g > best + 0.25) shade = min(shade, abs(UV.y - q.r) - half_w);
+			if (q.r > -0.9 && q.g > best + 0.25) shade = min(shade, abs(UV.y - q.r) - half_w);
 		}
 		u = best * lap_dir;
 	}

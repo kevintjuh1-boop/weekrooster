@@ -48,9 +48,11 @@ func _ready() -> void:
 	hospital.door_moved.connect(func(p: Vector3, opening: bool) -> void: if playing: sfx.play("deur_open" if opening else "deur_dicht", p, -8.0, 0.03))
 	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1); _menu_cam.current = true
 	await loading.step("Werkplek klaarzetten...", 0.84); bench = Workbench.new(); add_child(bench); await loading.breathe(); hud = Hud.new(); add_child(hud); hud.setup(self); await loading.breathe(); radiology = RadiologySystem.new(); add_child(radiology)
-	player.focus_changed.connect(func(l: String) -> void: hud.prompt.text = "[E]  " + l if l != "" else ""); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 6), player.global_position, -9.0, 0.08))
+	player.focus_changed.connect(func(l: String) -> void: hud.cross.label = l); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 6), player.global_position, -9.0, 0.08))
 	bench.finding.connect(hud.add_finding); bench.message.connect(hud.notify_text); bench.speech.connect(_speech); bench.changed.connect(func() -> void: if in_bench: hud.options())
-	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders(); await _warm_up(); await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -14.0)
+	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders()
+	if not OS.get_cmdline_user_args().has("vlug"): await _warm_up()
+	await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -14.0)
 	_armrest = hospital.find_child("prop_gipstafel*", true, false) as Node3D
 	if _armrest != null: _armrest_x = _armrest.position.x; _armrest_z = _armrest.position.z
 	_make_legrest(); open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; guard.mark("In het menu"); await loading.finish()
@@ -190,7 +192,7 @@ func call_next(skip: bool = false, chosen: Session.Appointment = null) -> void:
 	session.start_visit(a); _spawn_patient(); busy = false; save_game(true)
 
 func _spawn_patient() -> void:
-	guard.mark("Patiënt binnenroepen: " + state().case_def.patient_name); _drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
+	guard.mark("Patiënt binnenroepen: " + state().case_def.patient_name); _drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); dialogue.visit = session.visit.kind; bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
 	var seat: Vector3 = hospital.marker("mk_patient"); var sx: float = 1.0 if s.profile.side == "L" else -1.0
 	var kid: bool = s.fracture.child()
 	if _armrest != null: _armrest.position.x = seat.x + (0.31 if kid else 0.40) * sx if _armrest_x > 1.0 else _armrest_x; _armrest.position.z = _armrest_z - (0.13 if kid else 0.0)
@@ -280,13 +282,13 @@ func open_view(id: String, data: Dictionary = {}) -> void:
 		"balie", "arts_pc": view = Views.planning(self, c)
 		"voorraad": view = Views.stock(self, c)
 		"arts": view = Views.consult(self, c)
-		"praten": view = Views.dialogue(self, c)
+		"praten": hud.end_ask(); view = Views.dialogue(self, c); _face_patient()
 		"debrief": view = Views.debrief(self, data, func() -> void: open_view("balie"))
-	hud.root.add_child(view); hud.root.move_child(view, hud.fade.get_index()); hud.goals_panel.visible = false; hud.cross.visible = false
+	hud.root.add_child(view); hud.root.move_child(view, hud.fade.get_index()); hud.goals_panel.visible = false
 
 func close_view() -> void:
 	if view != null: view.queue_free(); view = null
-	view_name = ""; bench.set_process_unhandled_input(true); hud.goals_panel.visible = not in_bench; hud.cross.visible = not in_bench
+	view_name = ""; bench.set_process_unhandled_input(true); hud.goals_panel.visible = not in_bench
 	if playing and not in_bench: player.cam.current = true; player.active = true
 
 func resume() -> void: close_view()
@@ -297,7 +299,38 @@ func open_bench() -> void:
 
 func close_bench() -> void:
 	if not in_bench: return
-	in_bench = false; bench.close(); actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
+	in_bench = false; hud.end_ask(); dialogue.pending = {}; bench.close(); actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
+
+## Kijk de patient aan bij een gesprek; het gezicht komt rechts van de vragenlijst.
+func _face_patient() -> void:
+	if in_bench: return
+	var h: Vector3 = actor.head_point() - player.cam.global_position; var y: float = atan2(-h.x, -h.z) + 0.10; var p: float = atan2(h.y, Vector2(h.x, h.z).length()) - 0.05; var y0: float = player._yaw; var p0: float = player._pitch; var f0: float = player.cam.fov
+	var t: Tween = create_tween(); t.tween_method(func(k: float) -> void: player.face(lerp_angle(y0, y, k), lerpf(p0, p, k)); player.cam.fov = lerpf(f0, 34.0, k), 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	view.tree_exited.connect(func() -> void: t.kill(); player.cam.fov = 72.0, CONNECT_ONE_SHOT)
+
+## Plekken waar je iets kunt doen, voor de stippen in beeld. a = zichtbaarheid.
+func hotspots() -> Array[Dictionary]:
+	var r: Array[Dictionary] = []
+	if actor == null or busy or not is_instance_valid(actor) or state() == null or not actor.sitting: return r
+	for e: Array in [[_body, actor.head_point() + Vector3(0, 0.20, 0), "Praten"], [_arm, _arm.global_position + Vector3(0, 0.12, 0), "Been" if state().profile.leg else "Arm"]]:
+		var at: Vector3 = e[1]; var d: float = at.distance_to(player.cam.global_position)
+		if not player.cam.is_position_behind(at): r.append({"at": at, "kort": e[2], "label": (e[0] as Node).get_meta("label"), "a": smoothstep(4.5, 3.2, d) * smoothstep(0.5, 0.9, d)})
+	return r
+
+var _remark_t: float = 14.0
+
+## Tijdens het aanleggen zegt de patient af en toe iets waarop je kunt antwoorden.
+func _remarks(delta: float) -> void:
+	if not in_bench or view != null or session.mode == Session.Mode.EXAM: return
+	_remark_t -= delta
+	if _remark_t > 0.0: return
+	if hud.talk_box != null: hud.end_ask(); dialogue.pending = {}; _remark_t = 16.0; return   # niet geantwoord
+	var step: String = "tricot" if bench.tool == Workbench.Tool.TRICOT else ("watten" if bench.material == &"watten" else "gips" if bench.material != &"zwachtel" else "") if bench.tool == Workbench.Tool.WRAP and bench._stroke == null and state().cast.state.layers.size() > 0 else ""
+	var q: Dictionary = dialogue.bench_remark(step) if step != "" else {}
+	if q.is_empty(): _remark_t = 3.0; return
+	_speech(q["reply"], 4.0); _remark_t = 14.0; hud.ask(dialogue.pending["opties"], func(i: int) -> void:
+		var a: Dictionary = dialogue.respond(i); _speech(a["reply"], 2.8); actor.gesture(a["head"]); _remark_t = 22.0
+		if a["mood"] != "": actor.mood(a["mood"]))
 
 func _speech(t: String, sec: float) -> void:
 	hud.say("“%s”" % t, sec); actor.say(sec)
@@ -316,7 +349,7 @@ func _process(delta: float) -> void:
 		_body.global_position = actor.global_position + (Vector3(0, 0.45, 0) if actor.sitting else Vector3(0, 0.5, 0)); _arm.global_position = actor.limb.global_transform * state().profile.axis_point(state().profile.t_wrist) if state() != null else Vector3(0, -50, 0)
 		if state() != null: _body.set_meta("label", "Praten met " + state().case_def.patient_name)
 	if session != null: hud.clock.text = "%s   ·   %s" % [Session.MODE_NAMES[session.mode], Session.clock_text(session.now + bench.minutes / 60.0)]
-	_watch_speed(delta); _goal_clock -= delta; _place_legrest()
+	_remarks(delta); _watch_speed(delta); _goal_clock -= delta; _place_legrest()
 	if _goal_clock < 0.0 and playing: _goal_clock = 0.7; _goals(); _tick_seats()
 
 ## Bijwerken als je niet aan het gipsen bent; wie ver weg zit hoeft niet te bewegen.

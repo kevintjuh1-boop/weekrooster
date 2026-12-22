@@ -28,6 +28,11 @@ var _to: Array[Quaternion] = []
 var _root_from: Vector3
 var _root_to: Vector3
 var _trans: float = 1.0
+var _start: float = 1.0                ## 0..1: van stilstaan naar lopen
+var _stood: Array[Quaternion] = []
+var _stood_root: Vector3
+var _vel: Vector3                      ## loopsnelheid; bochten worden rond gelopen
+var _turn: float = 0.0                 ## draaisnelheid, loopt geleidelijk op en af
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func load_model(n: StringName) -> void:
@@ -56,16 +61,15 @@ func _materials() -> void:
 		var src: BaseMaterial3D = mi.mesh.surface_get_material(0) as BaseMaterial3D
 		if src == null:
 			continue
+		if n == "haar":
+			var hm: ShaderMaterial = ShaderMaterial.new(); hm.shader = load("res://src/patient/hair.gdshader"); hm.set_shader_parameter("strands", load("res://assets/textures/haar_pluk.png")); hair_color = src.albedo_color * hair_tint; hm.set_shader_parameter("tint", hair_color); mi.material_override = hm; continue
+		if n == "ogen":
+			var em: ShaderMaterial = ShaderMaterial.new(); em.shader = load("res://src/patient/eye.gdshader"); em.set_shader_parameter("albedo_tex", _tex(mi)); mi.material_override = em; continue
 		var m: BaseMaterial3D = src.duplicate(); m.vertex_color_use_as_albedo = false
-		if n in ["haar", "wenkbrauwen", "wimpers"]:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR if n != "haar" else BaseMaterial3D.TRANSPARENCY_ALPHA_HASH; m.alpha_scissor_threshold = 0.35; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.55
-			m.albedo_color = hair_tint if n != "wimpers" else Color.WHITE
-			if n != "haar":
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			else:
-				m.anisotropy_enabled = true; m.anisotropy = 0.6
-		elif n == "ogen":
-			m.roughness = 0.06; m.metallic_specular = 0.7
+		if n in ["wenkbrauwen", "wimpers"]:   # zacht doorschijnend; kleur volgt het haar
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.8; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var hc: Color = _brow_color(); m.albedo_color = Color(hc.r, hc.g, hc.b, 0.82) if n == "wenkbrauwen" else Color(0.5, 0.45, 0.42, 0.8)
+			if n == "wenkbrauwen": m.emission_enabled = true; m.emission_texture = null; m.emission = hc * 0.12; m.albedo_texture = _alpha_only(m.albedo_texture)
 		elif n == "kleding" or n == "doktersjas":
 			m.albedo_color = cloth_tint if n == "kleding" else m.albedo_color
 			var f: Dictionary = MaterialLibrary.texture_set("fabric")
@@ -76,9 +80,38 @@ func _materials() -> void:
 				m.grow = true; m.grow_amount = 0.005
 		mi.material_override = m
 
+var hair_color: Color = Color(0.2, 0.12, 0.06)
+static var _brow_tex: Dictionary = {}
+
+## Wenkbrauwen iets donkerder dan het haar, ook bij wit haar.
+func _brow_color() -> Color:
+	var h: MeshInstance3D = meshes.get("haar"); var c: Color = (h.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color * hair_tint if h != null else hair_color
+	return Color(minf(c.r, 0.40), minf(c.g, 0.38), minf(c.b, 0.36)).darkened(0.22)
+
+## De brontextuur is bijna zwart; alleen de vorm (dekking) gebruiken, de kleur komt van het haar.
+static func _alpha_only(t: Texture2D) -> Texture2D:
+	if t == null: return null
+	if not _brow_tex.has(t.resource_path):
+		var im: Image = t.get_image(); if im.is_compressed(): im.decompress()
+		im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); im.resize(512, 512); var d: PackedByteArray = im.get_data()
+		for i: int in range(0, d.size(), 4): d[i] = 255; d[i + 1] = 255; d[i + 2] = 255
+		im = Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, d); im.generate_mipmaps(); _brow_tex[t.resource_path] = ImageTexture.create_from_image(im)
+	return _brow_tex[t.resource_path]
+
 func set_morph(n: String, v: float) -> void:
 	for e: Array in _morphs.get(n, []):
 		(e[0] as MeshInstance3D).set_blend_shape_value(e[1], v)
+
+## Midden van het gezicht (wereld).
+func head_point() -> Vector3:
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(pose.b("head")).origin + Vector3(0, 0.07, 0.03))
+
+var _gest: String = ""
+var _gest_t: float = 0.0
+
+## "ja" = knikken, "nee" = hoofdschudden
+func gesture(g: String) -> void:
+	if g != "": _gest = g; _gest_t = 1.4
 
 func say(seconds: float) -> void:
 	_talk = seconds
@@ -128,22 +161,32 @@ func _apply_transition(delta: float) -> void:
 	skeleton.set_bone_pose_position(pose.b("root"), _root_from.lerp(_root_to, k))
 
 func walk(points: Array[Vector3]) -> void:
-	_path = points.duplicate(); _phase = 0.0; sitting = false
+	if sitting: stand()
+	_trans = 1.0; _path = points.duplicate(); _phase = 0.0; sitting = false; _start = 0.0; _turn = 0.0; _vel = Vector3.ZERO; _stood.clear()
+	for i: int in skeleton.get_bone_count(): _stood.append(skeleton.get_bone_pose_rotation(i))
+	_stood_root = skeleton.get_bone_pose_position(pose.b("root"))
 
 func walking() -> bool:
 	return not _path.is_empty()
 
 func _walk(delta: float) -> void:
 	var to: Vector3 = _path[0] - position; to.y = 0.0
-	if to.length() < 0.06:
+	while to.length() < (0.012 if _path.size() == 1 else 0.22):   # meteen door naar het volgende punt, anders hapert hij op elke hoek
 		_path.remove_at(0)
 		if _path.is_empty():
-			stand(); arrived.emit()
-		return
+			transition(stand); arrived.emit(); return
+		to = _path[0] - position; to.y = 0.0
+	_start = minf(1.0, _start + delta / 0.5)
 	var sp: float = speed; var yaw: float = atan2(to.x, to.z); var turn: float = angle_difference(rotation.y, yaw)
-	rotation.y += clampf(turn, -3.2 * delta, 3.2 * delta); sp *= clampf(1.0 - absf(turn) / 1.6, 0.15, 1.0)
-	position += to.normalized() * minf(sp * delta, to.length()); _phase = fposmod(_phase + sp * delta / stride, 1.0)
+	_turn = move_toward(_turn, clampf(turn * 4.0, -2.6, 2.6), 14.0 * delta); rotation.y += _turn * delta; sp *= clampf(1.0 - absf(turn) / 1.6, 0.15, 1.0) * lerpf(0.1, 1.0, _start)
+	if _path.size() == 1: sp *= clampf(to.length() / 0.35, 0.12, 1.0)   # afremmen bij het eindpunt
+	_vel = _vel.move_toward(to.normalized() * minf(sp, to.length() / maxf(delta, 0.0001)), 5.0 * delta) if _path.size() > 1 or to.length() > 0.15 else to.normalized() * minf(sp, to.length() / maxf(delta, 0.0001))
+	sp = _vel.length(); position += _vel * delta; _phase = fposmod(_phase + sp * delta / stride, 1.0)
 	_gait()
+	if _start < 1.0:
+		var k: float = smoothstep(0.0, 1.0, _start); var ri: int = pose.b("root")
+		for i: int in _stood.size(): skeleton.set_bone_pose_rotation(i, _stood[i].slerp(skeleton.get_bone_pose_rotation(i), k))
+		skeleton.set_bone_pose_position(ri, _stood_root.lerp(skeleton.get_bone_pose_position(ri), k))
 
 ## Procedurele loopcyclus: voeten staan stil in de standfase, bekken en armen bewegen mee.
 func _gait() -> void:
@@ -206,6 +249,9 @@ func _look(delta: float) -> void:
 		if absf(atan2(d.x, d.z)) < 1.9:
 			want = Quaternion(Vector3.UP, yaw * 0.8) * Quaternion(Vector3.RIGHT, -pitch * 0.8)
 	want = want * Quaternion(Vector3.RIGHT, sin(_t * 0.6) * 0.012) * Quaternion(Vector3.UP, sin(_t * 0.37) * 0.02)
-	_head_q = _head_q.slerp(want, 1.0 - exp(-delta * 3.5))
+	_head_q = _head_q.slerp(want, 1.0 - exp(-delta * 3.5)); var act: Quaternion = Quaternion.IDENTITY
+	if _gest_t > 0.0:   # knikken of hoofdschudden, uitdovend
+		_gest_t = maxf(0.0, _gest_t - delta); var f: float = (1.4 - _gest_t) / 1.4; var a: float = sin(f * TAU * 2.0) * sin(f * PI) * 0.16
+		act = Quaternion(Vector3.RIGHT, absf(a) * 1.1) if _gest == "ja" else Quaternion(Vector3.UP, a * 1.3)
 	var g: Basis = pose.rest_g[i].basis.orthonormalized(); var p: int = skeleton.get_bone_parent(i); var pr: Basis = pose.rest_g[p].basis.orthonormalized()
-	skeleton.set_bone_pose_rotation(i, (pr.inverse() * Basis(_head_q) * g).get_rotation_quaternion())
+	skeleton.set_bone_pose_rotation(i, (pr.inverse() * Basis(_head_q * act) * g).get_rotation_quaternion())

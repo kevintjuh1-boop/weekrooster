@@ -25,7 +25,7 @@ func at(t: float, side: float = 0.0) -> Vector2:   ## schermpunt op de arm, side
 func step() -> void:   ## spelstap zonder te tekenen
 	g.bench._process(1.0 / 15.0)
 	for h: String in g.bench.hands: (g.bench.hands[h] as HandRig)._process(1.0 / 15.0)
-	if g.bench.sling != null: g.bench.sling._physics_process(1.0 / 60.0)
+	if g.bench.sling != null: g.bench.sling._process(1.0 / 60.0)
 
 func roll(mat: StringName, w: float, t_a: float, t_b: float, strokes: int, tension: float) -> void:
 	g.bench.material = mat; g.bench.width = w; g.bench.tension = tension; g.bench.set_tool(Workbench.Tool.WRAP); await frames(3)
@@ -131,14 +131,14 @@ func part_letsel() -> void:   ## onbekend letsel: kneuzing, foto, conclusie, zwa
 
 func part_band() -> void:   ## blauwe draagband met de muis aanleggen
 	await begin(); var s: PatientState = g.state(); s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.cast.fold_edges(0.0); g.actor.sync_state(); g.open_bench(); g.bench.start_aid(&"draagband"); await frames(16)
-	for k: int in 20: g.actor._process(0.1); g.bench.sling._physics_process(1.0 / 60.0)
+	for k: int in 20: g.actor._process(0.1); g.bench.sling._process(1.0 / 60.0)
 	await frames(2); await shot("band1")
 	for i: int in 2:
 		var x: Transform3D = g.actor.skeleton.global_transform; var q: Vector2 = g.bench.cam.unproject_position(x * g.bench.sling.corner[i]); var z: Vector2 = g.bench.cam.unproject_position(x * g.bench.sling.target_point(i)); mouse(q); mouse(q, 1)
 		for k: int in 18: mouse(q.lerp(z, k / 17.0)); step()
 		if i == 0: await shot("band2", 0)
 		await frames(3); mouse(z, 0)
-		for k: int in 70: g.bench.sling._physics_process(1.0 / 60.0)
+		for k: int in 70: g.bench.sling._process(1.0 / 60.0)
 	print("MELD hulpmiddel: ", s.aid); await shot("band3", 3); quit()
 
 func part_start() -> void: await shot("start", 30); quit()
@@ -202,3 +202,37 @@ func part_kind() -> void:
 	var p: Vector3 = g.actor.global_position; g.player.cam.current = true; g.player.cam.global_position = p + Vector3(0.7, 1.45, 2.0); g.player.cam.look_at(p + Vector3(-0.1, 0.8, 0.0)); await shot("k_stoel", 0)
 	g.open_bench(); g.bench.choose_plan(&"zwachtel"); var s: PatientState = g.state(); Trajectories.wind(s.cast, &"watten", 7.5, 0.07, s.profile.t_mcp - 0.03, 0.5, 0.25, s.hours); g.actor.sync_state(); await frames(24); await shot("k_arm", 0); g.close_bench(); s.cast.remove_all(); g.actor.sync_state()
 	await g.take_image("PA"); await g.take_image("LAT"); g.hud.root.visible = true; g.open_view("pacs"); await shot("k_foto", 2); quit()
+
+## Richtpunt, gesprek met keuzes, aanwijzen en een vraag tijdens het werk.
+func part_gesprek() -> void:
+	await begin(); g.close_view(); g.player.global_position = g.actor.global_position + Vector3(0.5, 0.0, 2.3); g.player.face(0.25, -0.16); for i: int in 14: await physics_frame
+	await shot("ge_stippen", 12); g.player.face(atan2(g.player.cam.global_position.x - g.actor.head_point().x, g.player.cam.global_position.z - g.actor.head_point().z), -0.22); for i: int in 14: await physics_frame
+	await shot("ge_richt", 12); g._interact("praten", null); await frames(14); var t: Dictionary = g.topics().filter(func(x: Dictionary) -> bool: return x["id"] == "zorgen")[0]
+	var bs: Array = g.view.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.ends_with(t["say"])); (bs[0] as Button).pressed.emit(); await shot("ge_keuze", 10)
+	bs = g.view.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.begins_with("Laat aanwijzen")); (bs[0] as Button).pressed.emit(); await shot("ge_wijst", 22)
+	g.close_view(); g.open_bench(); g.bench.choose_plan(&"kunststof"); await frames(10); g._remark_t = 0.0; mouse(at(0.15)); await shot("ge_vraag", 10); quit()
+
+## Lopen met krukken en doek.
+func part_lopen() -> void:
+	for k: Array in [["els_vermeer", &"krukken"], ["henk_mulder", &"mitella"]]:
+		RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.SANDBOX); await frames(3)
+		for i: int in g.session.patients.size():
+			if String(g.session.patients[i].case_def.id) == k[0]: g.session.current = i; g.session.visit = g.session.open_appointments().filter(func(a: Session.Appointment) -> bool: return a.patient == i)[0]
+		g.state().aid = k[1]; g._spawn_patient(); g.close_view(); var a: PatientActor = g.actor
+		if k[1] == &"mitella" and g.bench.sling == null: a.set_arm(PatientActor.ArmPose.SLING, true); g.bench.sling = SlingView.create(k[1]); g.bench.sling.attach(a, k[1], true)
+		for i: int in 5:
+			await frames(9); var c: Camera3D = g.player.cam; g.player.global_position = a.global_position + Vector3(2.1, 0, 1.2).rotated(Vector3.UP, a.rotation.y); c.look_at(a.global_position + Vector3(0, 0.85, 0)); await shot("lo_%s%d" % [k[1], i], 0)
+	quit()
+
+## Bovenarm-, duim- en bovenbeengips: kiezen, half gewikkeld, klaar, zittend en lopend.  X2="klein been"
+func part_vormen() -> void:
+	var a: PackedStringArray = OS.get_cmdline_user_args(); var leg: bool = a.has("been"); var s: PatientState = await leg_begin(&"daan_visser" if leg else &"henk_mulder" if a.has("henk") else &"ria_van_dijk"); g.open_bench(); await frames(10)
+	g.bench.with_thumb = not leg; g.bench.set_shape(true); g.open_view("behandeling"); if not a.has("staat"): await shot("v0_keuze")
+	g.close_view(); g.bench.choose_plan(&"kunststof"); await frames(12 if a.has("staat") else 30)
+	if not a.has("staat"): await shot("v1_houding")
+	var p: LimbProfile = s.profile; Trajectories.apply_cast(s, "A"); if not leg: s.cast.state.thumb = {"m": "kunststof", "c": 0, "k": 1.0}
+	s.cast.fold_edges(s.hours); g.actor.sync_state()
+	if not a.has("staat"): await frames(8); await shot("v2_klaar"); g.bench._dist = 0.40; g.bench._yaw -= 1.0; await frames(12); await shot("v4_dicht"); quit(); return
+	if leg: s.aid = &"krukken"; g.actor.update_crutches()
+	g.close_bench(); g.player.position = g.actor.global_position + Vector3(0.6, 0.05, 1.9).rotated(Vector3.UP, g.actor.rotation.y); g.player.face(g.actor.rotation.y + 0.3, -0.25); await frames(30); await shot("v5_zit")
+	g.actor.transition(g.actor.stand); await frames(75); await shot("v6_staat"); quit()

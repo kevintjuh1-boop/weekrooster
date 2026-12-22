@@ -53,7 +53,7 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 			var j: int = posmod(jj, na); var c: int = i * na + j
 			var th: float = l.thickness[c]
 			var raw: float = th
-			if th > 0.0 and l.lap_t[c] >= 0.0:   # de vorm is vloeiend; de slagranden tekent de shader exact op de bandrand
+			if th > 0.0 and l.lap_t[c] > -0.9:   # de vorm is vloeiend; de slagranden tekent de shader exact op de bandrand
 				var sum: float = th; var cnt: float = 1.0
 				for o: int in [-9, -6, -3, 3, 6, 9]:
 					var x: float = l.thickness[clampi(i + o, 0, p.nt - 1) * na + j]
@@ -89,7 +89,7 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 			var dt: Vector3 = m.verts[mini(i + 1, p.nt - 1) * w + j] - m.verts[maxi(i - 1, 0) * w + j]
 			var n: Vector3 = da.cross(dt)
 			n = n.normalized() if n.length_squared() > 1e-14 else p.row_dir(i, ang * j)
-			if p.leg:
+			if p.leg or p.long:
 				var st: Vector2 = Vector2(clampf(dt.length() / (p.row_t(mini(i + 1, p.nt - 1)) - p.row_t(maxi(i - 1, 0))), 0.3, 3.5), 1.0); m.uv2[k] = st
 				if j == 0: m.uv2[k + na] = st
 			if n.dot(p.row_dir(i, ang * j)) < 0.0:

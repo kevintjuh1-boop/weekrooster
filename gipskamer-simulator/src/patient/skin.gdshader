@@ -30,6 +30,7 @@ float vnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 
 void vertex() { limb = COLOR; opos = vec3(UV * 40.0, 0.0); }
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb * tint.rgb;
+	float la = dot(a, vec3(0.33)); a = max(vec3(0.0), mix(vec3(la), a, 1.0 + 0.32 * smoothstep(0.12, 0.45, la))) * mix(vec3(1.0), vec3(0.93, 0.83, 0.76), smoothstep(0.12, 0.5, la));   // lichte huid warmer en minder krijtachtig
 	float t = limb.r * limb_span; float th = atan(limb.b * 2.0 - 1.0, limb.g * 2.0 - 1.0);
 	float on = smoothstep(0.02, 0.05, t);
 	if (cover_on > 0.5 && heat_on < 0.5 && limb.r > 0.001 && limb.a > 0.5 && t > t0 && t < t_end && ((t > pull.x && t < pull.y) || texture(cover_tex, vec2(fract(th / 6.2831853), clamp((t - t0) / (t_end + 0.006 - t0), 0.004, 0.996))).r > 0.5)) discard;
@@ -53,7 +54,15 @@ void fragment() {
 	vec3 hc = clamp(vec3(heat * 3.0 - 0.6, 1.6 - abs(heat * 3.4 - 1.3), 1.4 - heat * 4.0), 0.0, 1.0);
 	a = mix(a, hc, heat_on * on * step(t, t_end) * 0.85);
 	float pores = vnoise(vec3(UV * 1500.0, 1.0));
-	ALBEDO = a; ROUGHNESS = clamp(0.52 + (pores - 0.5) * 0.22 - bl * 0.35 - z.b * 0.12, 0.1, 1.0); SPECULAR = 0.42;
+	// reliëf van poriën en rimpels: hoogte uit fijne ruis en uit de donkere lijntjes in de foto
+	float head = smoothstep(0.62, 0.68, UV.x) * smoothstep(0.90, 0.84, UV.y) * smoothstep(0.10, 0.16, UV.y);
+	float lum = dot(texture(albedo_tex, UV).rgb, vec3(0.33)); float soft = dot(textureLod(albedo_tex, UV, 4.0).rgb, vec3(0.33));
+	float hgt = (vnoise(vec3(UV * 900.0, 4.0)) + pores * 0.7) * 0.00012 + clamp(lum - soft, -0.12, 0.12) * 0.006 * head;
+	vec3 vx = dFdx(VERTEX); vec3 vy = dFdy(VERTEX); vec3 r1 = cross(vy, NORMAL); vec3 r2 = cross(NORMAL, vx); float dt = dot(vx, r1); float near = smoothstep(2.6, 0.8, -VERTEX.z);
+	if (abs(dt) > 1e-12) NORMAL = normalize(NORMAL - near * clamp((dFdx(hgt) * r1 + dFdy(hgt) * r2) * sign(dt) / abs(dt), vec3(-0.6), vec3(0.6)));
+	float red = clamp((a.r - max(a.g, a.b)) * 3.0 - 0.75, 0.0, 1.0) * head;   // lippen glanzen iets
+	a *= 1.0 + (vnoise(vec3(UV * 60.0, 2.0)) - 0.5) * 0.10 * head; a.gb *= 1.0 - (vnoise(vec3(UV * 28.0, 7.0)) - 0.35) * 0.08 * head;
+	ALBEDO = a; ROUGHNESS = clamp(0.52 + (pores - 0.5) * 0.22 - bl * 0.35 - z.b * 0.12 - red * 0.16 - head * 0.05, 0.1, 1.0); SPECULAR = 0.42;
 	SSS_STRENGTH = 0.32; EMISSION = hc * heat_on * on * step(t, t_end) * 0.25;
 	if (ghost > 0.0) { if (fract(dot(floor(FRAGCOORD.xy), vec2(0.5, 0.25)) + 0.1) < ghost * on * smoothstep(0.0, 0.03, t)) discard; }
 }

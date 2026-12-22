@@ -131,3 +131,4 @@ col[on, 3] = msk[on]
 ca.data.foreach_set("color", col.ravel()); meta["limb_span"] = span
 meta["rest"] = {b["name"]: {"head": G(jt(b["head"])), "tail": G(jt(b["tail"]))} for b in kept}
 print("PROFIEL R mm min/max", np.nanmin(Rm) * 1000, np.nanmax(Rm) * 1000, "botdiepte", Dm.min() * 1000, Dm.max() * 1000, "gat", hole.sum(), "pols t", tw, "L", Ltot)
+exec(open(os.path.join(mhlib.HERE, "long.py")).read())

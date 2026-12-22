@@ -168,8 +168,8 @@ func set_transparent(on: bool) -> void:
 func raycast(from: Vector3, dir: Vector3) -> Vector3:
 	var p: LimbProfile = state.profile
 	var d: Vector3 = dir.normalized()
-	var s: float = maxf(0.0, (p.axis_point((p.t0 + p.t1) * 0.5) - from).dot(d) - (0.40 if p.leg else 0.28))
-	var end: float = s + (0.85 if p.leg else 0.6)
+	var s: float = maxf(0.0, (p.axis_point((p.t0 + p.t1) * 0.5) - from).dot(d) - (0.40 if p.leg else 0.28) * (1.5 if p.long else 1.0))
+	var end: float = s + (0.85 if p.leg else 0.6) * (1.5 if p.long else 1.0)
 	while s < end:
 		var q: Vector3 = from + d * s
 		var l: Vector3 = p.to_limb(q)

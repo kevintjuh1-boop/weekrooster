@@ -9,7 +9,10 @@ const SEGMENTS: PackedStringArray = ["onderarm bij de elleboog", "midden van de 
 const QUADRANTS: PackedStringArray = ["bovenkant", "duimkant", "onderkant", "pinkkant"]
 const SEGMENTS_LEG: PackedStringArray = ["vlak onder de knie", "midden van het onderbeen", "onderbeen vlak boven de enkel", "enkel en hiel", "voet"]
 const QUADRANTS_LEG: PackedStringArray = ["voorkant", "buitenkant", "achterkant", "binnenkant"]
-const ZONE_COUNT: int = 20
+## Alleen bij bovenarm- of bovenbeengips: gewricht en bovenstuk.
+const SEGMENTS_LONG: PackedStringArray = ["elleboog", "bovenarm"]
+const SEGMENTS_LONG_LEG: PackedStringArray = ["knie", "bovenbeen"]
+const ZONE_COUNT: int = 28             ## 5 segmenten x 4 kwadranten, plus 2 x 4 voor het verlengde profiel
 
 var nt: int
 var na: int
@@ -47,14 +50,25 @@ var bend_t: float = -1.0              ## begin van de enkelbocht (<0 = recht led
 var bend_r: float = 0.06
 var bend_a: float = 0.0
 var pivot: Vector3
+var long: bool = false                 ## profiel loopt door over elleboog of knie (gewricht staat vast in gipsstand)
+var t_base: float                      ## begin van het gewone profiel, vlak onder elleboog of knie
+var top_t: float = -9.0                ## vanaf hier (naar boven) buigt de hartlijn om het gewricht
+var top_r: float = 0.05
+var top_a: float = 0.0
+var top_pivot: Vector3
+var fold: Vector3                      ## buigzijde van het gewricht
+var hinge: Vector3
+var upper: Basis = Basis.IDENTITY      ## draaiing van het bovenstuk ten opzichte van de rusthouding, gezien vanuit onderarm of onderbeen
+var thumb: Dictionary = {}             ## ringen rond de duim, voor gips met duim
 var _fo: PackedVector3Array = PackedVector3Array()     ## per rij: hartlijnpunt, as en dorsaalrichting
 var _fx: PackedVector3Array = PackedVector3Array()
 var _fd: PackedVector3Array = PackedVector3Array()
+var _fr: PackedVector3Array = PackedVector3Array()
 
 static func _v(a: Array) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
-static func load_model(model: StringName) -> LimbProfile:
+static func load_model(model: StringName, extended: bool = false) -> LimbProfile:
 	var txt: String = FileAccess.get_file_as_string("res://assets/models/%s.json" % model)
 	var d: Dictionary = JSON.parse_string(txt)
 	var p: LimbProfile = LimbProfile.new()
@@ -63,6 +77,10 @@ static func load_model(model: StringName) -> LimbProfile:
 	p.t_wrist = q["t_wrist"]; p.t_mcp = q["t_mcp"]; p.t_fracture = q["t_fracture"]
 	p.origin = _v(q["origin"]); p.axis = _v(q["axis"]).normalized(); p.dorsal = _v(q["dorsal"]).normalized(); p.radial = _v(q["radial"]).normalized()
 	p.bone_name = q["bone"]
+	p.t_base = p.t0; p.thumb = d.get("thumb", {})
+	if extended and d.has("long"):
+		q = d["long"]; p.long = true; p.nt = int(q["nt"]); p.t0 = q["t0"]; p.top_t = q["te"]; p.top_r = q["r"]; p.top_a = q["a"]; p.top_pivot = _v(q["pivot"]); p.fold = _v(q["fold"]).normalized(); p.hinge = _v(q["hinge"]).normalized()
+		p.upper = Basis(_v(q["upper"][0]), _v(q["upper"][1]), _v(q["upper"][2])).orthonormalized()
 	var c: PackedFloat32Array = SimUtil.to_f32(q["center"])
 	for i: int in p.nt:
 		p.center.append(Vector2(c[i * 2], c[i * 2 + 1]))
@@ -76,10 +94,10 @@ static func load_model(model: StringName) -> LimbProfile:
 	p.leg = d.get("limb", "arm") == "leg"
 	if p.leg:
 		p.theta0 = PI * 0.5; p.tilt_scale = 0.36; p.fixed_bones = PackedStringArray(["tibia", "fibula_proximaal", "fibula_gaaf"])
-		p.bend_t = q["bend_t"]; p.bend_r = q["bend_r"]; p.bend_a = q["bend_a"]; p.pivot = _v(q["pivot"])
+		var e: Dictionary = d["profile"]; p.bend_t = e["bend_t"]; p.bend_r = e["bend_r"]; p.bend_a = e["bend_a"]; p.pivot = _v(e["pivot"])
 	p.seg_t = PackedFloat32Array([p.t_wrist * 0.30, p.t_wrist * 0.64, p.t_wrist - 0.05, p.t_wrist + 0.055] if p.leg else [p.t_wrist * 0.33, p.t_wrist * 0.62, p.t_wrist - 0.022, p.t_wrist + 0.018])
 	for i: int in p.nt:
-		var t: float = p.row_t(i); p._fo.append(p._path(t)); p._fx.append(p.axis_at(t)); p._fd.append(p.dorsal_at(t))
+		var t: float = p.row_t(i); p._fo.append(p._path(t)); p._fx.append(p.axis_at(t)); p._fd.append(p.dorsal_at(t)); p._fr.append(p.radial_at(t))
 	p._smooth_thumb(); p._build_zones()
 	return p
 
@@ -106,6 +124,7 @@ func _build_zones() -> void:
 		var t: float = row_t(i)
 		var s: int = 0
 		for lim: float in seg_t: s += 1 if t > lim else 0
+		if long and t < t_base - 0.001: s = 5 if t > top_t - top_r * top_a - (0.05 if leg else 0.02) else 6
 		for j: int in na:
 			var z: int = s * 4 + (int(roundf(float(j) / na * 4.0)) % 4)
 			zone_of[i * na + j] = z; zone_cells[z] += 1
@@ -114,19 +133,32 @@ func segments() -> PackedStringArray: return SEGMENTS_LEG if leg else SEGMENTS
 func quadrants() -> PackedStringArray: return QUADRANTS_LEG if leg else QUADRANTS
 
 func zone_name(z: int) -> String:
+	if z >= 20: return "%s, %s" % [(SEGMENTS_LONG_LEG if leg else SEGMENTS_LONG)[z / 4 - 5], (QUADRANTS_LEG if leg else PackedStringArray(["buitenkant", "voorkant", "binnenkant", "achterkant"]))[z % 4]]
 	return "%s, %s" % [segments()[z / 4], ["bovenkant", "buitenkant", "voetzool", "binnenkant"][z % 4] if leg and z >= 16 else quadrants()[z % 4]]
 
 ## Hoek van de enkelbocht op plaats t (0 = onderbeen, bend_a = voet).
 func bend_at(t: float) -> float:
 	return clampf((t - bend_t) / bend_r, 0.0, bend_a) if bend_t >= 0.0 else 0.0
 
+## Hoek van de elleboog- of kniebocht op plaats t (0 = onderarm of onderbeen).
+func top_at(t: float) -> float:
+	return clampf((top_t - t) / top_r, 0.0, top_a) if long else 0.0
+
+func radial_at(t: float) -> Vector3:
+	var u: float = top_at(t); return radial if u == 0.0 else radial.rotated(hinge, u)
+
 func axis_at(t: float) -> Vector3:
+	var u: float = top_at(t)
+	if u > 0.0: return axis.rotated(hinge, u)
 	var a: float = bend_at(t); return axis if a == 0.0 else axis * cos(a) + dorsal * sin(a)
 
 func dorsal_at(t: float) -> Vector3:
+	var u: float = top_at(t)
+	if u > 0.0: return dorsal.rotated(hinge, u)
 	var a: float = bend_at(t); return dorsal if a == 0.0 else dorsal * cos(a) - axis * sin(a)
 
 func _path(t: float) -> Vector3:
+	if long and t < top_t: return top_pivot - fold.rotated(hinge, top_at(t)) * top_r - axis_at(t) * maxf(0.0, top_t - top_r * top_a - t)
 	if bend_t < 0.0: return origin + axis * t
 	return pivot - dorsal_at(t) * bend_r + (axis * (t - bend_t) if t < bend_t else axis_at(t) * maxf(0.0, t - bend_t - bend_r * bend_a))
 
@@ -140,20 +172,20 @@ func cell(i: int, j: int) -> int:
 	return clampi(i, 0, nt - 1) * na + posmod(j, na)
 
 func dir(theta: float, t: float = 0.0) -> Vector3:
-	return dorsal_at(t) * cos(theta) + radial * sin(theta)
+	return dorsal_at(t) * cos(theta) + radial_at(t) * sin(theta)
 
 ## Middelpunt van doorsnede i.
 func row_base(i: int) -> Vector3:
-	return _fo[i] + _fd[i] * center[i].x + radial * center[i].y
+	return _fo[i] + _fd[i] * center[i].x + _fr[i] * center[i].y
 
 func row_dir(i: int, theta: float) -> Vector3:
-	return _fd[i] * cos(theta) + radial * sin(theta)
+	return _fd[i] * cos(theta) + _fr[i] * sin(theta)
 
 func axis_point(t: float) -> Vector3:
 	var f: float = clampf(t_row(t), 0.0, nt - 1.001)
 	var i: int = int(f)
 	var c: Vector2 = center[i].lerp(center[mini(i + 1, nt - 1)], f - i)
-	return _path(t) + dorsal_at(t) * c.x + radial * c.y
+	return _path(t) + dorsal_at(t) * c.x + radial_at(t) * c.y
 
 func point(i: int, j: int, r: float) -> Vector3:
 	return row_base(i) + row_dir(i, TAU * j / na) * r
@@ -163,10 +195,15 @@ func to_limb(p: Vector3) -> Vector3:
 	var t: float = _t_of(p); var ax: Vector3 = axis_at(t)
 	var r: Vector3 = p - axis_point(clampf(t, t0, t1))
 	r -= ax * r.dot(ax)
-	return Vector3(t, fposmod(atan2(r.dot(radial), r.dot(dorsal_at(t))), TAU), r.length())
+	return Vector3(t, fposmod(atan2(r.dot(radial_at(t)), r.dot(dorsal_at(t))), TAU), r.length())
 
 ## Plaats langs de hartlijn. In de enkelbocht waaieren de doorsneden rond een draaipunt voor de wreef.
 func _t_of(p: Vector3) -> float:
+	if long:
+		var w: Vector3 = p - top_pivot; var x: float = w.dot(axis); var y: float = w.dot(fold)
+		if x < 0.0 or (top_a > 1.2 and y > x):
+			var u: float = atan2(-x, -y) if x < 0.0 else top_a
+			return top_t - top_r * top_a + minf(0.0, w.dot(axis.rotated(hinge, top_a))) if u >= top_a else top_t - top_r * u
 	if bend_t < 0.0: return (p - origin).dot(axis)
 	var q: Vector3 = p - pivot; var fwd: Vector3 = axis * cos(bend_a) + dorsal * sin(bend_a); var a: float = q.dot(axis); var b: float = q.dot(fwd)
 	if a <= 0.0 and (b <= 0.0 or absf(q.dot(dorsal) + bend_r) < absf(q.dot(axis * sin(bend_a) - dorsal * cos(bend_a)) - bend_r)): return bend_t + a
@@ -175,7 +212,7 @@ func _t_of(p: Vector3) -> float:
 
 ## Plaats langs het ledemaat die het dichtst bij een (muis)straal ligt.
 func ray_t(from: Vector3, d: Vector3) -> float:
-	if bend_t < 0.0:
+	if bend_t < 0.0 and not long:
 		var w: Vector3 = from - origin; var b: float = d.dot(axis); var s: float = (b * axis.dot(w) - d.dot(w)) / maxf(1e-4, 1.0 - b * b); return clampf((w + d * s).dot(axis), t0, t1)
 	var best: float = INF; var t: float = t0
 	for i: int in range(0, nt - 1, 2):
@@ -205,3 +242,10 @@ func sample(a: PackedFloat32Array, t: float, theta: float) -> float:
 ## Uitstekendheid 0..1: hoe dunner het weefsel boven bot, hoe hoger.
 func prominence(c: int) -> float:
 	return SimUtil.sat(1.0 - (bone_depth[c] - 0.0015) / 0.0065)
+
+## Punt van de elleboog of knie op de hartlijn.
+func joint_point() -> Vector3:
+	return axis_point(top_t - top_r * top_a * 0.5) if long else axis_point(t0)
+
+func side_word() -> String:
+	return ("bovenbeen" if leg else "bovenarm") if long else ("onderbeen" if leg else "onderarm")

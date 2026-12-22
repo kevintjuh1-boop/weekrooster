@@ -4,8 +4,7 @@ extends CanvasLayer
 
 const EXAM_NAMES: Dictionary = {"Inspectie": "Kijken", "Palpatie": "Voelen en drukken", "Capillaire refill": "Doorbloeding (druk op vingertop)", "Kleur en temperatuur": "Kleur en warmte", "Sensibiliteit": "Gevoel", "Motoriek": "Zelf bewegen", "Passief strekken": "Vingers voorzichtig strekken", "Gewrichtsfunctie": "Hoe ver beweegt het?", "Pijnscore": "Pijncijfer vragen"}
 var root: Control
-var prompt: Label
-var cross: Panel
+var cross: Reticle
 var clock: Label
 var goals: VBoxContainer
 var goals_panel: PanelContainer
@@ -37,8 +36,7 @@ func _leg() -> bool: return game.session != null and game.state() != null and ga
 
 func setup(g: Game) -> void:
 	game = g; root = Control.new(); root.theme = UiKit.theme(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
-	cross = Panel.new(); cross.add_theme_stylebox_override("panel", UiKit.box(Color(1, 1, 1, 0.75), 4, 0)); cross.size = Vector2(6, 6); cross.set_anchors_preset(Control.PRESET_CENTER); cross.position = Vector2(957, 537); cross.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(cross)
-	prompt = UiKit.label("", 24); prompt.position = Vector2(560, 575); prompt.size = Vector2(800, 40); prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(prompt); root.add_child(prompt)
+	cross = Reticle.new(); root.add_child(cross); cross.setup(g)
 	clock = UiKit.label("", 20); clock.position = Vector2(1330, 26); clock.size = Vector2(560, 30); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _shadow(clock); root.add_child(clock)
 	goals_panel = UiKit.panel(root, Rect2(28, 28, 400, 60), Color(0.05, 0.08, 0.10, 0.72)); goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; goals = UiKit.vbox(5); goals_panel.add_child(goals)
 	sub_box = UiKit.panel(root, Rect2(560, 780, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
@@ -53,7 +51,7 @@ func _shadow(l: Label) -> void:
 func _bench() -> void:
 	bench_ui = Control.new(); bench_ui.set_anchors_preset(Control.PRESET_FULL_RECT); bench_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; bench_ui.visible = false; root.add_child(bench_ui)
 	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); var pb: Button = UiKit.button("Behandeling kiezen", func() -> void: game.open_view("behandeling")); (pb as Button).add_theme_stylebox_override("normal", UiKit.box(Color(0.10, 0.42, 0.42), 8, 12)); v.add_child(pb); v.add_child(UiKit.label("Handelingen", 20, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
-	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.THUMB, "Duim inwikkelen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
 	for n: Array in names:
 		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 16)
 		for st: String in ["normal", "hover", "pressed"]:
@@ -72,23 +70,24 @@ func _bench() -> void:
 func _steps() -> void:
 	UiKit.clear(steps); var b: Workbench = game.bench; steps_panel.visible = b.plan != &""; undo_button.disabled = not b.can_undo()
 	if b.plan == &"" or game.state() == null: return
-	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(Words.fit(d["naam"], _leg()), 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast)
-	for s: String in d["stappen"]:
+	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(b.plan_name(), 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast, b.with_thumb)
+	for s: String in TreatmentPlan.steps(b.plan, b.with_thumb):
 		var x: Button = UiKit.button(("✓ " if TreatmentPlan.done(s, b.plan, game.state().cast) else "") + String(TreatmentPlan.STEP_NAMES[s]), func() -> void: b.go_step(s)); x.focus_mode = Control.FOCUS_NONE; x.add_theme_font_size_override("font_size", 17)
 		if s == nx: x.add_theme_stylebox_override("normal", UiKit.box(Color(0.13, 0.46, 0.46), 8, 10))
 		steps.add_child(x)
 
 func bench_mode(on: bool) -> void:
-	bench_ui.visible = on; cross.visible = not on; prompt.visible = not on; goals_panel.visible = not on
+	bench_ui.visible = on; goals_panel.visible = not on
 	if on: UiKit.clear(log_box); _metric_rev = -1; options()
 
 func options() -> void:
 	_steps()
-	UiKit.clear(tool_opts); var b: Workbench = game.bench
+	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.THUMB] as Button).visible = not _leg()
 	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool); (_tool_buttons[k] as Button).text = ("Krukken" if k == Workbench.Tool.AID else "Brace of walker omdoen" if k == Workbench.Tool.BRACE else _names[k]) if _leg() else _names[k]
 	hint.text = Workbench.HINTS[b.tool] if b.assist or b.tool != Workbench.Tool.WRAP else "Houd de linkermuisknop vast en beweeg op en neer over de arm: de rol gaat voorlangs en achterlangs. Schuif opzij om te vorderen. Muiswiel: spanning."; var g: ButtonGroup = ButtonGroup.new()
 	if _leg():
 		hint.text = {Workbench.Tool.TRICOT: "Klik bij de tenen en trek de kous over de hiel naar de knie.", Workbench.Tool.WRAP: "Houd de linkermuisknop vast: de rol draait vanzelf rond. Beweeg de muis langs voet en been om hem te sturen. Loslaten = stoppen. Muiswiel: spanning.", Workbench.Tool.SPLINT: "Klik op de voet en sleep over de hiel naar de knie. De spalk komt onder de voet en achter het been.", Workbench.Tool.AID: "Sleep omhoog of omlaag (of muiswiel) tot de grijze greep op polshoogte zit. Klik daarna op Meegeven.", Workbench.Tool.BRACE: "Klik op de enkel om hem om te doen."}.get(b.tool, Words.fit(hint.text, true))
+	if game.state() != null and game.state().profile.long: hint.text = hint.text.replace("de elleboog", "de bovenarm").replace("de knie", "het bovenbeen")
 	var add: Callable = func(t: String, on: bool, cb: Callable) -> void:
 		var x: Button = UiKit.button(t, cb, true, on); x.button_group = g; x.add_theme_font_size_override("font_size", 17); tool_opts.add_child(x)
 	match b.tool:
@@ -133,6 +132,26 @@ func options() -> void:
 
 func add_finding(f: ClinicalAssessment.Finding) -> void:
 	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [Words.fit(EXAM_NAMES.get(f.action, f.action), _leg()), f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
+
+## Ligt dit punt op een paneel van de werkplek? Dan hoort er de gewone muis.
+func over_panel(m: Vector2) -> bool:
+	if talk_box != null and talk_box.visible and talk_box.get_global_rect().has_point(m): return true
+	for c: Node in bench_ui.get_children():
+		if c is PanelContainer and (c as Control).visible and (c as Control).get_global_rect().has_point(m): return true
+	return false
+
+var talk_box: PanelContainer
+var _talk_done: Callable
+
+## Vraag van de patient tijdens het werk, met korte antwoorden (klik of cijfertoets). Verdwijnt vanzelf.
+func ask(ops: Array, done: Callable) -> void:
+	end_ask(); _talk_done = done; talk_box = UiKit.panel(root, Rect2(560, 690, 800, 40), Color(0.02, 0.05, 0.07, 0.85)); root.move_child(talk_box, fade.get_index()); var v: VBoxContainer = UiKit.vbox(6); talk_box.add_child(v)
+	for i: int in ops.size():
+		var b: Button = UiKit.button("%d.  %s" % [i + 1, Words.fit(ops[i]["z"], _leg())], func() -> void: var f: Callable = _talk_done; end_ask(); f.call(i)); b.focus_mode = Control.FOCUS_NONE; b.shortcut = Views._digit(i); b.shortcut_in_tooltip = false; b.add_theme_font_size_override("font_size", 18); v.add_child(b)
+	talk_box.reset_size(); talk_box.position.y = 770.0 - talk_box.get_combined_minimum_size().y
+
+func end_ask() -> void:
+	if talk_box != null: talk_box.queue_free(); talk_box = null
 
 func say(t: String, sec: float) -> void:
 	sub.text = Words.fit(t, _leg()); sub_box.visible = true; _sub_t = sec + 0.6

@@ -44,13 +44,13 @@ func _run() -> void:
 		var before: int = s.cast.state.layers.size(); b.undo(); ok(s.cast.state.layers.size() < before or s.cast.rigid_mean() < m.rigid_mean, "ongedaan maken"); 
 		b.queue_free(); a.queue_free(); fx.queue_free()
 	# geluid: aan/uit per frame mag niet herstarten
-	var f: Sfx = Sfx.new(); root.add_child(f); f.set_process(false); f.loop("wikkel", true); var pl: AudioStreamPlayer = (f._loops["wikkel"] as Sfx.Loop).player; var low: float = 1.0
+	var f: Sfx = Sfx.new(); root.add_child(f); f.set_process(false); f.loop("zaag", true); var pl: AudioStreamPlayer = (f._loops["zaag"] as Sfx.Loop).player; var low: float = 1.0
 	for i: int in 120:
-		f.loop("wikkel", i % 3 != 0); f._process(1.0 / 60.0)
-		if i > 40: low = minf(low, f.loop_level("wikkel"))
-	ok((f._loops["wikkel"] as Sfx.Loop).player == pl and low > 0.9, "wikkelgeluid blijft doorlopen bij hapering (laagste niveau %.2f)" % low)
-	for i: int in 60: f.loop("wikkel", false); f._process(1.0 / 60.0)
-	ok(f.loop_level("wikkel") < 0.01, "geluid sterft uit na loslaten"); for i: int in 50: f.play("pakken")
+		f.loop("zaag", i % 3 != 0); f._process(1.0 / 60.0)
+		if i > 40: low = minf(low, f.loop_level("zaag"))
+	ok((f._loops["zaag"] as Sfx.Loop).player == pl and low > 0.9, "zaaggeluid blijft doorlopen bij hapering (laagste niveau %.2f)" % low)
+	for i: int in 60: f.loop("zaag", false); f._process(1.0 / 60.0)
+	ok(f.loop_level("zaag") < 0.01, "geluid sterft uit na loslaten"); for i: int in 50: f.play("pakken")
 	ok(f.get_children().size() <= Sfx.POOL * 2 + 1, "geen stapeling van spelers")
 	var g: GameSettings = GameSettings.new(); g.file = "user://test_instellingen.cfg"; g.v["geluid/effecten"] = 0.3; g.v["beeld/niveau"] = 1; g.v["besturing/hulp"] = false; g.save_file(); var h: GameSettings = GameSettings.new(); h.file = g.file; h.load_file(); ok(h.v == g.v, "instellingen bewaard en geladen"); h.apply_audio()
 	ok(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Effecten")) - linear_to_db(0.09)) < 0.1, "volume per groep"); DirAccess.remove_absolute(ProjectSettings.globalize_path(g.file))
@@ -64,7 +64,7 @@ func _run() -> void:
 	for f2: String in ResourceLoader.list_directory("res://assets/models"):
 		if f2.get_extension() in ["jpg", "png"] and "compress/mode=0" in FileAccess.get_file_as_string("res://assets/models/%s.import" % f2): many += 1
 	ok(many == 0, "alle plaatjes van personen zijn gecomprimeerd (%d niet)" % many)
-	for w: String in ["deur_open", "deur_dicht", "stap0", "stap5", "wikkel", "watten", "zaag", "zaag_gips", "water", "schaar", "klittenband", "stof", "spalk", "knop", "klik", "pakken", "rontgen", "melding", "telefoon", "pijn0", "pijn1", "ruimte"]: ok(ResourceLoader.exists("res://assets/audio/%s.wav" % w), "geluid %s bestaat" % w)
+	for w: String in ["deur_open", "deur_dicht", "stap0", "stap5", "veeg_zacht0", "veeg_stroef4", "veeg_nat2", "zaag", "zaag_gips", "water", "schaar", "klittenband", "stof", "spalk", "knop", "klik", "pakken", "rontgen", "melding", "telefoon", "pijn0", "pijn1", "ruimte"]: ok(ResourceLoader.exists("res://assets/audio/%s.wav" % w), "geluid %s bestaat" % w)
 	for sd: String in ["L", "R"]:
 		var hr: HandRig = HandRig.new(); root.add_child(hr); hr.setup(sd); hr.visible = true; var fw: Vector3 = (hr.pose.rest_pos("finger3-1." + sd) - hr.pose.rest_pos("wrist." + sd)).normalized(); var t0: Vector3 = hr.pose.pos("finger3-3." + sd); hr.curl_goal = 0.45
 		for i: int in 40: hr._process(0.05)

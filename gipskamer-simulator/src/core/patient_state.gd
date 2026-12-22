@@ -5,7 +5,7 @@ extends RefCounted
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
 	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
-	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "crutch_cm"]
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "crutch_cm", "joint_mobility", "thumb_mobility"]
 
 var case_def: PatientCase
 var seed_value: int = 0
@@ -44,6 +44,8 @@ var functional_recovery: float = 0.0
 var contact_drive: float = 0.0
 var aid_hours: float = 0.0
 var crutch_cm: float = 0.0            ## afwijking van de greephoogte t.o.v. de pols (0 = goed afgesteld)
+var joint_mobility: float = 1.0      ## elleboog (arm) of knie (been); alleen een lang gips zet die vast
+var thumb_mobility: float = 1.0
 var fixed_hours: float = 0.0         ## uren met een hard verband om
 
 var skin_dose: PackedFloat32Array = PackedFloat32Array()
@@ -65,8 +67,7 @@ var _summary_rev: int = -1
 static func create(c: PatientCase, s: int) -> PatientState:
 	var p: PatientState = PatientState.new()
 	p.case_def = c; p.seed_value = s
-	p.profile = LimbProfile.load_model(c.model)
-	if c.fracture.injury == &"kind_groeischijf": p.profile.t_fracture += (p.profile.growth_center - p.profile.fracture_center).dot(p.profile.axis); p.profile.fracture_center = p.profile.growth_center
+	p._load_profile(false)
 	p.cast = CastLayerSystem.new(p.profile, CastState.new(p.profile.nt * p.profile.na))
 	p.fracture = FractureSystem.from_definition(c.fracture)
 	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.zone_peak.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
@@ -77,6 +78,16 @@ static func create(c: PatientCase, s: int) -> PatientState:
 	p.perfusion = 1.0 - p.kink()
 	p.refresh_summary()
 	return p
+
+func _load_profile(extended: bool) -> void:
+	profile = LimbProfile.load_model(case_def.model, extended)
+	if case_def.fracture.injury == &"kind_groeischijf": profile.t_fracture += (profile.growth_center - profile.fracture_center).dot(profile.axis); profile.fracture_center = profile.growth_center
+
+## Kort (onderarm/onderbeen) of lang (over elleboog/knie). Kan alleen zolang er niets om zit.
+func set_long(on: bool) -> bool:
+	if on == profile.long: return true
+	if not cast.state.is_empty(): return false
+	_load_profile(on); cast.profile = profile; cast.remove_all(); refresh_summary(); return profile.long == on
 
 func refresh_summary() -> PressureSimulation.Summary:
 	if _summary_rev != cast.revision or summary == null:
@@ -118,7 +129,7 @@ func to_dict() -> Dictionary:
 	for k: String in FLOATS:
 		f[k] = get(k)
 	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "gv": 2, "inj": String(case_def.fracture.injury), "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
-		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
+		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "long": profile.long, "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
 
 static func from_dict(d: Dictionary) -> PatientState:
 	var c: PatientCase = GameDatabase.patient_case(StringName(d["case"]))
@@ -128,8 +139,10 @@ static func from_dict(d: Dictionary) -> PatientState:
 	p.generated = d.get("gen", false)
 	p.start_hour = d["start"]
 	for k: String in FLOATS:
-		p.set(k, float(d["f"].get(k, 0.0)))
+		if d["f"].has(k): p.set(k, float(d["f"][k]))
 	p.skin_dose = SimUtil.unpack_f32(d["dose"]); p.zone_pressure = SimUtil.unpack_f32(d["zp"]); p.zone_peak = SimUtil.unpack_f32(d["zpk"]) if d.has("zpk") else p.zone_pressure.duplicate(); p.skin_stage = SimUtil.unpack_u8(d["stage"])
+	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.zone_peak.resize(LimbProfile.ZONE_COUNT)   # oudere opslag kent minder zones
+	p.skin_stage.resize(LimbProfile.ZONE_COUNT); p.set_long(d.get("long", false))
 	p.fracture.load_dict(d["fracture"]); p.cast.state = CastState.from_dict(d["cast"]); p.cast.revision += 1
 	p.aid = StringName(d["aid"]); p.instructions = d["instr"]; p.complications = d["compl"]; p.traits = d["traits"]
 	p.timeline.assign(d["timeline"]); p.images.assign(d["images"])

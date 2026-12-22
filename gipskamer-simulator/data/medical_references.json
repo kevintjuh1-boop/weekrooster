@@ -241,5 +241,61 @@
   "bron": "Spelregel; geen officieel triagesysteem, te toetsen aan lokaal protocol",
   "gewoon": "Wie koude, bleke of dove vingers heeft gaat voor. Daarna wie een scheve pols of veel pijn heeft.",
   "bij": ""
+ },
+ "vorm_bovenarm": {
+  "tekst": "Verplaatste distale onderarmbreuken bij kinderen: in een meta-analyse van negen gerandomiseerde onderzoeken was onderarmgips niet slechter dan bovenarmgips en gaf het minder verlies van de stand (gevoeligheidsanalyse).",
+  "status": "bron",
+  "bron": "Below- versus above-elbow cast treatment of displaced distal forearm fractures in children: systematic review and meta-analysis (2023), PMC10242373",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10242373/",
+  "gewoon": "Bij een breuk vlak bij de pols werkt een onderarmgips bij kinderen niet slechter dan een bovenarmgips, en het is makkelijker om mee te leven.",
+  "bij": "arm"
+ },
+ "vorm_bovenarm_schacht": {
+  "tekst": "Breuk midden in de onderarm bij kinderen: drie weken bovenarmgips gevolgd door onderarmgips. Deze breuk zit nog niet in het spel.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Fracturen bij kinderen (2019), module Behandeling onderarm - midschachtfractuur",
+  "url": "https://richtlijnendatabase.nl/richtlijn/fracturen_bij_kinderen/onderarmfractuur/behandeling_onderarm_-_midschachtfractuur.html",
+  "gewoon": "Een bovenarmgips hoort vooral bij een breuk midden in de onderarm: dan mag de onderarm niet draaien.",
+  "bij": "arm"
+ },
+ "vorm_duim": {
+  "tekst": "Niet of nauwelijks verplaatste breuk van het scheepvormig botje: gips met of zonder duim gaf in gerandomiseerd onderzoek geen nadeel voor gips zonder duim.",
+  "status": "bron",
+  "bron": "Buijze GA e.a. 2014, gerandomiseerd onderzoek (PubMed 24582846)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/24582846/",
+  "gewoon": "Vroeger ging bij een breuk aan de duimkant de duim altijd mee in het gips. Onderzoek laat zien dat dat meestal niet nodig is.",
+  "bij": "arm"
+ },
+ "vorm_bovenbeen": {
+  "tekst": "Bovenbeengips verhindert draaien van het onderbeen, ten koste van een stijve knie en zwaarder lopen. Voor de enkelletsels in dit spel is geen vergelijkend onderzoek met onderbeengips gevonden.",
+  "status": "vereenvoudigd",
+  "bron": "Algemeen principe: gewricht boven en onder de breuk stilzetten",
+  "url": "",
+  "gewoon": "Een bovenbeengips zet ook de knie vast. Voor een letsel bij de enkel is dat meestal meer dan nodig.",
+  "bij": "leg"
+ },
+ "vorm_gevolgen": {
+  "tekst": "Hoe snel elleboog, knie of duim stijf wordt en hoeveel zelfredzaamheid een lang gips of duimgips kost.",
+  "status": "fictief",
+  "bron": "Gameplayparameter",
+  "url": "",
+  "gewoon": "Hoe snel een gewricht stijf wordt in dit spel is bedacht.",
+  "bij": ""
+ },
+ "gesprek_gevolgen": {
+  "tekst": "Hoeveel vertrouwen, angst en begrip veranderen door een antwoord in het gesprek.",
+  "status": "fictief",
+  "bron": "Gameplayparameter",
+  "url": "",
+  "gewoon": "Hoe een patiënt op jouw woorden reageert is bedacht.",
+  "bij": ""
+ },
+ "jeuk_onder_gips": {
+  "tekst": "Jeuk onder gips komt vaak voor; niets in het gips steken om te krabben.",
+  "status": "vereenvoudigd",
+  "bron": "Gangbaar gipsadvies",
+  "url": "",
+  "gewoon": "Jeuk onder gips is gewoon. Steek er niets in om te krabben.",
+  "bij": ""
  }
 }

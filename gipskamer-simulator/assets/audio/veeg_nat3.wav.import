@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dbjn0035s5b84"
-path="res://.godot/imported/watten.wav-9dd827e0948fb7a18675d641af06e24a.sample"
+uid="uid://ed4st74yr84t"
+path="res://.godot/imported/veeg_nat3.wav-c278c92d6fc8b5204ab8f628d87f0591.sample"
 
 [deps]
 
-source_file="res://assets/audio/watten.wav"
-dest_files=["res://.godot/imported/watten.wav-9dd827e0948fb7a18675d641af06e24a.sample"]
+source_file="res://assets/audio/veeg_nat3.wav"
+dest_files=["res://.godot/imported/veeg_nat3.wav-c278c92d6fc8b5204ab8f628d87f0591.sample"]
 
 [params]
 

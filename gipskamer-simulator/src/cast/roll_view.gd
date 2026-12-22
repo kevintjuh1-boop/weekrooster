@@ -20,6 +20,9 @@ func _init() -> void:
 func _node() -> MeshInstance3D:
 	var m: MeshInstance3D = MeshInstance3D.new(); m.mesh = ArrayMesh.new(); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.visible = false; add_child(m); return m
 
+static func _node_plain(to: Node3D) -> MeshInstance3D:
+	var m: MeshInstance3D = MeshInstance3D.new(); m.mesh = ArrayMesh.new(); m.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; to.add_child(m); return m
+
 static func _look(id: StringName, color: int, w: float) -> ShaderMaterial:
 	var l: CastState.Layer = CastState.Layer.new(); l.material = id; l.color = color; l.lap_w = w; l.wrapped = false; var m: ShaderMaterial = CastView.layer_material(l)
 	m.set_shader_parameter("lap_tex", ImageTexture.create_from_image(Image.create_from_data(1, 1, false, Image.FORMAT_RGBAF, PackedFloat32Array([0.0, 0.0, 0.0, 1.0]).to_byte_array()))); m.set_shader_parameter("lapped", 0.0); m.set_shader_parameter("circ", 1.0); m.set_shader_parameter("alpha_cut", 0.01); return m

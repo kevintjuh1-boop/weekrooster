@@ -90,3 +90,4 @@ for i in np.nonzero(on)[0]:
 span = TMTP + .12; col[:, 0] = np.clip(tt / span, 0, 1); col[:, 1] = np.cos(th) * .5 + .5; col[:, 2] = np.sin(th) * .5 + .5; col[:, 3] = 1; col[~on] = (0, .5, .5, 1)
 ca.data.foreach_set("color", col.ravel()); meta["limb_span"] = span; meta["rest"] = {b["name"]: {"head": G(jt(b["head"])), "tail": G(jt(b["tail"]))} for b in kept}
 print("PROFIEL R mm", Rm.min() * 1000, Rm.max() * 1000, "botdiepte", Dm.min() * 1000, Dm.max() * 1000)
+exec(open(os.path.join(mhlib.HERE, "long.py")).read())

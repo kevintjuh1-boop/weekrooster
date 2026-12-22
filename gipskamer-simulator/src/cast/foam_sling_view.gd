@@ -30,7 +30,7 @@ func attach(a: PatientActor, id: StringName, tied: bool = true) -> void:
 	_rebuild()
 
 func _t(i: int) -> float:
-	var p: LimbProfile = actor.state.profile; return p.t0 + 0.034 if i == 0 else p.t_wrist - 0.012
+	var p: LimbProfile = actor.state.profile; return p.t_base + 0.034 if i == 0 else p.t_wrist - 0.012
 
 func target_point(i: int) -> Vector3:
 	var p: LimbProfile = actor.state.profile; return actor.limb_xf() * p.axis_point(_t(i))
@@ -90,15 +90,16 @@ func _relax() -> void:
 func _arm_q() -> Quaternion:
 	return (_moved().basis.inverse() * actor.skeleton.get_bone_global_pose(actor.pose.b("upperarm01." + actor.state.profile.side)).basis).get_rotation_quaternion()
 
-func _physics_process(delta: float) -> void:
-	_settle -= delta
+func _rebase(x: Transform3D) -> void:
+	super(x); path = x * path
+
+func _step(delta: float) -> void:
 	var q: Quaternion = _arm_q(); var still: bool = q.angle_to(_arm_last) < 0.002; _arm_last = q
 	if still and q.angle_to(_arm_hull) > 0.03:   # arm hangt weer stil in een andere stand: botsvorm van mouw en schouder vernieuwen
 		hull = BodyHull.build(actor); _arm_hull = _arm_q(); _reset_path(); _settle = 1.0
 		for k: int in 40: _relax()
 	for i: int in 2:
 		if attached[i] and wrap[i] < 1.0: wrap[i] = minf(1.0, wrap[i] + delta / 0.9); _settle = maxf(_settle, 0.5)
-	if _settle < 0.0 and Engine.get_physics_frames() % 6 != 0: return
 	_nape = actor.pose.pos("neck01") + Vector3(0, 0.030, -0.12)
 	for i: int in 2:
 		if attached[i]: corner[i] = target_point(i)

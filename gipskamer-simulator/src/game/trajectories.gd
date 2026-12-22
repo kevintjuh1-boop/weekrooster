@@ -28,7 +28,7 @@ static func apply_cast(s: PatientState, key: String) -> void:
 	var p: LimbProfile = s.profile
 	var c: CastLayerSystem = s.cast
 	if p.leg: _apply_leg(s, key); return
-	var a: float = p.t_wrist * 0.22 + 0.02; var b: float = p.t_mcp - 0.030
+	var a: float = p.t0 + 0.012 if p.long else p.t_wrist * 0.22 + 0.02; var b: float = p.t_mcp - 0.030
 	c.pull_stockinette(&"tricot", a - 0.015, p.t_mcp - 0.004, s.hours)
 	match key:
 		"B":

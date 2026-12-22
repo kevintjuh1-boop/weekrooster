@@ -129,18 +129,57 @@ static func consult(g: Game, close: Callable) -> Control:
 		ref.add_child(UiKit.label(Words.fit(d["gewoon"], leg) if d["bij"] == "" else String(d["gewoon"]), 18, UiKit.TXT, true)); ref.add_child(UiKit.label({"bron": "Uit onderzoek of een richtlijn: ", "vereenvoudigd": "Versimpeld: ", "fictief": "Bedacht voor het spel: "}[d["status"]] + String(d["bron"]), 14, STATUS_COL[d["status"]], true))
 	return u["root"]
 
+## Gesprek: links waar je over begint, onderin wat de patient zegt en hoe jij daarop reageert.
 static func dialogue(g: Game, close: Callable) -> Control:
-	var s: PatientState = g.state(); var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top: PanelContainer = UiKit.panel(c, Rect2(560, 790, 1300, 90)); var said: Label = UiKit.label("%s kijkt je aan." % s.case_def.patient_name, 25, UiKit.TXT, true); top.add_child(said)
-	var p: PanelContainer = UiKit.panel(c, Rect2(40, 120, 480, 870)); var v: VBoxContainer = UiKit.vbox(); p.add_child(v); var h: HBoxContainer = UiKit.hbox(); v.add_child(h); var tt: Label = UiKit.label("Gesprek", 26, UiKit.ACC); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(tt); h.add_child(UiKit.button("Klaar (Esc)", close)); var list: VBoxContainer = UiKit.scroll(v); var last: String = ""
-	for t: Dictionary in g.topics():
-		if t["group"] != last: last = t["group"]; list.add_child(UiKit.label(last, 18, UiKit.DIM))
-		var b: Button = UiKit.button(("✓ " if g.dialogue.asked.has(t["id"]) else "") + t["say"], func() -> void: pass); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 420; b.add_theme_font_size_override("font_size", 18); list.add_child(b)
-		b.pressed.connect(func() -> void:
-			var r: Dictionary = g.dialogue.ask(t); said.text = "“%s”" % r["reply"]; g.actor.say(clampf(String(r["reply"]).length() * 0.055, 1.0, 7.0)); g.bench.minutes += 0.6
-			if r["mood"] != "": g.actor.mood(r["mood"])
-			if not b.text.begins_with("✓"): b.text = "✓ " + b.text)
-	return c
+	var s: PatientState = g.state(); var d: PatientDialogue = g.dialogue; var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box: PanelContainer = UiKit.panel(c, Rect2(560, 760, 1300, 230)); var bv: VBoxContainer = UiKit.vbox(8); box.add_child(bv); var look: Label = UiKit.label(d.look(), 16, UiKit.DIM); bv.add_child(look)
+	var said: Label = UiKit.label("%s kijkt je aan." % s.case_def.patient_name, 25, UiKit.TXT, true); bv.add_child(said); var answers: VBoxContainer = UiKit.vbox(6); bv.add_child(answers)
+	var p: PanelContainer = UiKit.panel(c, Rect2(40, 120, 480, 870)); var v: VBoxContainer = UiKit.vbox(); p.add_child(v); var h: HBoxContainer = UiKit.hbox(); v.add_child(h); var tt: Label = UiKit.label("Gesprek", 26, UiKit.ACC); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(tt); h.add_child(UiKit.button("Klaar (Esc)", close)); var list: VBoxContainer = UiKit.scroll(v)
+	var self_ref: Array[Callable] = [Callable(), Callable()]   # 0 = tonen, 1 = lijst opnieuw opbouwen
+	var item: Callable = func(t: String, done: bool, cb: Callable) -> void:
+		var b: Button = UiKit.button(("✓ " if done else "") + t, cb); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 420; b.add_theme_font_size_override("font_size", 18); list.add_child(b)
+	self_ref[0] = func(r: Dictionary, mine: String) -> void:
+		if r.is_empty(): return
+		if mine != "": g.bench.minutes += float(r.get("minutes", 0.6))
+		said.text = "“%s”" % r["reply"]; look.text = d.look(); g.actor.say(clampf(String(r["reply"]).length() * 0.055, 1.0, 7.0)); g.actor.gesture(r.get("head", ""))
+		if r.get("mood", "") != "": g.actor.mood(r["mood"])
+		if r.get("doe", "") == "vuist": g.actor.make_fist()
+		UiKit.clear(answers)
+		if not d.pending.is_empty():
+			var ops: Array = d.pending["opties"]
+			for i: int in ops.size():
+				var b: Button = UiKit.button("%d.  %s" % [i + 1, Words.fit(ops[i]["z"], s.profile.leg)], func() -> void: _reply(g, i, self_ref)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 1240; b.add_theme_font_size_override("font_size", 19); b.shortcut = _digit(i); b.shortcut_in_tooltip = false; answers.add_child(b)
+		box.reset_size(); box.position.y = 990.0 - box.get_combined_minimum_size().y
+	self_ref[1] = func() -> void:
+		UiKit.clear(list); var last: String = ""
+		for t: Dictionary in g.topics():
+			if t["group"] != last: last = t["group"]; list.add_child(UiKit.label(last, 18, UiKit.DIM))
+			item.call(t["say"], d.asked.has(t["id"]), func() -> void: self_ref[0].call(d.ask(t), t["say"]); self_ref[1].call_deferred())
+		list.add_child(UiKit.label("Persoonlijk", 18, UiKit.DIM))
+		for x: Dictionary in d.small_talk(): item.call(x["z"], false, func() -> void: self_ref[0].call(d.chat(x), x["z"]); self_ref[1].call_deferred())
+		item.call("Heeft u zelf nog vragen?" if not d.check("kind") else "Wil jij nog iets vragen?", false, func() -> void:
+			var q: Dictionary = d.own_question(true); self_ref[0].call(q if not q.is_empty() else {"reply": "Nee, ik weet voorlopig genoeg." if not d.check("kind") else "Nee hoor.", "head": "nee"}, "vraag"))
+		for k: String in PatientDialogue.GESTURES: item.call(PatientDialogue.GESTURES[k], d.asked.has("g_" + k), func() -> void:
+			if k == "wijzen": g.actor.point_at_pain()
+			elif k == "water": g.sfx.play("water", Vector3.INF, -4.0)
+			elif k == "schouder": g.sfx.play("stof", Vector3.INF, -6.0)
+			self_ref[0].call(d.gesture(k), k); self_ref[1].call_deferred())
+	c.ready.connect(func() -> void: self_ref[1].call(); self_ref[0].call(d.opening(), ""), CONNECT_ONE_SHOT)
+	c.tree_exited.connect(func() -> void: self_ref.fill(Callable()); d.pending = {}, CONNECT_ONE_SHOT); return c
+
+## Na jouw reactie kan de patient zelf met een vraag komen.
+static func _reply(g: Game, i: int, ui: Array[Callable]) -> void:
+	var d: PatientDialogue = g.dialogue
+	if d.pending.is_empty() or i >= (d.pending["opties"] as Array).size(): return
+	var show: Callable = ui[0]; show.call(d.respond(i), "antwoord"); var q: Dictionary = d.own_question()
+	if q.is_empty(): return
+	var pend: Dictionary = d.pending; d.pending = {}
+	await g.get_tree().create_timer(2.6).timeout
+	if g.view_name != "praten" or not d.pending.is_empty() or not ui[0].is_valid(): d.asked.erase(pend["id"]); return
+	d.pending = pend; ui[0].call(q, "")
+
+static func _digit(i: int) -> Shortcut:
+	var k: InputEventKey = InputEventKey.new(); k.keycode = (KEY_1 + i) as Key; var s: Shortcut = Shortcut.new(); s.events = [k]; return s
 
 static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Nabespreking  ·  %s" % d["name"], close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var tot: float = d["total"]; var s_: LimbProfile = d["profile"]
@@ -176,8 +215,23 @@ static func menu(g: Game) -> Control:
 ## Behandelkeuze: alle opties naast elkaar, met eigenschappen maar zonder oordeel.
 static func treatment(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Behandeling kiezen voor %s" % g.state().case_def.patient_name, close); var v: VBoxContainer = UiKit.scroll(u["body"]); v.add_child(UiKit.label("Jij beslist op basis van je onderzoek en de röntgenfoto's. Je kunt later nog wisselen zolang het verband niet af is.", 18, UiKit.DIM, true)); var grid: GridContainer = GridContainer.new(); grid.columns = 3; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14); v.add_child(grid)
+	var top: Control = _shapes(g); v.add_child(top); v.move_child(top, 1)
 	for id: StringName in TreatmentPlan.order(g.state().profile.leg):
 		var d: Dictionary = TreatmentPlan.PLANS[id]; var p: PanelContainer = PanelContainer.new(); p.custom_minimum_size = Vector2(530, 236); p.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.18, 0.21), 10, 16, UiKit.ACC if g.bench.plan == id else Color(1, 1, 1, 0.08))); grid.add_child(p); var w: VBoxContainer = UiKit.vbox(5); p.add_child(w)
 		w.add_child(UiKit.label(Words.fit(d["naam"], g.state().profile.leg), 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); w.add_child(UiKit.label("+ " + String(d["plus"]), 17, UiKit.TXT, true)); w.add_child(UiKit.label("− " + String(d["min"]), 17, UiKit.TXT, true)); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
 		var b: Button = UiKit.button("Kiezen" + ("" if id == &"geen" else "   (%d op voorraad)" % n), func() -> void: g.close_view(); g.bench.choose_plan(id)); b.disabled = id != &"geen" and n <= 0; w.add_child(b)
 	return u["root"]
+
+## Vorm van het gips: hoe ver het doorloopt en of de duim meedoet.
+static func _shapes(g: Game) -> Control:
+	var st: PatientState = g.state(); var leg: bool = st.profile.leg; var free: bool = st.cast.state.is_empty(); var box: VBoxContainer = UiKit.vbox(6); var row: HBoxContainer = UiKit.hbox(10); box.add_child(row)
+	row.add_child(UiKit.label("Vorm van gips of spalk:", 19, UiKit.ACC)); var about: Label = UiKit.label("", 16, UiKit.DIM, true); box.add_child(about)
+	var tell: Callable = func() -> void: about.text = String(TreatmentPlan.SHAPES[("lang" if st.profile.long else "kort") + ("_been" if leg else "")][1]) + ("" if leg else " " + String(TreatmentPlan.SHAPES["duim" if g.bench.with_thumb else "vrij"][1])) + ("" if free else " De lengte ligt vast zolang er verband om zit.")
+	var len_g: ButtonGroup = ButtonGroup.new()
+	for lang: bool in [false, true]:
+		var b: Button = UiKit.button(TreatmentPlan.SHAPES[("lang" if lang else "kort") + ("_been" if leg else "")][0], func() -> void: g.bench.set_shape(lang); tell.call(), true, st.profile.long == lang); b.button_group = len_g; b.disabled = not free; row.add_child(b)
+	if not leg:
+		var gap: Control = Control.new(); gap.custom_minimum_size.x = 30; row.add_child(gap); var th_g: ButtonGroup = ButtonGroup.new()
+		for on: bool in [false, true]:
+			var b: Button = UiKit.button(TreatmentPlan.SHAPES["duim" if on else "vrij"][0], func() -> void: g.bench.with_thumb = on; tell.call(), true, g.bench.with_thumb == on); b.button_group = th_g; b.disabled = st.cast.state.thumb_fixed(); row.add_child(b)
+	tell.call(); return box

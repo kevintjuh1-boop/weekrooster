@@ -12,9 +12,12 @@ Onderbeengips over de hiel, drie patiënten met enkelletsel, enkelbrace, walker,
 ## Af (mijlpaal 2, derde deel)
 Gips aanleggen zonder haperingen (opbouw in kleine stukjes per beeld), kous met twee handen, bandage vanaf de rol, handen met onderarmen, balk met bedekking. Kinderen Noor en Sem met ouder: deukbreuk, twijgbreuk en breuk bij de groeischijf. Wachtkamer met zichtbare wachtenden, waarin de speler kiest wie eerst gaat.
 
+## Af (mijlpaal 2, vierde deel)
+Gipsvormen: onderarm of bovenarm, met of zonder duim, onderbeen of bovenbeen. Doorpraten in gesprekken: de patiënt reageert, stelt zelf vragen en komt later terug op wat je zei. Nieuw haar en huid, richtpunt, rustige draagdoek en krukken bij het lopen, doorlopend wikkelgeluid.
+
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.
-- Andere fracturen (scaphoïd, onderarmschacht, scheenbeen, voet, knie) en bovenbeengips.
+- Andere fracturen (scaphoïd, onderarmschacht, scheenbeen, voet, knie). Het bovenarm- en bovenbeengips is er al, maar geen van de huidige letsels heeft het echt nodig.
 - Drukverband, looprek, rolstoel en overige orthesen; traplopen met krukken.
 - Operatie bij een verschoven enkelbreuk.
 - Kinderen met beenletsel; andere leeftijden dan 9 en 10 jaar.
@@ -26,5 +29,5 @@ Gips aanleggen zonder haperingen (opbouw in kleine stukjes per beeld), kous met 
 
 ## Volgorde
 1. Validatie van regels en parameters met een gipsverbandmeester en traumachirurg.
-2. Scaphoïdfracturen.
+2. Breuken midden in de onderarm en het scheenbeen, en scaphoïdfracturen: daar hoort een lang gips of duimgips bij.
 3. Meer omgeving: verloop van de dag, collega's, stemmen.

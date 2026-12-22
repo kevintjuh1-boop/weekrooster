@@ -34,6 +34,9 @@ for a, w in ((("child", 1.0),) if cfg.get("child") else (("young", wy), ("old", 
     if sex == "female":
         mh.apply(P, f"breast/female-{a}-averagemuscle-averageweight-averagecup-averagefirmness" if f"breast/female-{a}-averagemuscle-averageweight-averagecup-averagefirmness" in mh.tmeta["targets"] else "", 0)
 
+# eigen gezicht: {"nose/nose-hump-incr": .4, ...}; "lr:" = links en rechts tegelijk
+for t, w in cfg.get("gezicht", {}).items():
+    for n_ in ([t[3:].replace("*", q) for q in "lr"] if t.startswith("lr:") else [t]): mh.apply(P, n_, w)
 E = "expression/units/caucasian/"
 EXPR = {
  "pijn": [("eye-left-slit", .8), ("eye-right-slit", .8), ("eye-left-closure", .35), ("eye-right-closure", .35), ("eyebrows-left-down", .9), ("eyebrows-right-down", .9),
@@ -160,9 +163,10 @@ def add_proxy(file, nm, tex, alpha, rough, hide=False, keys=False, push=0.0, col
 cat = {k: {x["id"]: x for x in mh.catalog[k]} for k in ("outfits", "shoes", "hair", "eyebrows", "eyelashes", "skins", "eyes")}
 outfit = add_proxy(f"proxies/outfit_{cfg['outfit']}.pack", "kleding", f"outfit_{cfg['outfit']}{cfg.get('variant','')}.jpg", False, .85, True, color=None)
 shoes = add_proxy(f"proxies/shoes_{cfg['shoes']}.pack", "schoenen", f"outfit_{cfg['shoes']}.jpg", False, .6, True)
-h = cat["hair"][cfg["hair"]]; add_proxy(h["file"], "haar", h["material"]["diffuse"], True, .6, False)
 add_proxy(f"proxies/eyebrows_{cfg['brows']}.pack", "wenkbrauwen", f"eyebrows_{cfg['brows']}.png", True, .8, keys=True)
 add_proxy("proxies/eyelashes_eyelashes01.pack", "wimpers", "eyelashes_eyelashes01.png", True, .8, keys=True)
+F = mh.faces
+exec(open(os.path.join(mhlib.HERE, "hair.py")).read())
 add_proxy("proxies/eyes_high-poly.pack", "ogen", f"eyes_{cfg['eyes']}.png", False, .08)
 
 # ---------------------------------------------------------------- lichaam
@@ -175,11 +179,19 @@ elif anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
     ax = (wr - el) / np.linalg.norm(wr - el); sg = 1 if side == "L" else -1
     def forearm(V): return ((V - el) @ ax > -0.45) & (V[:, 0] * sg > el[0] * sg - .6)
     sh_ = np.array(J[f"upperarm01.{side}____head"]) / S; ua_ = (sh_ - el) / np.linalg.norm(sh_ - el)
-    deleted[forearm(P) & ((P - el) @ ua_ < np.linalg.norm(sh_ - el) * .45)] = False   # niet onder de mouw/schouder
-    bm = bmesh.new(); bm.from_mesh(outfit.data); Vb = np.array([v.co for v in bm.verts]); bm.verts.ensure_lookup_table()
-    Vm = np.stack([Vb[:, 0], Vb[:, 2], -Vb[:, 1]], 1) / S
-    m_ = ((Vm - el) @ ax > -0.2) & (Vm[:, 0] * sg > el[0] * sg - .6)
-    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(m_)[0]], context="VERTS"); bm.to_mesh(outfit.data); bm.free()
+    deleted[forearm(P) & ((P - el) @ ua_ < np.linalg.norm(sh_ - el) * .80)] = False   # niet onder de mouw/schouder
+    # korte mouw met een nette zoom: er moet ook bovenarmgips onder passen
+    armg_ = {g.index for g in outfit.vertex_groups if g.name.replace("_", ".").endswith("." + side) and g.name.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))}
+    isarm_ = np.array([sum(g.weight for g in v.groups if g.group in armg_) > .5 for v in outfit.data.vertices]); y2b = lambda v: Vector((v[0], -v[2], v[1]))
+    bm = bmesh.new(); bm.from_mesh(outfit.data); bm.verts.ensure_lookup_table(); co_, no_ = y2b((el + (sh_ - el) * .66) * S), y2b(-ua_)
+    fs_ = [f for f in bm.faces if all(isarm_[v.index] for v in f.verts)]; g_ = list({e for f in fs_ for e in f.edges} | {v for f in fs_ for v in f.verts}) + fs_
+    r_ = bmesh.ops.bisect_plane(bm, geom=g_, plane_co=co_, plane_no=no_, clear_outer=True); ed_ = [e for e in r_["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    if ed_:
+        c_ = sum((v.co for e in ed_ for v in e.verts), Vector()) / (2 * len(ed_))
+        for d_, up_ in ((.003, 0), (.002, .016)):
+            x_ = bmesh.ops.extrude_edge_only(bm, edges=ed_)["geom"]; ed_ = [e for e in x_ if isinstance(e, bmesh.types.BMEdge)]
+            for v in [v for v in x_ if isinstance(v, bmesh.types.BMVert)]: q_ = v.co - c_; q_ -= no_ * q_.dot(no_); v.co += q_.normalized() * d_ - no_ * up_
+    bm.to_mesh(outfit.data); bm.free()
 body_keys = dict(KEYS)
 F = mh.faces; use = np.arange(13380)
 keepF = ~deleted[F].all(1)

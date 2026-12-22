@@ -3,8 +3,8 @@ extends MeshInstance3D
 ## Hulpmiddel als vervormbare doek (Verlet). De twee punten zijn echte grijppunten: de speler brengt ze zelf naar de nek.
 ## v loopt van de achterste punt (borstzijde), onder de onderarm door, naar de voorste punt. u loopt van elleboog naar hand.
 
-const NU: int = 26
-const NV: int = 41
+const NU: int = 20
+const NV: int = 36
 const LOOK: Dictionary = {&"mitella": [Color(0.90, 0.86, 0.76), 1.0], &"sling": [Color(0.12, 0.22, 0.42), 0.86], &"schouderimmobilizer": [Color(0.13, 0.14, 0.17), 0.95], &"collar_cuff": [Color(0.78, 0.75, 0.68), 0.2]}
 signal corner_attached(i: int)
 
@@ -48,7 +48,7 @@ func _side() -> float:
 
 func _measure() -> void:
 	var p: LimbProfile = actor.state.profile; var inv: Transform3D = actor.limb_xf()
-	_elbow = inv * p.axis_point(p.t0); _hand = inv * p.axis_point(p.t1)
+	_elbow = inv * p.joint_point(); _hand = inv * p.axis_point(p.t1)
 
 ## Plek naast de hals waar punt i hoort: 0 = borstzijde over de schouder van de aangedane zijde, 1 = voorzijde over de andere schouder.
 func neck_point(i: int) -> Vector3:
@@ -109,10 +109,27 @@ func _init_cloth(_tied: bool) -> void:
 			var k: int = i * NV + j
 			_tris.append_array(PackedInt32Array([k, k + NV, k + 1, k + 1, k + NV, k + NV + 1]))
 
-func _physics_process(delta: float) -> void:
-	_settle -= delta
-	if _settle < 0.0 and Engine.get_physics_frames() % 8 != 0:
-		return
+var _chest0: Transform3D            ## stand van de borst en plek van de pols waarbij de doek voor het laatst is uitgerekend
+var _wrist0: Vector3
+
+func _chest() -> Transform3D:
+	return actor.skeleton.get_bone_global_pose(actor.pose.b("spine01")).orthonormalized()
+
+## Een omgehangen doek beweegt ieder beeld star mee met de borst; alleen als de arm echt verplaatst wordt de vorm opnieuw uitgerekend.
+func _process(delta: float) -> void:
+	var c: Transform3D = _chest(); var w: Vector3 = c.affine_inverse() * (actor.limb_xf() * actor.state.profile.axis_point(actor.state.profile.t_wrist))
+	var worn: bool = attached[0] and attached[1]; var busy: bool = actor.walking() or actor._trans < 1.0
+	if worn and not busy and w.distance_to(_wrist0) > 0.008: _settle = maxf(_settle, 0.8)
+	if worn and (busy or _settle < 0.0) and _wrist0 != Vector3.ZERO:
+		transform = c * _chest0.affine_inverse(); return
+	if not transform.is_equal_approx(Transform3D.IDENTITY): _rebase(transform)   # verder rekenen vanaf waar de doek nu echt hangt
+	_settle -= delta; transform = Transform3D.IDENTITY; _step(1.0 / 60.0); _chest0 = c; _wrist0 = w
+
+func _rebase(x: Transform3D) -> void:
+	pts = x * pts; old = x * old
+	for i: int in 2: corner[i] = x * corner[i]
+
+func _step(delta: float) -> void:
 	_measure(); _simulate(delta); _rebuild()
 
 func _simulate(delta: float) -> void:
