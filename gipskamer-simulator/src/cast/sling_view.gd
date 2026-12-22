@@ -55,6 +55,13 @@ func neck_point(i: int) -> Vector3:
 	var n: Vector3 = actor.pose.pos("neck01"); var s: float = _side()
 	return n + (Vector3(s * 0.068, 0.018, 0.012) if i == 0 else Vector3(-s * 0.068, 0.018, 0.012))
 
+## Waar de speler punt i naartoe brengt.
+func target_point(i: int) -> Vector3:
+	return neck_point(i)
+
+static func create(id: StringName) -> SlingView:
+	return FoamSlingView.new() if id == &"draagband" else SlingView.new()
+
 func free_point(i: int) -> Vector3:
 	var c: Vector3 = _elbow.lerp(_hand, 0.55)
 	return c + (Vector3(0, 0.12, -0.02) if i == 0 else Vector3(0, -0.30, 0.10))

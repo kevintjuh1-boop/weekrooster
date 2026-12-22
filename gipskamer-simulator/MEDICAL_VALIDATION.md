@@ -20,10 +20,14 @@ Educatieve simulator, geen hulpmiddel voor echte patiëntenzorg. **Nog geen enke
 | fictief | Therapietrouw, vertrouwen, begrip en contactdrempel. | SimParameters |
 | vereenvoudigd | Diagnose, behandelkeuze en repositie liggen in het spel bij de arts; de gipsverbandmeester onderzoekt, voert uit, signaleert en overlegt. Lokale protocollen bepalen de werkelijke verdeling. | Nog te toetsen aan beroepsprofiel en Wet BIG |
 
+| vereenvoudigd | Bij een kneuzing of verstuiking is vroeg bewegen met steun het uitgangspunt; kort hard verband kan bij fors letsel pijn verlichten, lang maakt stijf. | Afgeleid van enkelonderzoek (CAST-trial, Lancet 2009, via samenvatting); voor de pols geen directe richtlijn gevonden |
+| fictief | Kans op breuk, kneuzing of verstuiking, herstelsnelheid van weke delen en de scores voor de behandelkeuze. | InjuryLibrary |
+
 ## Fictieve parameters
 Alle waarden in `data/sim_parameters.tres` (druk, dosis, tolerantie, genezingssnelheid, gedrag) zijn verzonnen om het spel te laten werken. De drukkaart gebruikt een schaal zonder eenheid.
 
 ## Te toetsen door een expert
+- Welke behandeling past bij een lichte of forse polskneuzing en bij een verstuiking, en hoe lang.
 - Volgorde en laagdikte bij aanleggen, lengte van het onderarmgips en knokkelgrens.
 - Ernst en snelheid van klachten bij een knellend gips.
 - Moment van controle en gipswissel per type breuk.

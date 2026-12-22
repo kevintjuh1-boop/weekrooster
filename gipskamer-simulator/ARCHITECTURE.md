@@ -11,6 +11,8 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 | CastLayerSystem | `core/cast_layer_system.gd` | Lagen, dikte, spanning, uitharding, zaagsnede |
 | PressureSimulation | `core/pressure_simulation.gd` | Druk per zone uit pasvorm, zwelling en spanning |
 | ComplicationEngine | `core/complication_engine.gd` | Klachten uit opgebouwde belasting |
+| InjuryLibrary | `core/injury_library.gd` | Loot per seed letsel en verhaal; beoordeelt de behandelkeuze achteraf |
+| FoamSlingView, BodyHull | `cast/` | Blauwe draagband die het oppervlak van romp en gips volgt |
 | ImmobilizationSystem | `core/immobilization_system.gd` | Effect van mitella, sling enz. |
 | TimeSimulation | `core/time_simulation.gd` | Vaste stap van 0,25 uur, los van de framerate |
 | ClinicalAssessment | `core/clinical_assessment.gd` | Wat onderzoek zichtbaar maakt |

@@ -22,7 +22,7 @@ const HINTS: Dictionary = {
 	Tool.SPREAD: "Sleep opzij om de gezaagde spleet met de spreider te openen.",
 	Tool.REMOVE: "Klik om het verband te verwijderen. Hard gips moet eerst aan twee kanten open.",
 	Tool.BRACE: "Klik op de pols om de brace om te doen.",
-	Tool.AID: "Pak een punt van de doek en breng die naar de oplichtende plek naast de hals."}
+	Tool.AID: "Pak een uiteinde van het hulpmiddel en breng het naar een oplichtende ring."}
 
 var actor: PatientActor
 var state: PatientState
@@ -602,10 +602,10 @@ func _exam_visuals(_delta: float) -> void:
 func _make_sling(id: StringName, tied: bool) -> void:
 	if sling != null:
 		sling.queue_free()
-	sling = SlingView.new(); actor.set_arm(PatientActor.ArmPose.SLING, tied); sling.attach(actor, id, tied)
+	sling = SlingView.create(id); actor.set_arm(PatientActor.ArmPose.SLING, tied); sling.attach(actor, id, tied)
 
 func start_aid(id: StringName) -> void:
-	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
+	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("De band hangt om de nek. Breng het ene uiteinde om de elleboogzijde en het andere om de pols." if id == &"draagband" else "%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
 
 func remove_aid() -> void:
 	if sling != null:
@@ -627,13 +627,13 @@ func _aid(_delta: float) -> void:
 		var on: bool = sling != null and not sling.attached[i]
 		_rings[i].visible = on
 		if on:
-			_rings[i].global_position = actor.skeleton.global_transform * sling.neck_point(i); _rings[i].look_at(cam.global_position); _rings[i].rotate_object_local(Vector3.RIGHT, PI * 0.5)
+			_rings[i].global_position = actor.skeleton.global_transform * sling.target_point(i); _rings[i].look_at(cam.global_position); _rings[i].rotate_object_local(Vector3.RIGHT, PI * 0.5)
 			(_rings[i].material_override as StandardMaterial3D).albedo_color = Color(0.2, 1.0, 0.7) if _drag_corner == i else Color(0.2, 0.9, 0.7, 0.45)
 	if sling == null:
 		return
 	var h: HandRig = hands["R"]
 	if _drag_corner >= 0 and _down:
-		var k: float = (actor.skeleton.global_transform * sling.neck_point(_drag_corner) - cam.global_position).dot(-cam.global_basis.z); var c: Vector3 = actor.skeleton.global_transform * sling.corner[_drag_corner]
+		var k: float = (actor.skeleton.global_transform * sling.target_point(_drag_corner) - cam.global_position).dot(-cam.global_basis.z); var c: Vector3 = actor.skeleton.global_transform * sling.corner[_drag_corner]
 		var depth: float = lerpf((c - cam.global_position).dot(-cam.global_basis.z), k, 0.25); var at: Vector3 = cam.project_position(_mouse, depth)
 		sling.set_corner(_drag_corner, actor.skeleton.global_transform.affine_inverse() * at); h.curl_goal = 0.75; h.thumb_goal = 0.6; h.place(at + cam.global_basis.z * 0.012, cam.global_basis.y * 0.7 - cam.global_basis.x * 0.6, -cam.global_basis.z, "pinch")
 	else: h.hide_hand()

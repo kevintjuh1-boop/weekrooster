@@ -122,3 +122,15 @@ func part_letsel() -> void:   ## onbekend letsel: kneuzing, foto, conclusie, zwa
 	await shot("l_arts"); g.open_view("epd"); await shot("l_epd"); g.finish_visit(); await create_timer(0.1).timeout
 	while g.busy: await process_frame
 	await shot("l_einde"); print("MELD einde ", g.view_name); quit()
+
+func part_band() -> void:   ## blauwe draagband met de muis aanleggen
+	await begin(); var s: PatientState = g.state(); s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.cast.fold_edges(0.0); g.actor.sync_state(); g.open_bench(); g.bench.start_aid(&"draagband"); await frames(16)
+	for k: int in 20: g.actor._process(0.1); g.bench.sling._physics_process(1.0 / 60.0)
+	await frames(2); await shot("band1")
+	for i: int in 2:
+		var x: Transform3D = g.actor.skeleton.global_transform; var q: Vector2 = g.bench.cam.unproject_position(x * g.bench.sling.corner[i]); var z: Vector2 = g.bench.cam.unproject_position(x * g.bench.sling.target_point(i)); mouse(q); mouse(q, 1)
+		for k: int in 18: mouse(q.lerp(z, k / 17.0)); step()
+		if i == 0: await shot("band2", 0)
+		await frames(3); mouse(z, 0)
+		for k: int in 70: g.bench.sling._physics_process(1.0 / 60.0)
+	print("MELD hulpmiddel: ", s.aid); await shot("band3", 3); quit()

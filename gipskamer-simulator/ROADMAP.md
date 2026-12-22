@@ -3,7 +3,12 @@
 ## Af (mijlpaal 1)
 Beloopbaar ziekenhuis, drie patiënten met een distale radiusfractuur, onderzoek, PACS, gipsengine, zagen en spreiden, vier armhulpmiddelen, afspraken inclusief gipswissel, vier spelstanden, opslaan, raytracing.
 
+## Af (mijlpaal 2, eerste deel)
+Willekeurige, onbekende letsels met verhaal; gevolgen van te veel en te weinig behandelen; verloop na vertrek; blauwe draagband; keuze van materiaal; hulp bij het wikkelen; instellingen.
+
 ## Nog niet gebouwd
+- Alle botten afzonderlijk beweegbaar met spieren.
+- Volle wachtkamer met triage.
 - Andere fracturen (scaphoïd, onderarmschacht, enkel, onderbeen) en patiënten met beenletsel.
 - Walker, krukken, drukverband en overige orthesen; daarvoor is een been-raster nodig.
 - Kinderen en leeftijdsgebonden fracturen (groeischijf, greenstick).
