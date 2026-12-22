@@ -258,10 +258,10 @@ func suite_wacht() -> void:
 	var hot: int = 0; var x: Session
 	for i: int in 30:
 		x = Session.create(Session.Mode.CAREER, 40 + i); x.fill_day(); var y: Session = Session.create(Session.Mode.CAREER, 40 + i); y.fill_day()
-		var u: Array = x.waiting().map(func(a: Session.Appointment) -> int: return Triage.urgency(x.patients[a.patient])); ok(x.patients.size() == 6 and x.waiting().size() == 3 and u.max() >= 2, "drie wachtenden, een met een scheef bot")
+		var u: Array = x.waiting().map(func(a: Session.Appointment) -> int: return Triage.urgency(x.patients[a.patient])); ok(x.agenda.size() == 6 and x.waiting().size() == 3 and u.max() >= 2, "drie wachtenden, een met een scheef bot")
 		if u.max() == 3: hot += 1
 		var ids: Dictionary = {}
-		for j: int in 6: ids[x.patients[j].case_def.id] = true; ok(x.patients[j].case_def.id == y.patients[j].case_def.id and x.patients[j].pain == y.patients[j].pain, "dag reproduceerbaar")
+		for j: int in x.patients.size(): ids[x.patients[j].case_def.id] = true; ok(x.patients[j].case_def.id == y.patients[j].case_def.id and x.patients[j].pain == y.patients[j].pain, "dag reproduceerbaar")
 		ok(ids.size() == 6, "zes verschillende mensen")
 	print("    dagen met spoed: %d van 30" % hot); ok(hot > 5 and hot < 25, "soms spoed, soms niet")
 	for i: int in 60:
@@ -397,3 +397,34 @@ func suite_breuk() -> void:
 
 func _gen(s: PatientState) -> PatientState:
 	s.generated = true; return s
+
+## Zware val: meerdere ledematen bij een persoon.
+func suite_val() -> void:
+	for q: int in 40: var one: PackedStringArray = HeavyFall.limbs(q); HeavyFall.limbs(q + 7); ok(one == HeavyFall.limbs(q), "zelfde startgetal, zelfde gewonde ledematen")
+	var n: PackedInt32Array = [0, 0, 0, 0, 0]; var combos: Dictionary = {}; var per: Dictionary = {}
+	for i: int in 800:
+		var l: PackedStringArray = HeavyFall.limbs(i); n[l.size()] += 1; var q: Array = Array(l); q.sort(); combos["+".join(PackedStringArray(q))] = true
+		for x: String in l: per[x] = int(per.get(x, 0)) + 1
+	print("    aantallen: ", n, " combinaties: ", combos.size(), " per ledemaat: ", per); ok(combos.size() == 15, "alle combinaties van armen en benen komen voor")
+	for k: int in range(1, 5): ok(n[k] > 40, "%d ledematen komt voor" % k)
+	var types: Dictionary = {}
+	for i: int in 24:
+		var id: StringName = HeavyFall.PEOPLE[i % 3]; var x: Session = Session.create(Session.Mode.TRAINING, i); x.add_fall(id, 500 + i, 0.0, HeavyFall.LIMBS); ok(x.patients.size() == 4 and x.agenda.size() == 1, "vier ledematen, een afspraak")
+		ok(x.patients[0].fracture.is_fracture(), "het eerste ledemaat is echt gebroken")
+		for p: PatientState in x.patients:
+			types[p.case_def.fracture.injury] = true; ok(p.profile.side == p.limb_key.right(1) and p.profile.leg == p.limb_key.begins_with("been") and p.case_def.fracture.side == p.profile.side, "kant en ledemaat kloppen: " + p.limb_key); ok(p.case_def.patient_name == x.patients[0].case_def.patient_name and p.case_def.story == x.patients[0].case_def.story, "zelfde persoon en verhaal")
+	print("    letsels: ", types.keys()); ok(types.size() > 8, "veel verschillende letsels")
+	var x: Session = Session.create(Session.Mode.TRAINING, 5); x.add_fall(&"daan_visser", 91, 0.0, PackedStringArray(["been_R", "arm_L", "been_L"])); x.add_patient(&"ria_van_dijk", 9, 1.0, true)
+	x.start_visit(x.next_appointment()); x.patients[0].instruct("x"); x.patients[0].instructions["hooghouden"] = 0.8; ok(x.patients[2].instruct("hooghouden") == 0.8, "advies geldt voor de hele persoon")
+	x.patients[0].trust = 0.77; x.patients[0].aid = &"krukken"; x.patients[0].log_event("gesprek", "proef", {"id": "p"}); ok(x.switch_limb(1) and x.current == 1 and x.patients[1].trust == 0.77, "wisselen neemt vertrouwen mee"); ok(x.patients[1].timeline.any(func(e: Dictionary) -> bool: return e["text"] == "proef"), "gesprek gedeeld")
+	ok(x.patients[1].burden > 0.3 and x.patients[2].burden > 0.3 and x.patients[2].aid == &"krukken", "krukken belasten arm en andere been"); x.patients[0].aid = &"rolstoel"; x.current = 0; x.sync(0); ok(x.patients[1].burden == 0.0, "rolstoel geeft rust"); ok(not x.switch_limb(3), "niet wisselen naar iemand anders")
+	Trajectories.apply_cast(x.patients[0], "A"); x.end_visit(1.0); ok(x.patients[0].hours == x.patients[2].hours and x.current == -1, "tijd loopt gelijk")
+	var y: Session = Session.from_dict(JSON.parse_string(JSON.stringify(x.to_dict()))); ok(y.limbs(1).size() == 3 and y.limbs(3).size() == 1 and y.patients[2].limb_key == "been_L" and is_equal_approx(y.patients[1].pain, x.patients[1].pain) and y.patients[1].case_def.fracture.injury == x.patients[1].case_def.fracture.injury, "opslaan en laden")
+	y.patients[1].instructions["droog_houden"] = 0.5; ok(y.patients[0].instruct("droog_houden") == 0.5, "adviezen ook na laden gedeeld")
+	x.patients[0].cast.remove_all(); x.patients[0].finish_cast(); var a: Session.Appointment = x.leave_without_plan(0); print("    zonder afspraak: ", "geen" if a == null else "%s dag %.1f ledemaat %d" % [a.kind, a.at / 24.0, a.limb]); ok(a == null or a.patient == 0, "hoort bij de persoon")
+	if a != null: x.travel(a.at); x.start_visit(a); ok(x.same(x.current, 0) and absf(x.patients[1].hours - x.patients[2].hours) < 0.3, "komt terug met alle ledematen"); x.end_visit(0.5)
+	var d: Dictionary = x.close_patient(0); ok((d["delen"] as Array).size() == 3 and float(d["samen"]) > 0.0 and x.closed[2] == 1 and x.closed[3] == 0, "nabespreking per ledemaat")
+	var alone: Session = Session.create(Session.Mode.TRAINING, 5); alone.add_fall(&"sanne_de_wit", 12, 0.0, PackedStringArray(["been_L"])); alone.start_visit(alone.next_appointment()); alone.end_visit(0.5); ok(not alone.close_patient(0).has("delen"), "een ledemaat: gewone nabespreking")
+	for m: String in ["daan", "sanne", "amir"]:
+		for l: String in HeavyFall.LIMBS:
+			var b: LimbProfile = LimbProfile.load_model(StringName("patient_%s_%s" % [m, l])); ok(b.side == l.right(1) and b.leg == l.begins_with("been") and b.nt > 60, "profiel %s %s" % [m, l])

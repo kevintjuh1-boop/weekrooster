@@ -36,7 +36,7 @@ static func tint_of(m: StringName) -> Color:
 	return Color(0.34, 0.45, 0.55) if m == &"patient_ria" else Color(0.44, 0.30, 0.36) if m == &"patient_els" else Color.WHITE
 
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s); set_manner(absi(hash([s.seed_value, "loop"])))
+	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s); set_manner(absi(hash([s.person_seed(), "loop"])))
 	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	_skin_ranges(); var p: LimbProfile = s.profile
@@ -140,7 +140,7 @@ func _target(p: ArmPose) -> Vector3:
 		ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.23, 0.795, sh.z + 0.395)
 		ArmPose.RAISED: return Vector3(sh.x + x * 0.22, 0.955, sh.z + 0.40)
 		ArmPose.SLING: return Vector3(sh.x - x * 0.15, sh.y - 0.145, sh.z + 0.205)
-	return pose.pos("lowerleg01." + state.profile.side) + Vector3(0, 0.1, -0.15)
+	return pose.pos("lowerleg01." + state.profile.side) + Vector3(x * 0.015, 0.155, -0.13)   # onderarm plat op het bovenbeen, ook met gips
 
 func _leg_goal() -> float:
 	if moves != null and moves.leg_hold >= 0.0: return moves.leg_hold
@@ -238,6 +238,7 @@ func _process(delta: float) -> void:
 	else: _solve_arm()
 	pain_flash = maxf(0.0, pain_flash - delta * 0.55)
 	if _point_t > 0.0 or _point_k > 0.0: _point(delta)
+	_solve_mates()
 	if _fist_t > 0.0: _fist_t = maxf(0.0, _fist_t - delta); flex_target = lerpf(0.18, 1.25 * state.finger_mobility, sin(_fist_t / 2.4 * PI))
 	_flex = lerpf(_flex, flex_target, 1.0 - exp(-delta * 4.0))
 	if state.profile.leg: _toes(_flex - 0.12)
@@ -255,6 +256,40 @@ func _process(delta: float) -> void:
 	expression["glimlach"] = clampf(state.trust * 1.2 - 0.55 - state.pain, 0.0, 0.7)
 	if _mood_t > 0.0:
 		_mood_t -= delta; expression[_mood] = maxf(float(expression.get(_mood, 0.0)), 0.75)
+
+# ------------------------------------------------------------------ zware val: de andere gewonde ledematen
+class Mate extends RefCounted:
+	var state: PatientState
+	var holder: Node3D
+	var view: CastView
+
+var mates: Array[Mate] = []
+
+## Toont het verband om de andere ledematen; onderzoeken en gipsen kan alleen aan het actieve ledemaat.
+func set_mates(list: Array[PatientState]) -> void:
+	for m: PatientState in list:
+		var x: Mate = Mate.new(); x.state = m; x.holder = _attach(m.profile.bone_name, "Ook_" + m.limb_key); x.view = CastView.new(); x.holder.add_child(x.view); x.view.setup(m); x.view.rebuild_all(); mates.append(x)
+		if m.profile.leg:
+			if m.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"): x.holder.add_child(WalkerView.build(m.profile, x.view))
+			elif m.cast.state.sole: x.holder.add_child(WalkerView.build(m.profile, x.view, true))
+		else: var th: ThumbView = ThumbView.new(); th.mate = m; _attach("finger1-2." + m.profile.side, "OokDuim").add_child(th); th.setup(self)
+	_solve_mates()
+
+func mate_point(i: int) -> Vector3:
+	var m: Mate = mates[i]; return m.holder.global_transform * m.state.profile.axis_point(m.state.profile.t_wrist)
+
+## Dezelfde houdingsregels als voor het actieve ledemaat, met tijdelijk een andere toestand.
+func _solve_mates() -> void:
+	if mates.is_empty(): return
+	var keep: Array = [state, arm_pose, _wrist_now, _dorsal_now, _arm_t, _turn_now, _turn_set, frag_shown, _bend_k, _leg_k]
+	for m: Mate in mates:
+		state = m.state; frag_shown = state.fracture.fragment_transform(state.profile); _bend_k = _bend_free() if state.cast.state.is_empty() else 0.12; _arm_t = 1.0; _turn_set = false; _leg_k = 0.0
+		if state.profile.leg:
+			if state.profile.long and sitting: _fixed_knee(_long_seat(0.0))
+			_bend_joint("foot." + state.profile.side)
+		else:
+			arm_pose = ArmPose.SLING if state.aid != &"" or not sitting else ArmPose.LAP; _wrist_now = _target(arm_pose); _solve_arm(); relax_fingers(state.profile.side, 0.25)
+	state = keep[0]; arm_pose = keep[1]; _wrist_now = keep[2]; _dorsal_now = keep[3]; _arm_t = keep[4]; _turn_now = keep[5]; _turn_set = keep[6]; frag_shown = keep[7]; _bend_k = keep[8]; _leg_k = keep[9]
 
 signal strained                        ## een stijf gewricht trekt aan het einde van de beweging
 var moves: Movement

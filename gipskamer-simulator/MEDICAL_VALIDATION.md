@@ -45,3 +45,8 @@ Alle waarden in `data/sim_parameters.tres` (druk, dosis, tolerantie, genezingssn
 - Gips met of zonder duim bij een scheepvormig botje: duim meestal niet nodig (Buijze 2014). Bron.
 - Bovenbeengips bij enkelletsel: geen vergelijkend onderzoek gevonden. Vereenvoudigd.
 - Snelheid van stijf worden van elleboog, knie en duim, en het effect van woorden op vertrouwen en angst: fictief.
+
+## Zware val (te valideren)
+- Welke ledematen samen gewond raken en hoe vaak: bedacht (`HeavyFall.COUNT`).
+- Extra last door een tweede letsel en de rolstoelregel bij twee gewonde benen: bedacht (`Session._burdens`).
+- Het spel slaat de opvang van een ernstig gewonde patient over. Dat staat ook in de toelichting in het spel.

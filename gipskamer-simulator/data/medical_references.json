@@ -433,5 +433,13 @@
   "url": "",
   "gewoon": "Deze getallen zijn bedacht voor het spel.",
   "bij": ""
+ },
+ "zware_val": {
+  "tekst": "Welke armen en benen bij een zware val samen gewond raken, hoeveel last ze elkaar geven en wanneer een rolstoel nodig is.",
+  "status": "fictief",
+  "bron": "Gameplayparameter",
+  "url": "",
+  "gewoon": "Bedacht voor het spel. In het echt kijkt eerst een traumateam op de spoedeisende hulp de hele patiënt na, ook hoofd, nek, borst en buik. Dat doet het spel niet na.",
+  "bij": ""
  }
 }

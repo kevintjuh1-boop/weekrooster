@@ -118,6 +118,20 @@ func _steps() -> void:
 func bench_mode(on: bool) -> void:
 	bench_ui.visible = on; goals_panel.visible = not on
 	if on: UiKit.clear(log_box); _metric_rev = -1; options()
+	limb_bar(on)
+
+var _limbs: PanelContainer
+
+## Keuzeknoppen voor de gewonde ledematen; alleen bij een zware val. Een vinkje = er is een behandeling gekozen.
+func limb_bar(on: bool) -> void:
+	if _limbs != null: _limbs.queue_free(); _limbs = null
+	if not on or game.session == null or game.session.current < 0: return
+	var l: Array[int] = game.session.limbs(game.session.current)
+	if l.size() < 2: return
+	_limbs = UiKit.panel(root, Rect2(960, 90, 0, 0)); _limbs.grow_horizontal = Control.GROW_DIRECTION_BOTH; _pad(_limbs, 8); var h: HBoxContainer = UiKit.hbox(8); _limbs.add_child(h); var g: ButtonGroup = ButtonGroup.new()
+	for i: int in l:
+		var s: PatientState = game.session.patients[i]; var done: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "behandelkeuze" and float(e["h"]) >= s.hours - 3.0)
+		var b: Button = UiKit.icon_button("check" if done else "circle", HeavyFall.NAMES[s.limb_key], func() -> void: game.switch_limb(i), true, i == game.session.current); b.button_group = g; h.add_child(b)
 
 func options() -> void:
 	_steps()
@@ -160,6 +174,8 @@ func options() -> void:
 			if game.state().aid == &"krukken":
 				var up: HBoxContainer = UiKit.hbox(6); tool_opts.add_child(up); up.add_child(UiKit.button("Korter", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(-2.5))); up.add_child(UiKit.button("Langer", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(2.5)))
 				tool_opts.add_child(UiKit.button("Meegeven", func() -> void: b.give_crutches())); tool_opts.add_child(UiKit.button("Krukken terugzetten", func() -> void: b.remove_aid(); b.set_tool(Workbench.Tool.EXAM)))
+			if game.actor.mates.size() > 0 or game.state().aid == &"rolstoel":
+				var ro: AidDefinition = GameDatabase.aid(&"rolstoel"); add.call(ro.display_name, game.state().aid == &"rolstoel", func() -> void: b.start_aid(&"rolstoel"); options()); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [ro.pros[0], ro.cons[0]], 14, UiKit.DIM, true))
 		Workbench.Tool.AID:
 			for id: StringName in GameDatabase.aids():
 				var a: AidDefinition = GameDatabase.aid(id)

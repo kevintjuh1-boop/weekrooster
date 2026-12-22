@@ -51,6 +51,8 @@ func _setup_mesh(m: MeshInstance3D) -> void:
 		var ab: AABB = m.mesh.get_aabb(); bx.size = ab.size.max(Vector3.ONE * 0.05); cs.shape = bx; cs.position = ab.get_center(); b.add_child(cs); m.add_child(b)
 		if n.begins_with("int_"):
 			b.collision_layer = 2; b.collision_mask = 0
+			if n == "int_zaag":     # dezelfde zaag als in je hand, liggend op het werkblad
+				static_meshes.erase(m); m.mesh = null; var sw: SawView = SawView.new(); m.add_child(sw); sw.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)), Vector3(0.13, 0.05, 0))
 			b.set_meta("interact", n.trim_prefix("int_")); b.set_meta("label", INTERACT.get(n.trim_prefix("int_"), n))
 
 func _door(m: MeshInstance3D) -> void:

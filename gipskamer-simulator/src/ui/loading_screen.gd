@@ -28,6 +28,7 @@ func breathe(force: bool = false) -> void:
 func _files(dir: String, out: PackedStringArray) -> void:
 	for f: String in ResourceLoader.list_directory(dir):
 		if f.ends_with("/"): _files(dir.path_join(f.trim_suffix("/")), out)
+		elif f.contains("_arm_") or f.contains("_been_"): continue   # zware val: pas laden als die patiënt er is
 		elif f.get_extension() in ["glb", "png", "jpg", "wav", "ogg", "gdshader"]: out.append(dir.path_join(f))
 
 func load_files(from: float, to: float) -> void:

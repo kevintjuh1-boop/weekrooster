@@ -7,6 +7,10 @@ const TURNS: float = 6.0
 const PAD: float = 0.0026
 const SHELL: float = 0.0050
 var _actor: PatientActor
+var mate: PatientState                ## ander gewond ledemaat dan het actieve
+
+func _st() -> PatientState: return mate if mate != null else _actor.state
+
 var _pad: MeshInstance3D
 var _shell: MeshInstance3D
 var _key: String = ""
@@ -14,7 +18,7 @@ var _key: String = ""
 func setup(a: PatientActor) -> void:
 	_actor = a; _pad = RollView._node_plain(self); _shell = RollView._node_plain(self); show_now()
 
-func _data() -> Dictionary: return _actor.state.profile.thumb
+func _data() -> Dictionary: return _st().profile.thumb
 
 ## Ring i (mag gebroken zijn): midden, e1, e2 in rustruimte.
 func _ring(f: float) -> Array[Vector3]:
@@ -32,12 +36,12 @@ func spot(k: float, a: float) -> Array[Vector3]:
 	return [global_transform * (r[0] + q * (_radius(f, a) + SHELL)), (b * r[1].cross(r[2])).normalized(), (b * q).normalized()]
 
 func show_now() -> void:
-	var t: Dictionary = _actor.state.cast.state.thumb; visible = not _actor.state.profile.leg and not t.is_empty() and float(t.get("k", 0.0)) > 0.01
+	var t: Dictionary = _st().cast.state.thumb; visible = not _st().profile.leg and not t.is_empty() and float(t.get("k", 0.0)) > 0.01
 	if not visible: return
 	var k: float = t["k"]; var id: StringName = StringName(t["m"]); var c: int = int(t["c"])
 	var key: String = "%s%d" % [id, c]
 	if key != _key: _key = key; _pad.material_override = RollView._look(&"watten", 0, 0.05); _shell.material_override = RollView._look(id, c, 0.025)
-	(_shell.material_override as ShaderMaterial).set_shader_parameter("wetness", 1.0 - _actor.state.cast.state.cure)
+	(_shell.material_override as ShaderMaterial).set_shader_parameter("wetness", 1.0 - _st().cast.state.cure)
 	_tube(_pad, k, PAD, 1.0); _tube(_shell, k, SHELL, 0.0)
 
 ## Buis tot voortgang k; de slagen tekenen zich af als een lichte spiraal. more = hoeveel ringen verder dan het gips.

@@ -27,7 +27,7 @@ func _initialize() -> void:
 	while not g.ready_done: await process_frame
 	b = g.bench; var stop: int = Time.get_ticks_msec() + _arg("duur", 45) * 1000
 	while Time.get_ticks_msec() < stop:
-		var m: int = r.randi_range(0, 3); doing = "nieuw spel %d" % m; g.new_game(m); await frames(r.randi_range(1, 4))
+		var m: int = r.randi_range(0, 3); doing = "nieuw spel %d" % m; g.new_game(m, m == Session.Mode.TRAINING and r.randf() < 0.7); await frames(r.randi_range(1, 4))
 		if m == Session.Mode.CAREER: doing = "binnenroepen"; var w: Array[Session.Appointment] = g.session.waiting(); g.call_next(false, w[r.randi_range(0, w.size() - 1)]); await frames(2)
 		var t: int = 0
 		while g.actor == null and t < 600: await process_frame; t += 1
@@ -44,6 +44,8 @@ func _initialize() -> void:
 			for i: int in r.randi_range(5, 45): mouse(at.call(lerpf(p.t_mcp - 0.02, p.t0 + 0.03, r.randf())) + Vector2(r.randf_range(-30, 30), r.randf_range(-30, 30))); await process_frame
 			mouse(b._mouse, 0)
 			if r.randf() < 0.3: b.undo()
+			var ls: Array[int] = g.session.limbs(g.session.current)
+			if ls.size() > 1 and r.randf() < 0.3: doing = "ander ledemaat"; g.switch_limb(ls[r.randi_range(0, ls.size() - 1)]); await frames(2)
 		if r.randf() < 0.5:   # netjes afronden, anders midden in het werk weg
 			doing = "afronden"; g.close_bench(); g.finish_visit(); t = 0
 			while g.busy and t < 900: await process_frame; t += 1

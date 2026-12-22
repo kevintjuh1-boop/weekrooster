@@ -20,7 +20,7 @@ static func pick(seed_value: int, child: bool = false) -> Dictionary:
 
 ## Kleren van een patient: iedere dag dat die terugkomt iets anders aan.
 static func of(s: PatientState) -> Dictionary:
-	return pick(s.seed_value + int(s.hours / 24.0) * 7919, s.fracture.child())
+	return pick(s.person_seed() + int(s.hours / 24.0) * 7919, s.fracture.child())
 
 static func _weighted(a: Array[Array], r: RandomNumberGenerator) -> Array:
 	var sum: int = 0
@@ -32,6 +32,7 @@ static func _weighted(a: Array[Array], r: RandomNumberGenerator) -> Array:
 	return a[0]
 
 static func material(model: StringName, base: Texture2D, w: Dictionary) -> ShaderMaterial:
+	model = HeavyFall.base_model(model)
 	var dir: String = "res://assets/textures/kleding/"
 	if _sizes.is_empty(): _sizes = JSON.parse_string(FileAccess.get_file_as_string(dir + "maten.json"))
 	var z: Dictionary = _sizes.get(String(model), {"top": 1.4, "broek": 1.5}); var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://src/patient/cloth.gdshader")

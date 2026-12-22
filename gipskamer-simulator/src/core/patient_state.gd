@@ -5,10 +5,14 @@ extends RefCounted
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
 	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
-	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "joint_hours", "crutch_cm", "joint_mobility", "thumb_mobility"]
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "joint_hours", "crutch_cm", "joint_mobility", "thumb_mobility", "burden"]
 
 var case_def: PatientCase
 var seed_value: int = 0
+var limb_key: String = ""           ## bij een zware val: welk ledemaat dit is (HeavyFall.LIMBS)
+var group_seed: int = 0
+var group_limbs: PackedStringArray = PackedStringArray()
+var burden: float = 0.0             ## extra belasting doordat een ander ledemaat niet meedoet (krukken met een zere arm)
 var generated: bool = false         ## casus is met CaseGenerator uit seed_value gemaakt
 var start_hour: float = 10.0        ## kloktijd bij binnenkomst
 
@@ -105,6 +109,9 @@ func kink() -> float:
 func occult() -> bool:
 	return fracture.is_fracture() and &"scafoid" in [profile.site, profile.extra_site] and hours < 9.0 * 24.0 and InjuryLibrary.roll(seed_value, "verborgen") < 0.75
 
+## Kleding, loopje en dergelijke horen bij de persoon, niet bij het ledemaat.
+func person_seed() -> int: return seed_value if limb_key == "" else group_seed
+
 func day() -> float:
 	return hours / 24.0
 
@@ -133,15 +140,18 @@ func to_dict() -> Dictionary:
 	var f: Dictionary = {}
 	for k: String in FLOATS:
 		f[k] = get(k)
-	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "gv": 2, "inj": String(case_def.fracture.injury), "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
+	return {"limb": limb_key, "gseed": group_seed, "limbs": Array(group_limbs), "case": String(case_def.id), "seed": seed_value, "gen": generated, "gv": 2, "inj": String(case_def.fracture.injury), "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
 		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "long": profile.long, "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
 
 static func from_dict(d: Dictionary) -> PatientState:
+	if String(d.get("limb", "")) != "": return _fill(HeavyFall.create(StringName(d["case"]), int(d["gseed"]), d["limb"], PackedStringArray(d["limbs"])), d)
 	var c: PatientCase = GameDatabase.patient_case(StringName(d["case"]))
 	if d.get("gen", false):
 		c = CaseGenerator.generate(c, int(d["seed"]), String(d["inj"]) if d.has("gv") else "oud")
 	var p: PatientState = PatientState.create(c, int(d["seed"]))
-	p.generated = d.get("gen", false)
+	p.generated = d.get("gen", false); return _fill(p, d)
+
+static func _fill(p: PatientState, d: Dictionary) -> PatientState:
 	p.start_hour = d["start"]
 	for k: String in FLOATS:
 		if d["f"].has(k): p.set(k, float(d["f"][k]))

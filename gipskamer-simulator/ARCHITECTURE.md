@@ -79,3 +79,10 @@ Een kindercasus heeft `fracture.age_group = "kind"`, `parent` en `parent_model`.
 
 ## Draagdoeken
 `sling.gdshader` legt weefsel, zoom, stiksel en kreukels over de doek; UV is in meters, UV2 loopt van rand tot rand. `SlingView._stack` houdt de voorste laag boven de laag op de borst.
+
+## Zware val
+Een gewond ledemaat is een gewone `PatientState`. `HeavyFall` kiest uit het startgetal de ledematen en de letsels; `Session.group` koppelt de toestanden van een persoon. `Session.sync` deelt stemming, vertrouwen, gesprekken en hulpmiddel, `_burdens` rekent uit hoeveel last de letsels elkaar geven. De agenda, het wachten en de tijd werken per persoon.
+Per ledemaat is er een eigen model (`patient_<naam>_<arm|been>_<L|R>.glb`) met de texturen van het hoofdmodel. `PatientActor.set_mates` toont het verband van de andere ledematen op het actieve model. Zwelling, bloeduitstorting en botten zie je alleen op het actieve ledemaat.
+
+## Gipszaag
+`SawView` (model: `art/blender/build_saw.py`) zet het blad in de lengterichting van het gips. Het blad draait niet rond maar trilt; twee doorschijnende kopieen geven de bewegingsonscherpte.

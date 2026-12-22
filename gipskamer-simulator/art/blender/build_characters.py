@@ -11,7 +11,11 @@ from mhlib import MH, load_pack, SRC, CACHE
 
 name, out = sys.argv[sys.argv.index("--") + 1:][:2]
 os.makedirs(out, exist_ok=True)
-cfg = json.load(open(os.path.join(mhlib.HERE, "characters.json")))[name]
+import re
+_all = json.load(open(os.path.join(mhlib.HERE, "characters.json"))); base_name = name; TRAUMA = re.fullmatch(r"(patient_\w+)_(arm|been)_([LR])", name)
+if TRAUMA:   # zware val: zelfde persoon, een ander ledemaat uitgewerkt; kleding is overal opengeknipt
+    base_name = TRAUMA[1]; cfg = dict(_all[base_name]); cfg["limb"] = "leg" if TRAUMA[2] == "been" else "arm"; cfg["side"] = TRAUMA[3]
+else: cfg = _all[name]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mh = MH()
 S = 0.1  # decimeter -> meter
@@ -93,7 +97,7 @@ def material(nm, img, alpha=False, rough=.6, color=None):
     m = bpy.data.materials.new(nm); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes["Principled BSDF"]
     bs.inputs["Roughness"].default_value = rough
     if color: bs.inputs["Base Color"].default_value = (*color, 1)
-    if img:
+    if img and not TRAUMA:   # de varianten lenen de texturen van het basismodel (Character._tex)
         t = nt.nodes.new("ShaderNodeTexImage"); t.image = image(img); nt.links.new(t.outputs[0], bs.inputs["Base Color"])
         if alpha: nt.links.new(t.outputs[1], bs.inputs["Alpha"]); m.blend_method = "CLIP"; m.alpha_threshold = .4
     m.use_backface_culling = not alpha
@@ -173,13 +177,16 @@ add_proxy("proxies/eyes_high-poly.pack", "ogen", f"eyes_{cfg['eyes']}.png", Fals
 anat = cfg.get("anatomy", False); side = cfg.get("side", "L")
 def jv(k): return Vector(B(J[k]))
 LEGP = anat and cfg.get("limb") == "leg"
-if LEGP: exec(open(os.path.join(mhlib.HERE, "leg_setup.py")).read())
-elif anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
+def sleeve(side):   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
+    global el, wr, ax, sg, forearm
     el = np.array(J[f"lowerarm01.{side}____head"]) / S; wr = np.array(J[f"wrist.{side}____head"]) / S
     ax = (wr - el) / np.linalg.norm(wr - el); sg = 1 if side == "L" else -1
     def forearm(V): return ((V - el) @ ax > -0.45) & (V[:, 0] * sg > el[0] * sg - .6)
     sh_ = np.array(J[f"upperarm01.{side}____head"]) / S; ua_ = (sh_ - el) / np.linalg.norm(sh_ - el)
     deleted[forearm(P) & ((P - el) @ ua_ < np.linalg.norm(sh_ - el) * .80)] = False   # niet onder de mouw/schouder
+    if TRAUMA:   # deze kleding dekt normaal de hele arm af: huid tot onder de afgeknipte mouw terughalen
+        aw_ = W[:, [i for n_, i in kidx.items() if n_.endswith("." + side) and n_.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))]].sum(1)
+        deleted[(aw_ > .5) & ((P - el) @ ua_ < np.linalg.norm(sh_ - el) * .80)] = False
     # korte mouw met een nette zoom: er moet ook bovenarmgips onder passen
     armg_ = {g.index for g in outfit.vertex_groups if g.name.replace("_", ".").endswith("." + side) and g.name.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))}
     isarm_ = np.array([sum(g.weight for g in v.groups if g.group in armg_) > .5 for v in outfit.data.vertices]); y2b = lambda v: Vector((v[0], -v[2], v[1]))
@@ -192,6 +199,13 @@ elif anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
             x_ = bmesh.ops.extrude_edge_only(bm, edges=ed_)["geom"]; ed_ = [e for e in x_ if isinstance(e, bmesh.types.BMEdge)]
             for v in [v for v in x_ if isinstance(v, bmesh.types.BMVert)]: q_ = v.co - c_; q_ -= no_ * q_.dot(no_); v.co += q_.normalized() * d_ - no_ * up_
     bm.to_mesh(outfit.data); bm.free()
+_order = [("arm" if not LEGP else "been", side)] if anat else []
+if TRAUMA: _order = [x_ for x_ in (("been", "L"), ("been", "R"), ("arm", "L"), ("arm", "R")) if x_ != _order[0]] + _order   # het uitgewerkte ledemaat als laatste
+_side = side
+for k_, side in _order:
+    if k_ == "been": exec(open(os.path.join(mhlib.HERE, "leg_setup.py")).read())
+    else: sleeve(side)
+side = _side
 body_keys = dict(KEYS)
 F = mh.faces; use = np.arange(13380)
 keepF = ~deleted[F].all(1)

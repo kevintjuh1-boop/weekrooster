@@ -33,10 +33,10 @@ static func dossier(g: Game, close: Callable) -> Control:
 	var fill: Callable = func() -> void:
 		UiKit.clear(booked)
 		for a: Session.Appointment in g.session.open_appointments():
-			if a.patient == g.session.current and a != g.session.visit: booked.add_child(UiKit.button("✕  %s, %s" % [Session.VISITS[a.kind], Session.clock_text(a.at)], func() -> void: a.done = true; g.session.agenda.erase(a); g.open_view("epd")))
+			if g.session.same(a.patient, g.session.current) and a != g.session.visit: booked.add_child(UiKit.button("✕  %s, %s" % [Session.VISITS[a.kind], Session.clock_text(a.at)], func() -> void: a.done = true; g.session.agenda.erase(a); g.open_view("epd")))
 	r2.add_child(UiKit.icon_button("calendar-days", "Afspraak inplannen", func() -> void:
 		var hour: float = float(g.session.patients.size() + g.session.open_appointments().size() % 6) * 0.5 + 1.0
-		var base: float = floorf((g.session.now + 8.0) / 24.0) * 24.0 - 8.0; g.session.book(g.session.current, base + days.value * 24.0 + hour, kinds[kind.selected]); s.log_event("afspraak", "%s gepland over %d dagen." % [Session.VISITS[kinds[kind.selected]], int(days.value)]); fill.call()))
+		var base: float = floorf((g.session.now + 8.0) / 24.0) * 24.0 - 8.0; g.session.book(g.session.group[g.session.current], base + days.value * 24.0 + hour, kinds[kind.selected]); s.log_event("afspraak", "%s gepland over %d dagen." % [Session.VISITS[kinds[kind.selected]], int(days.value)]); fill.call()))
 	r2.add_child(UiKit.label("Geplande afspraken (klik om te annuleren)", 16, UiKit.DIM)); r2.add_child(booked); fill.call()
 	var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; r2.add_child(sp)
 	r2.add_child(UiKit.label("Zonder vervolgafspraak gaat de patiënt naar huis. Loopt het goed, dan volgt de nabespreking als het bot de tijd heeft gehad om te genezen; bij klachten komt de patiënt terug.", 16, UiKit.DIM, true)); r2.add_child(UiKit.primary("check", "Consult afronden", g.finish_visit)); return u["root"]
@@ -47,7 +47,7 @@ static func planning(g: Game, close: Callable) -> Control:
 	var card: Callable = func(a: Session.Appointment, text: String, button: String) -> void:
 		var p: PatientState = g.session.patients[a.patient]; var pc: PanelContainer = PanelContainer.new(); pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.34, 0.12, 0.11) if a.kind == "spoed" else UiKit.CARD, 10, 16, UiKit.BAD if a.kind == "spoed" else UiKit.LINE)); v.add_child(pc)
 		var h: HBoxContainer = UiKit.hbox(24); pc.add_child(h); var t: Label = UiKit.label(Session.clock_text(a.at), 22, UiKit.ACC); t.custom_minimum_size.x = 190; h.add_child(t)
-		var x: VBoxContainer = UiKit.vbox(2); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.add_child(UiKit.label("%s, %d jaar  ·  %s" % [p.case_def.patient_name, p.case_def.age, Session.VISITS[a.kind].to_lower()], 22))
+		var x: VBoxContainer = UiKit.vbox(2); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.add_child(UiKit.label("%s, %d jaar  ·  %s" % [p.case_def.patient_name, p.case_def.age, Session.VISITS[a.kind].to_lower()] + ("  ·  zware val, ligt op de spoedeisende hulp" if p.limb_key != "" and a.kind == "intake" else ""), 22))
 		if a.note != "": x.add_child(UiKit.label(a.note, 17, UiKit.DIM, true))
 		if text != "": x.add_child(UiKit.label(text, 19, UiKit.TXT, true))
 		h.add_child(x)
@@ -57,7 +57,7 @@ static func planning(g: Game, close: Callable) -> Control:
 	if not line.is_empty():
 		v.add_child(UiKit.label("In de wachtkamer: %d" % line.size() + ("   ·   wie roep je als eerste?" if line.size() > 1 and free else ""), 22, UiKit.ACC))
 		for a: Session.Appointment in line:
-			var w: int = int((g.session.now - a.at) * 60.0); card.call(a, Triage.signs_text(g.session.patients[a.patient]) + ("  Wacht al %d minuten." % w if w >= 5 else ""), "Roep binnen" if free else "")
+			var w: int = int((g.session.now - a.at) * 60.0); card.call(a, Triage.signs_text(g.session.patients[g.session.worst_limb(a.patient)]) + ("  Wacht al %d minuten." % w if w >= 5 else ""), "Roep binnen" if free else "")
 		if line.size() > 1: v.add_child(UiKit.label("Je kunt ook zelf naar de wachtkamer lopen en vragen hoe het gaat.", 17, UiKit.DIM, true))
 	var later: Array[Session.Appointment] = g.session.open_appointments().filter(func(a: Session.Appointment) -> bool: return a != g.session.visit and not line.has(a))
 	if not later.is_empty(): v.add_child(UiKit.label("Later", 22, UiKit.ACC))
@@ -66,6 +66,7 @@ static func planning(g: Game, close: Callable) -> Control:
 	if g.session.mode == Session.Mode.SANDBOX or g.session.mode == Session.Mode.CAREER:
 		l.add_child(UiKit.label("Nieuwe patiënt aannemen", 20, UiKit.DIM)); var h2: HFlowContainer = HFlowContainer.new(); l.add_child(h2)
 		for id: StringName in Session.CASES: h2.add_child(UiKit.button(GameDatabase.patient_case(id).patient_name.get_slice(" ", 0), func() -> void: g.session.add_patient(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25, true); g.open_view("balie")))
+		for id: StringName in HeavyFall.PEOPLE: h2.add_child(UiKit.button("%s, zware val" % GameDatabase.patient_case(id).patient_name.get_slice(" ", 0), func() -> void: g.session.add_fall(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25); g.open_view("balie")))
 	return u["root"]
 
 static func stock(g: Game, close: Callable) -> Control:
@@ -217,7 +218,14 @@ static func _digit(i: int) -> Shortcut:
 	var k: InputEventKey = InputEventKey.new(); k.keycode = (KEY_1 + i) as Key; var s: Shortcut = Shortcut.new(); s.events = [k]; return s
 
 static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
-	var u: Dictionary = UiKit.screen("Nabespreking  ·  %s" % d["name"], close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var tot: float = d["total"]; var s_: LimbProfile = d["profile"]
+	var all: Dictionary = d; var parts: Array = d.get("delen", []); var pick: int = int(d.get("kies", 0))
+	if not parts.is_empty(): d = parts[pick]
+	var u: Dictionary = UiKit.screen("Nabespreking  ·  %s" % all["name"] + ("  ·  samen %d%%" % int(float(all["samen"]) * 100.0) if not parts.is_empty() else ""), close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l)
+	if not parts.is_empty():
+		var tabs: HBoxContainer = UiKit.hbox(8); l.add_child(tabs)
+		for i: int in parts.size(): tabs.add_child(UiKit.button("%s  %d%%" % [parts[i]["deel"], int(float(parts[i]["total"]) * 100.0)], func() -> void: all["kies"] = i; g.open_view("debrief", all), true, i == pick))
+	d["name"] = all["name"]
+	var tot: float = d["total"]; var s_: LimbProfile = d["profile"]
 	var hd: HBoxContainer = UiKit.hbox(24); l.add_child(hd); hd.add_child(UiKit.ring(tot, UiKit.GOOD if tot >= 0.65 else UiKit.WARN)); var hv: VBoxContainer = UiKit.vbox(4); hv.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(hv); hv.add_child(UiKit.label("Sterk gedaan" if tot >= 0.8 else "Goed op weg" if tot >= 0.65 else "Hier valt nog winst te halen", 30)); var weak: Dictionary = {}
 	for i: Dictionary in d["items"]:
 		if weak.is_empty() or float(i["score"]) < float(weak["score"]): weak = i
@@ -250,6 +258,8 @@ static func menu(g: Game) -> Control:
 		var b: Button = UiKit.icon_button(ic[i], "%s\n%s" % [Session.MODE_NAMES[i], info[i]], func() -> void: g.new_game(i as Session.Mode)); b.add_theme_constant_override("icon_max_width", 34); b.add_theme_constant_override("h_separation", 18)
 		if i == 2 and not g.playing: UiKit.fill(b, UiKit.FILL, UiKit.FILL.lightened(0.14))
 		v.add_child(b)
+		if i != 2: continue
+		var z: Button = UiKit.icon_button("triangle-alert", "Zware val\nEén patiënt met meerdere gewonde armen en benen", func() -> void: g.new_game(Session.Mode.TRAINING, true)); z.add_theme_constant_override("icon_max_width", 34); z.add_theme_constant_override("h_separation", 18); v.add_child(z)
 	v.add_child(HSeparator.new()); v.add_child(UiKit.icon_button("settings", "Instellingen: beeld, geluid en besturing", func() -> void: g.open_view("instellingen")))
 	v.add_child(UiKit.icon_button("log-out", "Afsluiten", func() -> void: g.get_tree().quit())); return c
 

@@ -1,6 +1,6 @@
 """Haar uit losse plukjes (hair cards): wortels op de hoofdhuid, gekamd volgens een kapsel, botsend met hoofd en schouders.
 Wordt uitgevoerd vanuit build_characters.py. Alles in decimeters, y omhoog, z naar voren (MakeHuman)."""
-hc = cfg["kapsel"]; hr = np.random.default_rng(int(hc.get("seed", sum(map(ord, name)))))
+hc = cfg["kapsel"]; hr = np.random.default_rng(int(hc.get("seed", sum(map(ord, base_name)))))
 ear_ = []
 for q in "lr":   # alleen de oorschelp zelf, niet de huid eromheen
     i_, d_ = mh.target(f"ears/{q}-ear-wing-incr"); m_ = np.linalg.norm(d_, axis=1); ear_.append(i_[m_ > m_.max() * .22])

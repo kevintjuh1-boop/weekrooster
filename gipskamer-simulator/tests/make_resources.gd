@@ -22,10 +22,11 @@ func _init() -> void:
 		[&"sling", "Sling", 0.5, 0.75, 0.55, 0.7, 0.18, 0.14, ["Snel om te doen", "Druk beter verdeeld"], ["Hand hangt vaak lager dan de elleboog", "Schouder beweegt minder"]],
 		[&"schouderimmobilizer", "Schouderimmobilizer", 0.45, 0.9, 0.4, 1.0, 0.3, 0.3, ["Zeer stabiel bij schouderletsel"], ["Bij polsletsel meestal meer beperking dan nodig", "Onhandig bij slapen en aankleden"]],
 		[&"collar_cuff", "Collar and cuff", 0.55, 0.4, 0.85, 0.6, 0.2, 0.12, ["Licht", "Elleboog blijft vrij"], ["Smalle band: veel druk in de nek", "Weinig steun voor een zwaar gips"]],
-		[&"krukken", "Elleboogkrukken", 0.0, 0.0, 0.55, 0.0, 0.0, 0.12, ["Je kunt lopen zonder op het zere been te staan", "Trap op en af is mogelijk"], ["Handen zijn niet vrij", "Verkeerd afgesteld geven ze zere schouders en polsen"]]]
+		[&"krukken", "Elleboogkrukken", 0.0, 0.0, 0.55, 0.0, 0.0, 0.12, ["Je kunt lopen zonder op het zere been te staan", "Trap op en af is mogelijk"], ["Handen zijn niet vrij", "Verkeerd afgesteld geven ze zere schouders en polsen"]],
+		[&"rolstoel", "Rolstoel", 0.35, 0.0, 0.0, 0.0, 0.0, 0.28, ["Armen en benen krijgen allemaal rust", "Kan ook als er een arm of beide benen gewond zijn"], ["Je bent afhankelijk van hulp", "Trap, drempels en smalle deuren zijn lastig"]]]
 	for r: Array in A:
 		var a: AidDefinition = AidDefinition.new()
-		a.id = r[0]; a.display_name = r[1]; a.elevation = r[2]; a.arm_support = r[3]; a.neck_load = r[4]; a.shoulder_restriction = r[5]; a.sleep_discomfort = r[6]; a.adl_penalty = r[7]; a.pros = PackedStringArray(r[8]); a.cons = PackedStringArray(r[9]); a.limb = "leg" if r[0] == &"krukken" else "arm"
+		a.id = r[0]; a.display_name = r[1]; a.elevation = r[2]; a.arm_support = r[3]; a.neck_load = r[4]; a.shoulder_restriction = r[5]; a.sleep_discomfort = r[6]; a.adl_penalty = r[7]; a.pros = PackedStringArray(r[8]); a.cons = PackedStringArray(r[9]); a.limb = "leg" if r[0] in [&"krukken", &"rolstoel"] else "arm"
 		ResourceSaver.save(a, "res://data/aids/%s.tres" % r[0])
 	ResourceSaver.save(SimParameters.new(), "res://data/sim_parameters.tres")
 	var f: FractureDefinition = FractureDefinition.new()

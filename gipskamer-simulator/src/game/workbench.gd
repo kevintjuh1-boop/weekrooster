@@ -66,6 +66,7 @@ var _dir: float = 0.0
 var _roll: Node3D
 var _tools: Dictionary = {}
 var _tool_node: Node3D
+var _saw_side: float = 0.0            ## kant waar de steel van de zaag heen wijst; wisselt niet tijdens het snijden
 var _light: OmniLight3D
 var _t_start: float
 var _th_start: float
@@ -110,6 +111,8 @@ func setup(a: PatientActor, s: Session, fx: Sfx) -> void:
 			t.remove_child(c); c.owner = null; _tools[String(c.name)] = c; add_child(c); (c as Node3D).visible = false
 			for i: int in (c as MeshInstance3D).mesh.get_surface_count():
 				(c as MeshInstance3D).set_surface_override_material(i, _tool_material((c as MeshInstance3D).mesh.surface_get_material(i).resource_name))
+		if _tools.has("zaag"): (_tools["zaag"] as Node).queue_free()
+		var sw: SawView = SawView.new(); sw.visible = false; add_child(sw); _tools["zaag"] = sw
 		for i: int in 2:
 			var ring: MeshInstance3D = MeshInstance3D.new(); var tm: TorusMesh = TorusMesh.new(); tm.inner_radius = 0.028; tm.outer_radius = 0.034; ring.mesh = tm
 			var rm: StandardMaterial3D = StandardMaterial3D.new(); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; rm.albedo_color = Color(0.2, 1.0, 0.7, 0.8); rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.no_depth_test = true; ring.material_override = rm; ring.visible = false; add_child(ring); _rings.append(ring)
@@ -170,7 +173,7 @@ func set_tool(t: Tool) -> void:
 func _hide_tools() -> void:
 	for k: String in _tools:
 		(_tools[k] as Node3D).visible = false
-	_roll = null; _tool_node = null; _shown_guides = ""
+	_roll = null; _tool_node = null; _saw_side = 0.0; _shown_guides = ""
 	if roll_view != null: roll_view.hide_all()
 	for h: String in hands:
 		(hands[h] as HandRig).hide_hand()
@@ -683,7 +686,7 @@ func _saw(delta: float) -> void:
 		_tool_node.visible = pointer.z >= 0.0 or _down
 	if pointer.z < 0.0 and not _down:
 		(hands["R"] as HandRig).hide_hand(); return
-	var tx: float = _axis_t(_mouse) if _down else pointer.x; var th: float = _th_start if _down else pointer.y; _tool_at(_last_t if _down else tx, th, 0.0 if _down else 0.012)
+	var tx: float = _axis_t(_mouse) if _down else pointer.x; var th: float = _th_start if _down else pointer.y; _tool_at(_last_t if _down else tx, th, -0.0025 if _down and state.cast.has_rigid() else 0.010)
 	if _down and state.cast.has_rigid():
 		var t: float = move_toward(_last_t, tx, 0.09 * delta)
 		if absf(t - _last_t) > 0.0004:
@@ -691,11 +694,20 @@ func _saw(delta: float) -> void:
 			for li: int in state.cast.state.layers.size():
 				if GameDatabase.material(state.cast.state.layers[li].material).stiffness > 0.0: actor.cast_view.refresh_layer(li, a, b, j - 2, j + 2)
 			_last_t = t; minutes += delta * 0.05
-		_tool_node.position += Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.0008
+		_tool_node.position += Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.0004
 		_dust.global_position = _surface(t, th); _dust.emitting = true; sfx.loop("zaag", false); sfx.loop("zaag_gips", true, -4.0, 0.95)
 	else: sfx.loop("zaag_gips", false); sfx.loop("zaag", _down, -6.0, 1.05)
 
 func _tool_at(t: float, th: float, lift: float) -> void:
+	if _tool_node is SawView:
+		var sw: SawView = _tool_node; var out: Vector3 = _normal(th, t); var al: Vector3 = _axis(t); var side: float = al.dot(cam.global_basis.x * 0.75 - cam.global_basis.y * 0.65)
+		if _saw_side == 0.0 or (absf(side) > 0.3 and not _down): _saw_side = signf(side + 0.001)
+		al *= _saw_side   # steel naar de speler toe, zodat je langs de zaag het blad ziet
+		var sd: Vector3 = cam.global_basis.x - al * al.dot(cam.global_basis.x); out = (out + (sd - out * sd.dot(out)) * 0.5).normalized()
+		var stem: Vector3 = sw.aim(_surface(t, th, lift), out, al, cam.global_position - _surface(t, th)); sw.visible = true; sw.running = _down
+		var lie: float = pow(absf(stem.dot(cam.global_basis.x)), 2.0); var fd: Vector3 = -cam.global_basis.x * 0.55 - cam.global_basis.z * (0.8 - 0.5 * lie) + cam.global_basis.y * 1.1 * lie;   # ligt de zaag dwars, dan grijpt de hand van onderen
+		fd = (fd - stem * fd.dot(stem)).normalized(); var pn: Vector3 = (-stem).cross(fd)
+		var hr: HandRig = hands["R"]; hr.follow = 24.0; hr.elbow = _elbow("R"); hr.curl_goal = 1.0; hr.thumb_goal = 0.7; hr.place(sw.global_transform * SawView.GRIP - pn * 0.024, fd, pn, "palm"); return
 	var n: Vector3 = _normal(th, t); var ax: Vector3 = _axis(t); var dir: Vector3 = (n * 0.55 + cam.global_basis.x * 0.85 + cam.global_basis.y * 0.15).normalized()
 	var ab: AABB = (_tool_node as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0
 	var b: Basis = Basis(Quaternion(ln, dir)); var end: Vector3 = ab.get_center(); end[long] = ab.position[long]
@@ -836,15 +848,20 @@ func give_crutches() -> void:
 	speech.emit("Zo sta ik goed." if absf(state.crutch_cm) < 2.0 else "Mijn schouders gaan er wel van omhoog." if state.crutch_cm > 0.0 else "Ik moet wel erg voorover leunen.", 2.2)
 
 func start_aid(id: StringName) -> void:
+	if state.profile.leg and id == &"rolstoel":
+		_sit_again(); state.aid = id; state.crutch_cm = 0.0; actor.loan = false; actor.update_crutches(); state.log_event("hulpmiddel", "Rolstoel geregeld."); minutes += 3.0; speech.emit("Daar kan ik voorlopig wel mee vooruit.", 2.2); return
 	if state.profile.leg:
+		if actor.mates.any(func(m: PatientActor.Mate) -> bool: return m.state.profile.leg): speech.emit("Op krukken? Maar ik heb aan beide benen iets.", 2.6); message.emit("Met twee gewonde benen kan de patiënt niet op krukken staan. Denk aan een rolstoel."); return
+		if actor.mates.size() > 0: message.emit("Let op: op krukken steunt de patiënt ook op de gewonde arm.")
 		if state.aid != id:
 			state.aid = id; state.crutch_cm = [-10.0, -7.5, 7.5, 10.0][state.seed_value % 4]; state.log_event("hulpmiddel", "Krukken gepakt.")
 		_crutch_raw = state.crutch_cm; actor.loan = false; actor.update_crutches(); set_tool(Tool.AID); sfx.play("pakken"); message.emit("Zet de grijze greep op polshoogte, met de armen losjes omlaag. Sleep omhoog of omlaag."); return
+	if GameDatabase.aid(id).limb == "leg": return
 	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("De band hangt om de nek. Breng het ene uiteinde om de elleboogzijde en het andere om de pols." if id == &"draagband" else "%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
 
 func remove_aid() -> void:
 	if state.profile.leg:
-		if state.aid != &"": state.aid = &""; state.log_event("hulpmiddel", "Krukken teruggezet."); actor.update_crutches()
+		if state.aid != &"": state.log_event("hulpmiddel", "%s teruggezet." % GameDatabase.aid(state.aid).display_name); state.aid = &""; actor.update_crutches()
 		return
 	if sling != null:
 		sling.queue_free(); sling = null

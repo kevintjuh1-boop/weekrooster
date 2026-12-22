@@ -20,6 +20,22 @@ static func talk() -> Dictionary:
 func _init(s: PatientState) -> void:
 	state = s
 	data = JSON.parse_string(FileAccess.get_file_as_string(s.case_def.dialogue_file))
+	if s.limb_key != "": _borrow(s.profile.leg)
+
+const OWN: PackedStringArray = ["wat_gebeurd", "medicatie", "thuis", "werk"]
+const NEUTRAL: Dictionary = {"hoe_gegaan": {"belast": "Eerlijk? Ik heb meer gedaan dan mocht. Stilzitten lukt me gewoon niet."}, "zorgen": {"": "Of ik straks alles weer kan. En hoelang het gaat duren.", "angstig": "Dat het verkeerd aan elkaar groeit, en dat ik er altijd last van houd."}}
+
+## Zware val: antwoorden over het lichaam passen bij het ledemaat, die over werk en thuis bij de persoon.
+func _borrow(leg: bool) -> void:
+	var own: Dictionary = data; data = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue/%s.json" % ("daan_visser" if leg else "sanne_de_wit")))
+	for t: Dictionary in data["topics"]:
+		if t["id"] in OWN:
+			for o: Dictionary in own["topics"]:
+				if o["id"] == t["id"]: t["replies"] = o["replies"]
+		for r: Dictionary in t["replies"]:
+			var k: String = "" if (r.get("if", []) as Array).is_empty() else String(r["if"][0])
+			if NEUTRAL.get(t["id"], {}).has(k): r["text"] = NEUTRAL[t["id"]][k]
+			elif t["id"] == "hoe_gegaan" and k == "": r["text"] = "Het went. Ik krijg hulp bij koken en wassen, want alleen red ik het niet."
 
 func topics(phase: String) -> Array[Dictionary]:
 	var r: Array[Dictionary] = []

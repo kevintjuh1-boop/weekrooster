@@ -51,8 +51,17 @@ func load_model(n: StringName) -> void:
 	_materials()
 
 func _tex(mi: MeshInstance3D) -> Texture2D:
-	var m: BaseMaterial3D = mi.mesh.surface_get_material(0) as BaseMaterial3D
-	return m.albedo_texture if m != null else null
+	var m: BaseMaterial3D = mi.mesh.surface_get_material(0) as BaseMaterial3D; var own: Texture2D = m.albedo_texture if m != null else null
+	if own != null or HeavyFall.base_model(model_name) == model_name: return own
+	if _lent.is_empty():   # varianten voor een zware val hebben geen eigen texturen
+		var r: Node = (load("res://assets/models/%s.glb" % HeavyFall.base_model(model_name)) as PackedScene).instantiate()
+		for x: Node in r.find_children("*", "MeshInstance3D", true, false):
+			var b: BaseMaterial3D = (x as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
+			if b != null: _lent[String(x.name)] = b.albedo_texture
+		r.free()
+	return _lent.get(String(mi.name))
+
+var _lent: Dictionary = {}
 
 func _materials() -> void:
 	for n: String in meshes:
@@ -72,7 +81,7 @@ func _materials() -> void:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.8; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var hc: Color = _brow_color(); m.albedo_color = Color(hc.r, hc.g, hc.b, 1.0) if n == "wenkbrauwen" else Color(0.5, 0.45, 0.42, 0.8)
 			if n == "wenkbrauwen": m.emission_enabled = true; m.emission_texture = null; m.emission = hc * 0.12; m.albedo_texture = _alpha_only(m.albedo_texture)
-		elif n == "kleding" and model_name != &"handen" and ResourceLoader.exists("res://assets/textures/kleding/%s.png" % model_name):
+		elif n == "kleding" and model_name != &"handen" and ResourceLoader.exists("res://assets/textures/kleding/%s.png" % HeavyFall.base_model(model_name)):
 			mi.material_override = Wardrobe.material(model_name, _tex(mi), outfit if not outfit.is_empty() else Wardrobe.pick(hash(model_name))); continue
 		elif n == "kleding" or n == "doktersjas":
 			m.albedo_color = cloth_tint if n == "kleding" else m.albedo_color

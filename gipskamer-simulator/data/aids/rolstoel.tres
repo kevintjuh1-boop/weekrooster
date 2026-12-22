@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AidDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/aid_definition.gd" id="1_b232j"]
+
+[resource]
+script = ExtResource("1_b232j")
+id = &"rolstoel"
+display_name = "Rolstoel"
+limb = "leg"
+elevation = 0.35
+adl_penalty = 0.28
+pros = PackedStringArray("Armen en benen krijgen allemaal rust", "Kan ook als er een arm of beide benen gewond zijn")
+cons = PackedStringArray("Je bent afhankelijk van hulp", "Trap, drempels en smalle deuren zijn lastig")
