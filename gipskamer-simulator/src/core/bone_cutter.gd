@@ -23,7 +23,10 @@ static func pieces(model: StringName, meshes: Dictionary, p: LimbProfile, d: Fra
 	var key: String = "%s/%s/%s/%.3f/%.2f/%.2f/%s%s%s%s/%d/%s" % [model, d.site, d.shape, d.level, d.slope, d.slope_dir, d.both, d.tip, d.forward, d.intra_articular, d.cut_seed, d.extra]
 	if _cache.has(key): return _cache[key]
 	var r: Dictionary = {}; var shaft: bool = d.site == &"schacht"; var ax: Vector3 = p.fracture_axes["axis"]; var x0: float = p.fracture_center.dot(ax)
-	if InjurySites.has(d.site): _site(r, meshes, p, d, d.site, d.shape); _keep(key, r); return r
+	if InjurySites.has(d.site):
+		_site(r, meshes, p, d, d.site, d.shape)
+		if d.extra != &"": _site(r, meshes, p, d, d.extra, "dwars")
+		_keep(key, r); return r
 	var main: String = ("tibia" if p.leg else "radius_gaaf" if d.both else "ulna") if shaft else "fibula_gaaf" if p.leg else "radius_gaaf"
 	if meshes.has(main): r[main] = _break(meshes[main], p, d, x0, d.shape, d.cut_seed)
 	if shaft and d.both:   # het tweede bot breekt een stukje hoger of lager, met een eigen vlak

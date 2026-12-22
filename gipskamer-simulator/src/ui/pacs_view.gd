@@ -3,7 +3,7 @@ extends Control
 ## Rontgenfoto's bekijken in gewone taal: zoomen, schuiven, meten, oordelen en vergelijken met eerdere foto's.
 
 signal closed
-signal request_image(view: String)
+signal request_image(view: String, area: String)
 
 class Pane extends ColorRect:
 	var rec: Dictionary = {}
@@ -29,7 +29,7 @@ class Pane extends ColorRect:
 	func to_uv(p: Vector2) -> Vector2: return (p / size - Vector2(0.5, 0.5)) / zoom + Vector2(0.5, 0.5) - pan
 	func to_px(u: Vector2) -> Vector2: return ((u + pan - Vector2(0.5, 0.5)) * zoom + Vector2(0.5, 0.5)) * size
 	func mm(a: Vector2, b: Vector2) -> float:
-		var d: Vector2 = (b - a) * Vector2(float(RadiologySystem.SIZE.x) / float(RadiologySystem.SIZE.y), 1.0) * RadiologySystem.height(owner_view.state.profile); return d.length() * 1000.0
+		var d: Vector2 = (b - a) * Vector2(float(RadiologySystem.SIZE.x) / float(RadiologySystem.SIZE.y), 1.0) * RadiologySystem.area_height(owner_view.state.profile, rec.get("gebied", "")); return d.length() * 1000.0
 	func _gui_input(e: InputEvent) -> void:
 		if rec.is_empty(): return
 		if e is InputEventMouseButton:
@@ -68,7 +68,7 @@ class Overlay extends Control:
 			else:
 				draw_line(pane.to_px(p[0]), pane.to_px(p[1]), c, 2.0, true); draw_line(pane.to_px(p[2]), pane.to_px(p[3]), c, 2.0, true); draw_string(f, pane.to_px(p[3]) + Vector2(8, -6), "%.0f°" % pane.angle_of(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
 		if pane.owner_view.show_where:
-			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile)); var rad: float = (0.036 if pane.owner_view.state.profile.shaft else 0.021) / RadiologySystem.height(pane.owner_view.state.profile) * size.y * pane.zoom
+			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile, pane.rec.get("gebied", ""))); var rad: float = (0.036 if pane.owner_view.state.profile.shaft else 0.021) / RadiologySystem.height(pane.owner_view.state.profile) * size.y * pane.zoom
 			draw_arc(q0, rad, 0.0, TAU, 64, UiKit.WARN, 2.5, true); draw_string(f, q0 + Vector2(rad + 10, 6), "Kijk hier", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.WARN)
 		for q: Vector2 in pane.pts: draw_circle(pane.to_px(q), 4.0, UiKit.WARN)
 
@@ -83,6 +83,7 @@ var panes: Array[Pane] = []
 var target: int = 0
 var _list: VBoxContainer
 var _note: Label
+var area: String = ""                  ## gebied voor de volgende foto
 
 func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 	state = s; set_anchors_preset(Control.PRESET_FULL_RECT); side_mark = s.profile.side
@@ -92,8 +93,11 @@ func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 	l.add_child(UiKit.label("Foto's", 22, UiKit.ACC)); _list = UiKit.scroll(l)
 	if can_request:
 		l.add_child(UiKit.label("Nieuwe foto maken", 18, UiKit.DIM))
+		area = RadiologySystem.home(s.profile); var ar: HBoxContainer = HBoxContainer.new(); l.add_child(ar); var ag: ButtonGroup = ButtonGroup.new(); var names: Dictionary = RadiologySystem.areas(s.profile.leg)
+		for k: String in names:
+			var ab: Button = UiKit.button(names[k], func() -> void: area = k, true, k == area); ab.button_group = ag; ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ar.add_child(ab)
 		for v: String in RadiologySystem.VIEWS:
-			l.add_child(UiKit.button(RadiologySystem.view_name(v, s.profile.leg), func() -> void: request_image.emit(v)))
+			l.add_child(UiKit.button(RadiologySystem.view_name(v, s.profile.leg), func() -> void: request_image.emit(v, area)))
 	else: l.add_child(UiKit.label("Nieuwe foto's maak je op de röntgenafdeling.", 16, UiKit.DIM, true))
 	for i: int in 2:
 		var v2: VBoxContainer = UiKit.vbox(6); body.add_child(v2); var p: Pane = Pane.new(); p.owner_view = self; v2.add_child(p); panes.append(p)
@@ -124,7 +128,7 @@ func expected() -> int:
 	return 4 if not state.fracture.is_fracture() else 3 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2
 
 func explain(r: Dictionary) -> void:
-	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg, state.fracture.child(), state.profile.shaft, state.profile.site)
+	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg, state.fracture.child(), state.profile.shaft, state.profile.site) if r.get("gebied", "") == "" else String(Words.AREA_HELP[r["gebied"]])
 
 func when(r: Dictionary) -> String:
 	return "dag %d%s" % [int(float(r["hour"]) / 24.0) + 1, ", in gips" if r["cast"] else ""]
@@ -133,7 +137,7 @@ func refresh(show_last: bool = true) -> void:
 	UiKit.clear(_list)
 	for i: int in range(state.images.size() - 1, -1, -1):
 		var r: Dictionary = state.images[i]
-		_list.add_child(UiKit.button("%s · %s" % [RadiologySystem.view_name(r["view"], state.profile.leg), when(r)], func() -> void: panes[target].show_image(r); target = 1 - target; explain(r)))
+		_list.add_child(UiKit.button("%s, %s · %s" % [RadiologySystem.areas(state.profile.leg)[r.get("gebied", "") if r.get("gebied", "") != "" else RadiologySystem.home(state.profile)], RadiologySystem.view_name(r["view"], state.profile.leg).to_lower(), when(r)], func() -> void: panes[target].show_image(r); target = 1 - target; explain(r)))
 	if state.images.is_empty(): _list.add_child(UiKit.label("Nog geen foto's.", 18, UiKit.DIM))
 	elif show_last:
 		var n: int = state.images.size(); panes[0].show_image(state.images[n - 2 if n > 1 else 0]); panes[1].show_image(state.images[n - 1] if n > 1 else {}); explain(state.images[n - 1])

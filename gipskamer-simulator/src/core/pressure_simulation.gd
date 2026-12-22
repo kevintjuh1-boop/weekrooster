@@ -150,7 +150,7 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 		var hand: float = SimUtil.sat((p.row_t(last_row) - p.t_wrist) / ((p.t_mcp - p.t_wrist) * 0.62))
 		s.length_score = 0.5 * forearm + 0.5 * hand
 	s.joint_fixed = p.long and s.coverage[20] + s.coverage[22] > 0.9 and s.coverage[24] + s.coverage[26] > 0.3
-	s.need_joint = p.need_joint; s.thumb_factor = 1.0 if p.site != &"duim" or st.thumb_fixed() else 0.4
+	s.need_joint = p.need_joint; s.thumb_factor = 1.0 if &"duim" not in [p.site, p.extra_site] or st.thumb_fixed() else 0.4
 	if InjurySites.near_joint(p.site) and p.site != &"radiuskop":   # hier telt alleen of elleboog of knie stil zit, niet de pols of enkel
 		s.joint_hold = SimUtil.sat(((s.coverage[20] + s.coverage[21] + s.coverage[22] + s.coverage[23]) * 0.125 + (s.coverage[24] + s.coverage[25] + s.coverage[26] + s.coverage[27]) * 0.0625 + (s.coverage[0] + s.coverage[1] + s.coverage[2] + s.coverage[3]) * 0.0625) / 0.6) if p.long else 0.0
 	s.wrist_support = float(wrist_rig) / maxi(1, wrist_cells)

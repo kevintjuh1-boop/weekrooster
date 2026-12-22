@@ -33,6 +33,13 @@ static func fit(t: String, leg: bool) -> String:
 
 ## Zit het letsel midden in de onderarm of het onderbeen, dan heet de zere plek ook zo (na fit).
 static func place(t: String, p: LimbProfile) -> String:
+	if p.extra_site == &"": return _place(t, p)
+	var more: String = InjurySites.ALL[p.extra_site]["waar"]; var hit: String = ""
+	for x: String in ["aan de buitenkant van mijn enkel", "net boven mijn pols", "bij mijn pols"]:
+		if hit == "" and t.contains(x): hit = x; t = t.replace(x, x + "\u2063")
+	return _place(t, p).replace("\u2063", "" if hit == "" else ", en ook " + more)
+
+static func _place(t: String, p: LimbProfile) -> String:
 	if p.site != &"":
 		var z: Dictionary = InjurySites.ALL[p.site]; var w: String = z["waar"]; var k: String = z["plek"]
 		for x: Array in ([["aan de buitenkant van mijn enkel", w], ["mijn enkel", "mijn knie"], ["de enkel", k], ["De enkel", "De knie"], ["enkelbreuk", "kniebreuk"]] if p.leg else [["net boven mijn pols", w], ["bij mijn pols", w], ["vlak boven de pols", "bij " + k]] + ([["mijn pols", "mijn elleboog"], ["de pols", k], ["De pols", "De elleboog"]] if InjurySites.near_joint(p.site) else [])): t = t.replace(x[0], x[1])
@@ -40,6 +47,8 @@ static func place(t: String, p: LimbProfile) -> String:
 	if not p.shaft: return t
 	for x: Array in ([["aan de buitenkant van mijn enkel", "midden op mijn scheenbeen"], ["de enkel", "het onderbeen"], ["De enkel", "Het onderbeen"], ["mijn enkel", "mijn onderbeen"], ["enkelbreuk", "onderbeenbreuk"]] if p.leg else [["net boven mijn pols", "midden op mijn onderarm"], ["bij mijn pols", "midden op mijn onderarm"], ["bij de pols", "in mijn onderarm"], ["vlak boven de pols", "midden in de onderarm"], ["de pols", "de onderarm"], ["De pols", "De onderarm"], ["mijn pols", "mijn onderarm"]]): t = t.replace(x[0], x[1])
 	return t
+
+const AREA_HELP: Dictionary = {"elleboog": "De elleboog. Volg de rand van elk bot: de punt van de elleboog, het ronde kopje van het spaakbeen en het bovenarmbot. Elke rand hoort zonder onderbreking door te lopen.", "knie": "De knie. Kijk naar de knieschijf (het losse ronde bot voorop) en naar de randen van het bovenbeen en het scheenbeen.", "pols": "De pols en de duim. Kijk naar het uiteinde van het spaakbeen, de kleine handwortelbotjes en het onderste bot van de duim.", "enkel": "De enkel. Kijk naar de knobbels aan beide kanten en of de ruimte rond het gewricht overal even breed is.", "schacht": "Het middenstuk. Volg elk bot van boven naar beneden: de rand hoort strak en recht door te lopen."}
 
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
 static func xray_help(view: String, leg: bool, child: bool = false, shaft: bool = false, site: StringName = &"") -> String:

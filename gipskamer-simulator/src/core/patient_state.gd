@@ -103,7 +103,7 @@ func kink() -> float:
 
 ## Een breuk in dit handwortelbotje is op de eerste foto's vaak nog niet te zien; na ruim een week wel, doordat de breukrand oplost.
 func occult() -> bool:
-	return fracture.is_fracture() and profile.site == &"scafoid" and hours < 9.0 * 24.0 and InjuryLibrary.roll(seed_value, "verborgen") < 0.75
+	return fracture.is_fracture() and &"scafoid" in [profile.site, profile.extra_site] and hours < 9.0 * 24.0 and InjuryLibrary.roll(seed_value, "verborgen") < 0.75
 
 func day() -> float:
 	return hours / 24.0

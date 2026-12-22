@@ -253,9 +253,9 @@ func operate_fracture() -> void:
 		s.cast.remove_all(); s.finish_cast(); s.fracture.operate(s.hours); s.pain = SimUtil.sat(s.pain * 0.8); s.edema = SimUtil.sat(s.edema + 0.08); s.constriction = 0.0; s.log_event("operatie", "Geopereerd: het bot is vastgezet met een plaat, schroeven of pennen."); bench.minutes += 90.0; actor.apply_profile(); actor.sync_state(), 2.4)
 	busy = false; hud.notify_text("De operatie is goed gegaan. Maak een controlefoto en geef het verband dat nu past.")
 
-func take_image(v: String) -> void:
+func take_image(v: String, area: String = "") -> void:
 	if busy: return
-	busy = true; sfx.play("rontgen"); await radiology.acquire(state(), v, SimUtil.noise(state().seed_value, "pos%d" % state().images.size()) * 4.0); bench.minutes += 3.0; busy = false
+	busy = true; sfx.play("rontgen"); await radiology.acquire(state(), v, SimUtil.noise(state().seed_value, "pos%d" % state().images.size()) * 4.0, area); bench.minutes += 3.0; busy = false
 	if view is PacsView: (view as PacsView).refresh()
 
 # ------------------------------------------------------------------ schermen

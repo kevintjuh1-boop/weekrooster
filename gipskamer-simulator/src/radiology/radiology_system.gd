@@ -61,11 +61,32 @@ static func offset(p: LimbProfile) -> float:
 	if p.site != &"": return 0.0
 	return 0.022 if not p.shaft else 0.0 if p.leg else 0.02
 
+## Gebieden waarvan een foto gemaakt kan worden. Het gebied met het hoofdletsel is de gewone foto ("").
+static func areas(leg: bool) -> Dictionary:
+	return {"enkel": "Enkel", "schacht": "Onderbeen", "knie": "Knie"} if leg else {"pols": "Pols en duim", "schacht": "Onderarm", "elleboog": "Elleboog"}
+
+static func home(p: LimbProfile) -> String:
+	return ("knie" if p.leg else "elleboog") if InjurySites.near_joint(p.site) else "schacht" if p.shaft else "enkel" if p.leg else "pols"
+
+static func _area_of(p: LimbProfile, site: StringName) -> String:
+	return ("knie" if p.leg else "elleboog") if InjurySites.near_joint(site) else "enkel" if p.leg else "pols"
+
+static func area_height(p: LimbProfile, a: String) -> float:
+	if a == "" or a == home(p): return height(p)
+	return {"enkel": HEIGHT_M, "pols": 0.185, "knie": 0.26, "elleboog": 0.20}.get(a, HEIGHT_SHIN if p.leg else 0.205)
+
+static func area_center(p: LimbProfile, a: String) -> Vector3:
+	if a == "" or a == home(p): return p.fracture_center + ((p.fracture_axes if p.site == &"" else p.view_axes)["axis"] as Vector3) * offset(p)
+	if a == "knie": return p.points["knieschijf"]
+	if a == "elleboog": return p.joint
+	return p.axis_point(p.t_wrist) + p.axis * (0.018 if a == "pols" else 0.0) if a != "schacht" else p.axis_point(lerpf(p.t_base, p.t_wrist, 0.5))
+
 ## Bouwt de scene voor de huidige toestand.
-func _build(s: PatientState, view: String = "") -> void:
+func _build(s: PatientState, view: String = "", area: String = "") -> void:
 	for c: Node in root.get_children():
 		root.remove_child(c); c.free()
-	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var fb: Transform3D = s.fracture.bone_transform(p); var cut: Dictionary = {} if s.occult() else BoneCutter.pieces(s.case_def.model, src, p, s.case_def.fracture); var joint: bool = InjurySites.near_joint(p.site); var up: Transform3D = _upper(p, joint and view == "LAT" and not p.leg, s.summary.rigid_present); var q: float = float(s.traits.get("bone_quality", 0.5))
+	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var fb: Transform3D = s.fracture.bone_transform(p); var cut: Dictionary = BoneCutter.pieces(s.case_def.model, src, p, s.case_def.fracture).duplicate(); if s.occult(): cut.erase("scaphoid")
+	var joint: bool = (home(p) if area == "" else area) in ["knie", "elleboog"]; var up: Transform3D = _upper(p, joint and view == "LAT" and not p.leg, s.summary.rigid_present); var q: float = float(s.traits.get("bone_quality", 0.5))
 	var expo: float = clampf(0.0195 / p.radius[p.cell(int(p.t_row(p.t_fracture)), p.na / 4)], 0.58, 0.9) if p.leg else 1.0   # belichting past zich aan de dikte van het been aan
 	for n: String in p.bone_map:
 		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
@@ -138,16 +159,17 @@ func _break_points(src: Dictionary, p: LimbProfile, d: FractureDefinition) -> Ar
 	return r
 
 ## Neemt een beeld op en voegt het toe aan het dossier. wobble = positioneringsfout (graden).
-func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
-	_build(s, view)
-	var p: LimbProfile = s.profile; var va: Dictionary = p.fracture_axes if p.site == &"" else p.view_axes; var ax: Vector3 = va["axis"]; var dv: Vector3 = va["dorsal"]; var rv: Vector3 = va["radial"]
+func acquire(s: PatientState, view: String, wobble: float = 0.0, area: String = "") -> Dictionary:
+	var p: LimbProfile = s.profile; if area == home(p): area = ""
+	_build(s, view, area)
+	var va: Dictionary = p.fracture_axes if p.site == &"" and area == "" else p.view_axes; var joint: bool = (home(p) if area == "" else area) == "elleboog"; var ax: Vector3 = va["axis"]; var dv: Vector3 = va["dorsal"]; var rv: Vector3 = va["radial"]
 	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
 	if p.leg: from = (rv + dv * 0.27).normalized() if view == "PA" else dv if view == "LAT" else (rv + dv * 0.8).normalized()   # van voren met de voet iets naar binnen gedraaid: het kuitbeen komt vrij
-	if InjurySites.near_joint(p.site) and not p.leg:   # elleboog: van opzij haaks gebogen, van voren gestrekt
+	if joint:   # elleboog: van opzij haaks gebogen, van voren gestrekt
 		var straight: Vector3 = p.upper_axis.cross(dv).normalized(); if straight.dot(rv) < 0.0: straight = -straight
 		if p.long and s.summary.rigid_present: straight = (rv - ax * 0.9).normalized()   # in een haaks gips kan de arm niet recht: schuin van voren
 		from = dv if view == "LAT" else straight if view == "PA" else (straight + dv * 0.8).normalized()
-	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = p.fracture_center + ax * offset(p); cam.size = height(p)
+	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = area_center(p, area); cam.size = area_height(p, area)
 	cam.global_transform = Transform3D(Basis(), c + from * 0.9).looking_at(c, -ax if p.leg else ax)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
@@ -155,16 +177,19 @@ func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
 	var img: Image = vp.get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	img.convert(Image.FORMAT_RGBH)
-	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "hour": s.hours, "cast": s.summary.rigid_present, "verborgen": s.occult(), "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
+	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "gebied": area, "hour": s.hours, "cast": s.summary.rigid_present, "verborgen": s.occult(), "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
 	img.save_exr(r["file"])
-	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s (simulatiebeeld)." % view_name(view, s.profile.leg).to_lower(), {"view": view})
+	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s, %s (simulatiebeeld)." % [String(areas(p.leg)[area if area != "" else home(p)]).to_lower(), view_name(view, p.leg).to_lower()], {"view": view, "gebied": area if area != "" else home(p)})
 	return r
 
 static func view_name(v: String, leg: bool) -> String:
 	return "Van voren" if leg and v == "PA" else VIEWS[v]
 
-## Plek van de meest gebroken zone op elke foto (0..1).
-static func focus_uv(p: LimbProfile) -> Vector2:
+## Plek van de meest gebroken zone op elke foto (0..1). Buiten beeld (-9) als er in dit gebied niets te zien is.
+static func focus_uv(p: LimbProfile, area: String = "") -> Vector2:
+	if area != "" and area != home(p):
+		if p.extra_site == &"" or _area_of(p, p.extra_site) != area: return Vector2(-9, -9)
+		var c: Vector3 = InjurySites.frame(p, p.extra_site).center - area_center(p, area); return Vector2(0.5, 0.5 + (1.0 if p.leg else -1.0) * c.dot(p.axis) / area_height(p, area))
 	return Vector2(0.5, 0.5 + (-1.0 if p.leg else 1.0) * offset(p) / height(p))
 
 static func load_texture(r: Dictionary) -> Texture2D:
