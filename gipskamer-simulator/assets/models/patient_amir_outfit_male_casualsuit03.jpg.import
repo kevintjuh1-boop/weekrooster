@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwwq57mhl6s50"
-path="res://.godot/imported/patient_amir_outfit_male_casualsuit03.jpg-c5f4e50663f485191f9cd6aee01dff37.ctex"
+path.bptc="res://.godot/imported/patient_amir_outfit_male_casualsuit03.jpg-c5f4e50663f485191f9cd6aee01dff37.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a669e0bfa2cd77771f8c12c9e673cba"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_amir_outfit_male_casualsuit03.jpg"
-dest_files=["res://.godot/imported/patient_amir_outfit_male_casualsuit03.jpg-c5f4e50663f485191f9cd6aee01dff37.ctex"]
+dest_files=["res://.godot/imported/patient_amir_outfit_male_casualsuit03.jpg-c5f4e50663f485191f9cd6aee01dff37.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

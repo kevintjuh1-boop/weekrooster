@@ -137,7 +137,7 @@ static func dialogue(g: Game, close: Callable) -> Control:
 		if t["group"] != last: last = t["group"]; list.add_child(UiKit.label(last, 18, UiKit.DIM))
 		var b: Button = UiKit.button(("✓ " if g.dialogue.asked.has(t["id"]) else "") + t["say"], func() -> void: pass); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 420; b.add_theme_font_size_override("font_size", 18); list.add_child(b)
 		b.pressed.connect(func() -> void:
-			var r: Dictionary = g.dialogue.ask(t); said.text = "“%s”" % r["reply"]; g.actor.say(clampf(String(r["reply"]).length() * 0.055, 1.0, 7.0)); g.sfx.play("hmm", g.actor.global_position + Vector3(0, 1.2, 0), -8.0); g.bench.minutes += 0.6
+			var r: Dictionary = g.dialogue.ask(t); said.text = "“%s”" % r["reply"]; g.actor.say(clampf(String(r["reply"]).length() * 0.055, 1.0, 7.0)); g.bench.minutes += 0.6
 			if r["mood"] != "": g.actor.mood(r["mood"])
 			if not b.text.begins_with("✓"): b.text = "✓ " + b.text)
 	return c
@@ -164,6 +164,7 @@ static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
 static func menu(g: Game) -> Control:
 	var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); var p: PanelContainer = UiKit.panel(c, Rect2(110, 130, 620, 820)); var v: VBoxContainer = UiKit.vbox(12); p.add_child(v)
 	v.add_child(UiKit.label("Gipskamer Simulator 3D", 42)); v.add_child(UiKit.label("Educatieve simulatie. Geen hulpmiddel voor echte patiëntenzorg.", 18, UiKit.DIM, true)); v.add_child(HSeparator.new())
+	if g.guard.crashed() and not g.playing: v.add_child(UiKit.label("Het spel is de vorige keer niet goed afgesloten bij: %s. Het start nu in een venster met laag beeld. Loopt dat goed, zet het beeld dan bij Instellingen weer hoger." % g.guard.last_step, 17, UiKit.WARN, true))
 	if g.playing: v.add_child(UiKit.button("Verder spelen", g.resume)); v.add_child(UiKit.button("Opslaan", g.save_game))
 	if SaveSystem.exists("sessie"): v.add_child(UiKit.button("Opgeslagen spel laden", g.load_game))
 	var info: PackedStringArray = ["Een dag met drie patiënten die weken later terugkomen", "Zelf patiënten kiezen, alles vrij", "Met uitleg, een drukkaart en een blik op spieren en botten", "Zonder hulp, met eindoordeel"]

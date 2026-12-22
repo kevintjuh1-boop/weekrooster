@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wj7p07pi6mmv"
-path="res://.godot/imported/ouder_karin_hair_toigo_inverted_bob.png-8db5e6c0706f721abe676733d9400d4e.ctex"
+path.bptc="res://.godot/imported/ouder_karin_hair_toigo_inverted_bob.png-8db5e6c0706f721abe676733d9400d4e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "396a6b73e9ddb562738e69e1b66a153d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ouder_karin_hair_toigo_inverted_bob.png"
-dest_files=["res://.godot/imported/ouder_karin_hair_toigo_inverted_bob.png-8db5e6c0706f721abe676733d9400d4e.ctex"]
+dest_files=["res://.godot/imported/ouder_karin_hair_toigo_inverted_bob.png-8db5e6c0706f721abe676733d9400d4e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

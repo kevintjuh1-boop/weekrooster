@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgyvf0m4lxyta"
-path="res://.godot/imported/patient_henk_outfit_shoes05.jpg-0ce86e3c9d0027b1d044bcb963e06069.ctex"
+path.bptc="res://.godot/imported/patient_henk_outfit_shoes05.jpg-0ce86e3c9d0027b1d044bcb963e06069.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b41e37ebf268f77a3367444f3d83bc50"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_henk_outfit_shoes05.jpg"
-dest_files=["res://.godot/imported/patient_henk_outfit_shoes05.jpg-0ce86e3c9d0027b1d044bcb963e06069.ctex"]
+dest_files=["res://.godot/imported/patient_henk_outfit_shoes05.jpg-0ce86e3c9d0027b1d044bcb963e06069.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

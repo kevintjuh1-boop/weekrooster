@@ -4,7 +4,7 @@ extends RefCounted
 
 const FILE: String = "user://instellingen.cfg"
 const DEFAULTS: Dictionary = {
-	"beeld/niveau": 2, "beeld/venster": 0, "beeld/resolutie": 2, "beeld/schaal": 1.0, "beeld/vsync": true, "beeld/max_fps": 0, "beeld/helderheid": 1.0, "beeld/gezichtsveld": 72.0, "beeld/toon_fps": false,
+	"beeld/niveau": 1, "beeld/venster": 0, "beeld/resolutie": 2, "beeld/schaal": 1.0, "beeld/vsync": true, "beeld/max_fps": 0, "beeld/helderheid": 1.0, "beeld/gezichtsveld": 72.0, "beeld/toon_fps": false, "beeld/automatisch": true,
 	"geluid/algemeen": 0.9, "geluid/effecten": 0.9, "geluid/stemmen": 0.9, "geluid/omgeving": 0.7, "geluid/dempen": false,
 	"besturing/gevoeligheid": 0.0022, "besturing/omkeren": false, "besturing/hulp": true, "besturing/tempo": 1.0}
 const WINDOWS: PackedStringArray = ["Volledig scherm (randloos)", "Volledig scherm (exclusief)", "Venster"]
@@ -19,6 +19,7 @@ func load_file() -> void:
 	for k: String in DEFAULTS:
 		var x: Variant = c.get_value(k.get_slice("/", 0), k.get_slice("/", 1), DEFAULTS[k])
 		if typeof(x) == typeof(DEFAULTS[k]) or (x is float and DEFAULTS[k] is int) or (x is int and DEFAULTS[k] is float): v[k] = type_convert(x, typeof(DEFAULTS[k]))
+	if not c.has_section_key("beeld", "automatisch"): v["beeld/niveau"] = mini(int(v["beeld/niveau"]), 1)   # versie 6 en ouder begonnen te zwaar
 	if c.has_section_key("muis", "gevoeligheid") and not c.has_section_key("besturing", "gevoeligheid"): v["besturing/gevoeligheid"] = float(c.get_value("muis", "gevoeligheid"))
 
 func save_file() -> void:

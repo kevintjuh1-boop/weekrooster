@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmq6cen4f3j2u"
-path="res://.godot/imported/patient_daan_eyes_green.png-08e96b88da08f69b9eadf8a1ddc67b38.ctex"
+path.bptc="res://.godot/imported/patient_daan_eyes_green.png-08e96b88da08f69b9eadf8a1ddc67b38.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "477d7085b544573180adbc99535a9b16"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_daan_eyes_green.png"
-dest_files=["res://.godot/imported/patient_daan_eyes_green.png-08e96b88da08f69b9eadf8a1ddc67b38.ctex"]
+dest_files=["res://.godot/imported/patient_daan_eyes_green.png-08e96b88da08f69b9eadf8a1ddc67b38.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

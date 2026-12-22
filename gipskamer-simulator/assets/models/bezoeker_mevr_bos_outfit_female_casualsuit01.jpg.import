@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tptyxqb2rhgi"
-path="res://.godot/imported/bezoeker_mevr_bos_outfit_female_casualsuit01.jpg-36a3e3d363cdcfea3eb6b1c1b7dfe684.ctex"
+path.bptc="res://.godot/imported/bezoeker_mevr_bos_outfit_female_casualsuit01.jpg-36a3e3d363cdcfea3eb6b1c1b7dfe684.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "10b1995c550e17169542f95fb892f7b4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bezoeker_mevr_bos_outfit_female_casualsuit01.jpg"
-dest_files=["res://.godot/imported/bezoeker_mevr_bos_outfit_female_casualsuit01.jpg-36a3e3d363cdcfea3eb6b1c1b7dfe684.ctex"]
+dest_files=["res://.godot/imported/bezoeker_mevr_bos_outfit_female_casualsuit01.jpg-36a3e3d363cdcfea3eb6b1c1b7dfe684.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

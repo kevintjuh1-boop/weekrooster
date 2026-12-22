@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b82nch0egmwtn"
-path="res://.godot/imported/patient_daan_skin_young_caucasian_male2_bare.jpg-e905b3049bc6ebed6d33340cc2c6d98b.ctex"
+path.bptc="res://.godot/imported/patient_daan_skin_young_caucasian_male2_bare.jpg-e905b3049bc6ebed6d33340cc2c6d98b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5c369fb77c24f3db55b0f28cf873a656"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_daan_skin_young_caucasian_male2_bare.jpg"
-dest_files=["res://.godot/imported/patient_daan_skin_young_caucasian_male2_bare.jpg-e905b3049bc6ebed6d33340cc2c6d98b.ctex"]
+dest_files=["res://.godot/imported/patient_daan_skin_young_caucasian_male2_bare.jpg-e905b3049bc6ebed6d33340cc2c6d98b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

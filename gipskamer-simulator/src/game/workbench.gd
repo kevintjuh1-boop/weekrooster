@@ -168,7 +168,7 @@ func _hide_tools() -> void:
 	for r: MeshInstance3D in _rings:
 		r.visible = false
 	if sfx != null:
-		sfx.loop("zaag", false); sfx.loop("wikkel", false)
+		sfx.stop_loops()
 
 # ------------------------------------------------------------------ invoer
 func _unhandled_input(e: InputEvent) -> void:
@@ -238,13 +238,13 @@ func _press() -> void:
 				h.x = _axis_t(_mouse); _snapshot(); _dirty = true
 				if h.x < state.profile.t_wrist and not assist:
 					message.emit("Begin bij de hand: trek de kous vanaf de knokkels richting de elleboog.")
-				_t_start = minf(h.x, state.profile.t_mcp - 0.002) if h.x < state.profile.t_wrist and not assist else state.profile.t_mcp - 0.002; state.cast.pull_stockinette(&"tricot", _t_start - 0.01, _t_start, state.hours); _t_low = _t_start - 0.01; actor.cast_view.queue_all(); sfx.play("wikkel")
+				_t_start = minf(h.x, state.profile.t_mcp - 0.002) if h.x < state.profile.t_wrist and not assist else state.profile.t_mcp - 0.002; state.cast.pull_stockinette(&"tricot", _t_start - 0.01, _t_start, state.hours); _t_low = _t_start - 0.01; actor.cast_view.queue_all(); sfx.play("stof")
 			else: _down = false
 		Tool.WRAP: _start_roll()
 		Tool.SPLINT:
 			if (h.z >= 0.0 or (assist and _near_arm(_mouse))) and session.use_stock(&"spalk"):
 				if assist: h = Vector3(minf(_axis_t(_mouse), state.profile.t_mcp - 0.008), PI if state.profile.leg else 0.0 if h.z < 0.0 or cos(h.y) >= 0.0 else PI, 0.0)   # rugzijde of handpalmzijde, recht op de arm
-				_snapshot(); _t_start = h.x; _th_start = h.y; _last_t = h.x; state.cast.place_splint(&"spalk", h.y, _splint_w(), h.x - 0.01, h.x + 0.01, state.hours); _new_rigid = true; sfx.play("water")
+				_snapshot(); _t_start = h.x; _th_start = h.y; _last_t = h.x; state.cast.place_splint(&"spalk", h.y, _splint_w(), h.x - 0.01, h.x + 0.01, state.hours); _new_rigid = true; sfx.play("water"); sfx.play("spalk")
 			else: _down = false
 		Tool.SAW:
 			if h.z >= 0.0:
@@ -254,7 +254,7 @@ func _press() -> void:
 			else: _down = false
 		Tool.TRIM:
 			if h.z >= 0.0 and not state.cast.state.is_empty():
-				_snapshot(); state.cast.trim(h.x, h.x > (state.profile.t0 + state.profile.t1) * 0.5); _rebuild(); sfx.play("wikkel"); message.emit("Rand ingekort.")
+				_snapshot(); state.cast.trim(h.x, h.x > (state.profile.t0 + state.profile.t1) * 0.5); _rebuild(); sfx.play("schaar"); message.emit("Rand ingekort.")
 		Tool.FOLD:
 			if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard: randen terugslaan kan alleen tijdens het aanleggen.")
 			else: _fold()
@@ -277,13 +277,13 @@ func _release() -> void:
 		Tool.MOLD, Tool.SAW: actor.update_cover(); changed.emit()
 		Tool.AID:
 			if _drag_corner >= 0 and sling != null:
-				if sling.release_corner(_drag_corner): sfx.play("wikkel")
+				if sling.release_corner(_drag_corner): sfx.play("klittenband" if state.aid == &"draagband" else "stof")
 				if sling.attached[0] and sling.attached[1]: _aid_done()
 			_drag_corner = -1
 	if _press_finger >= 0:
 		_blanch_finger = _press_finger; _press_finger = -1
 		var f: ClinicalAssessment.Finding = ClinicalAssessment.capillary_refill(state, _finger_name(_blanch_finger)); _blanch_time = f.value; _report(f)
-	sfx.loop("zaag", false); _dust.emitting = false
+	sfx.loop("zaag", false); sfx.loop("zaag_gips", false); _dust.emitting = false
 
 var _fold_job: int = -1
 
@@ -297,7 +297,7 @@ func _folded(good: bool, made: CastState, rev: int) -> void:
 	WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
 	if state.cast.revision != rev: return   # intussen is er iets anders gebeurd
 	if not good: message.emit("Er is geen harde laag met kous eronder om af te werken."); return
-	_snapshot(); made.cure = state.cast.state.cure; state.cast.state = made; state.cast.revision += 1; _dirty = true; _rebuild(); sfx.play("wikkel"); message.emit("Randen afgewerkt met teruggeslagen kous.")
+	_snapshot(); made.cure = state.cast.state.cure; state.cast.state = made; state.cast.revision += 1; _dirty = true; _rebuild(); sfx.play("stof"); message.emit("Randen afgewerkt met teruggeslagen kous.")
 
 func _exit_tree() -> void:
 	if _fold_job >= 0: WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
@@ -377,7 +377,7 @@ func _wrap(delta: float) -> void:
 			var show: bool = pointer.z >= 0.0 or (assist and _near_arm(_mouse)); _roll.visible = show
 			if show: _hold_roll(clampf(_axis_t(_mouse), _wrap_limits().x, _wrap_limits().y) if assist else pointer.x, pointer.y if pointer.z >= 0.0 else 0.0, delta)
 			else: (hands["R"] as HandRig).hide_hand(); _support_hand()
-		sfx.loop("wikkel", false); return
+		sfx.loop("wikkel", false); sfx.loop("watten", false); return
 	var step: Vector2 = _guided(delta) if assist else _free(delta); var moved: float = absf(step.x)
 	if moved > 0.0:
 		var rad: float = actor.cast_view.outer_radius(_stroke.t, _stroke.theta) + 0.004
@@ -389,7 +389,8 @@ func _wrap(delta: float) -> void:
 			if assist and session.use_stock(material):   # met hulp wordt een nieuwe rol vanzelf aangereikt
 				roll_left = 2.7 if GameDatabase.material(material).kind == MaterialDefinition.Kind.PADDING else 3.6; minutes += 0.4; sfx.play("pakken"); message.emit("Nieuwe rol gepakt.")
 			else: message.emit("De rol is op. Klik opnieuw om een nieuwe rol te pakken."); _release(); return
-	sfx.loop("wikkel", moved > 0.0, -11.0, 0.88 + _tension_now * 0.2 + clampf(_spin / 8.0, 0.0, 1.0) * 0.12)
+	var soft: bool = GameDatabase.material(material).kind == MaterialDefinition.Kind.PADDING; sfx.loop("wikkel" if soft else "watten", false)
+	sfx.loop("watten" if soft else "wikkel", moved > 0.0, -6.0, 0.88 + _tension_now * 0.2 + clampf(_spin / 8.0, 0.0, 1.0) * 0.12)
 	_hold_roll(_stroke.t, _stroke.theta, delta)
 
 ## Wikkelhulp: de rol draait gelijkmatig rond de arm; de muis bepaalt alleen waar hij langs de arm heen gaat.
@@ -516,8 +517,8 @@ func _tricot() -> void:
 			if p.row_t(i) > _t_start: continue
 			for c: int in range(i * p.na, (i + 1) * p.na):
 				if l.thickness[c] <= 0.0 and p.thumb_sd[c] > -CastLayerSystem.HOLE_MARGIN: l.thickness[c] = ply; l.tension[c] = 0.12
-		_t_low = x; state.cast.revision += 1; actor.cast_view.queue_layer(li, a - 1, b); sfx.loop("wikkel", true, -15.0, 0.8)
-	else: sfx.loop("wikkel", false)
+		_t_low = x; state.cast.revision += 1; actor.cast_view.queue_layer(li, a - 1, b); sfx.loop("watten", true, -7.0, 1.1)
+	else: sfx.loop("watten", false)
 	actor.skin.set_shader_parameter("cover_on", 1.0); actor.skin.set_shader_parameter("pull", Vector2(_t_low + 0.010, _t_start - 0.010))
 	roll_view.show_sock(actor, _t_low, clampf((_t_low - p.t0) / (p.t_mcp - p.t0), 0.0, 1.0) * 0.6 + 0.4); _sock_hands(_t_low)
 
@@ -555,7 +556,7 @@ func _put_brace() -> void:
 	var p: LimbProfile = state.profile; var a: float = p.t_wrist - 0.105; var b: float = p.t_mcp - 0.022
 	if brace_id == &"walker": a = p.t0 + 0.035; b = p.t_mcp - 0.004
 	elif p.leg: a = p.t_wrist - 0.15; b = p.t_mcp - 0.055
-	_snapshot(); state.cast.place_splint(brace_id, 0.0, 1.0, a, b, state.hours); state.cast.state.cure = 1.0; _new_rigid = true; _rebuild(); sfx.play("pakken"); minutes += 2.0
+	_snapshot(); state.cast.place_splint(brace_id, 0.0, 1.0, a, b, state.hours); state.cast.state.cure = 1.0; _new_rigid = true; _rebuild(); sfx.play("klittenband"); minutes += 2.0
 	message.emit("De walker zit om. Controleer of de banden goed aansluiten en de tenen vrij zijn." if brace_id == &"walker" else "De brace zit om. Controleer of hij goed aansluit en de vingers vrij zijn.")
 
 # ------------------------------------------------------------------ behandelkeuze en ongedaan maken
@@ -621,8 +622,8 @@ func _saw(delta: float) -> void:
 				if GameDatabase.material(state.cast.state.layers[li].material).stiffness > 0.0: actor.cast_view.refresh_layer(li, a, b, j - 2, j + 2)
 			_last_t = t; minutes += delta * 0.05
 		_tool_node.position += Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.0008
-		_dust.global_position = _surface(t, th); _dust.emitting = true; sfx.loop("zaag", true, -4.0, 0.92)
-	else: sfx.loop("zaag", _down, -10.0, 1.1)
+		_dust.global_position = _surface(t, th); _dust.emitting = true; sfx.loop("zaag", false); sfx.loop("zaag_gips", true, -4.0, 0.95)
+	else: sfx.loop("zaag_gips", false); sfx.loop("zaag", _down, -6.0, 1.05)
 
 func _tool_at(t: float, th: float, lift: float) -> void:
 	var n: Vector3 = _normal(th, t); var ax: Vector3 = _axis(t); var dir: Vector3 = (n * 0.55 + cam.global_basis.x * 0.85 + cam.global_basis.y * 0.15).normalized()
@@ -639,7 +640,10 @@ func _hold_tool() -> void:
 	if _tool_node.visible: _tool_at(pointer.x, pointer.y, 0.004)
 	else: (hands["R"] as HandRig).hide_hand()
 
+var _crack: int = 0
+
 func _spread(d: float) -> void:
+	if absf(d) > 0.0 and Time.get_ticks_msec() - _crack > 900: _crack = Time.get_ticks_msec(); sfx.play("kraak", Vector3.INF, -3.0)
 	if state.cast.spread(state.cast.state.split_gap_mm + d):
 		actor.cast_view.refresh_rigid()
 		if state.cast.state.split_gap_mm > 3.0 and state.constriction > 0.4: speech.emit("Ohh... dat geeft lucht.", 2.0)
@@ -654,7 +658,7 @@ func _remove() -> void:
 	for m: MeshInstance3D in actor.cast_view.nodes:   # losse schaal wordt weggetild
 		var g: MeshInstance3D = m.duplicate(); add_child(g); g.global_transform = m.global_transform
 		var tw: Tween = create_tween(); tw.tween_property(g, "global_position", g.global_position + _normal(0.0, 0.0) * 0.22 + cam.global_basis.x * 0.3, 0.9).set_trans(Tween.TRANS_CUBIC); tw.tween_callback(g.queue_free)
-	state.cast.remove_all(); state.finish_cast(); _new_rigid = false; _dirty = false; _undo.clear(); state.log_event("verwijderd", "Verband verwijderd; huid geïnspecteerd."); actor.sync_state(); sfx.play("pakken"); minutes += 3.0; changed.emit()
+	state.cast.remove_all(); state.finish_cast(); _new_rigid = false; _dirty = false; _undo.clear(); state.log_event("verwijderd", "Verband verwijderd; huid geïnspecteerd."); actor.sync_state(); sfx.play("schaar"); sfx.play("stof"); minutes += 3.0; changed.emit()
 
 # ------------------------------------------------------------------ onderzoek
 func _finger_name(f: int) -> String:

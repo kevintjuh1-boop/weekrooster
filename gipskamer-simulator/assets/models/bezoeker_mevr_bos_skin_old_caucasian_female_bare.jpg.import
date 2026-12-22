@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfqua6eqoqxn5"
-path="res://.godot/imported/bezoeker_mevr_bos_skin_old_caucasian_female_bare.jpg-61b120c8316bff8ea30bab426307f9e7.ctex"
+path.bptc="res://.godot/imported/bezoeker_mevr_bos_skin_old_caucasian_female_bare.jpg-61b120c8316bff8ea30bab426307f9e7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c4f8e2a0a642746b618c10d9168ee55c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bezoeker_mevr_bos_skin_old_caucasian_female_bare.jpg"
-dest_files=["res://.godot/imported/bezoeker_mevr_bos_skin_old_caucasian_female_bare.jpg-61b120c8316bff8ea30bab426307f9e7.ctex"]
+dest_files=["res://.godot/imported/bezoeker_mevr_bos_skin_old_caucasian_female_bare.jpg-61b120c8316bff8ea30bab426307f9e7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

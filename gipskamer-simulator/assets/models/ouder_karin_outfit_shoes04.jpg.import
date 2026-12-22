@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0uvlfw4umqsf"
-path="res://.godot/imported/ouder_karin_outfit_shoes04.jpg-57abd45e5cd19fa5b13e5763ccbff114.ctex"
+path.bptc="res://.godot/imported/ouder_karin_outfit_shoes04.jpg-57abd45e5cd19fa5b13e5763ccbff114.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a07f28a3e92b45834375a8ba2bc00eea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ouder_karin_outfit_shoes04.jpg"
-dest_files=["res://.godot/imported/ouder_karin_outfit_shoes04.jpg-57abd45e5cd19fa5b13e5763ccbff114.ctex"]
+dest_files=["res://.godot/imported/ouder_karin_outfit_shoes04.jpg-57abd45e5cd19fa5b13e5763ccbff114.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

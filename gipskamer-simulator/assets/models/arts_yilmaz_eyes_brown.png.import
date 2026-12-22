@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciiits2np1sad"
-path="res://.godot/imported/arts_yilmaz_eyes_brown.png-c2505b72473d7c63b7fe1f9daa4f7acc.ctex"
+path.bptc="res://.godot/imported/arts_yilmaz_eyes_brown.png-c2505b72473d7c63b7fe1f9daa4f7acc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3ef754187f8f3113312ad94f754a9444"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/arts_yilmaz_eyes_brown.png"
-dest_files=["res://.godot/imported/arts_yilmaz_eyes_brown.png-c2505b72473d7c63b7fe1f9daa4f7acc.ctex"]
+dest_files=["res://.godot/imported/arts_yilmaz_eyes_brown.png-c2505b72473d7c63b7fe1f9daa4f7acc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

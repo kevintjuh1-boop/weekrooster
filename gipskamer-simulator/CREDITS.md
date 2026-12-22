@@ -4,4 +4,12 @@
 - **Mensen, kleding, haar:** MakeHuman-basismodel en -assets, CC0.
 - **Texturen:** Poly Haven (https://polyhaven.com), CC0: beige_wall_001, linoleum_brown, leather_white, caban, rough_linen, ash_veneer, terrazzo_tiles, cotton_jersey. Bewerkt met `art/make_textures.py`.
 - **Engine:** Godot Engine, MIT-licentie.
-- **Gebouw, instrumenten, geluid:** voor dit project gemaakt met eigen scripts in `art/`.
+- **Geluidsopnames** (geknipt, gefilterd en gemengd met `art/make_audio.py`; opgehaald uit het Ubuntu-pakket `minetest-data`):
+  - Voetstappen: Erdie, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), https://freesound.org/people/Erdie/sounds/41579/
+  - Deur: SkeetMasterFunk69, CC0, https://freesound.org/people/SkeetMasterFunk69/sounds/235546/
+  - Water: Yuval, CC0, https://freesound.org/people/Yuval/sounds/197023/
+  - Ritselen (wikkelen): blukotek, CC0, https://freesound.org/people/blukotek/sounds/251660/
+  - Korrelig schuren (zaag in gips): lolamadeus, CC0, https://freesound.org/people/lolamadeus/sounds/179341/
+  - Kraken (spreider): Sheyvan, CC0, https://freesound.org/people/Sheyvan/sounds/476113/
+- **Overige geluidseffecten** (stof, schaar, klittenband, telefoon, melding, knoppen): SFX Kit van Wyzowl, CC0, https://github.com/wyzowl/sfx-kit (via npm `@fastmotion/sfx`).
+- **Gebouw, instrumenten, zaagmotor, ventilatie en adem:** voor dit project gemaakt met eigen scripts in `art/`.

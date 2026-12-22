@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crr4msif2qrsn"
-path="res://.godot/imported/patient_ria_eyes_grey.png-624d49a3bcd7565bd4864b147d59a72c.ctex"
+path.bptc="res://.godot/imported/patient_ria_eyes_grey.png-624d49a3bcd7565bd4864b147d59a72c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d1d1823cae6ddf27d236b475cee46eb5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_ria_eyes_grey.png"
-dest_files=["res://.godot/imported/patient_ria_eyes_grey.png-624d49a3bcd7565bd4864b147d59a72c.ctex"]
+dest_files=["res://.godot/imported/patient_ria_eyes_grey.png-624d49a3bcd7565bd4864b147d59a72c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

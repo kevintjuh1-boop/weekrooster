@@ -19,10 +19,10 @@ static func build(g: Game, close: Callable) -> Control:
 	var f: PackedStringArray = []
 	for x: int in GameSettings.FPS: f.append("Onbeperkt" if x == 0 else "%d per seconde" % x)
 	_choice(b, s, "beeld/max_fps", "Maximaal aantal beelden", f, pic, GameSettings.FPS)
-	_slider(b, s, "beeld/helderheid", "Helderheid", 0.6, 1.5, 0.05, "%d%%", 100.0, pic); _slider(b, s, "beeld/gezichtsveld", "Gezichtsveld", 55.0, 95.0, 1.0, "%d°", 1.0, pic); _check(b, s, "beeld/toon_fps", "Beelden per seconde tonen", pic)
+	_slider(b, s, "beeld/helderheid", "Helderheid", 0.6, 1.5, 0.05, "%d%%", 100.0, pic); _slider(b, s, "beeld/gezichtsveld", "Gezichtsveld", 55.0, 95.0, 1.0, "%d°", 1.0, pic); _check(b, s, "beeld/automatisch", "Beeld vanzelf lichter maken als het traag loopt", pic); _check(b, s, "beeld/toon_fps", "Beelden per seconde tonen", pic)
 	var a: VBoxContainer = _tab(tabs, "Geluid"); var au: Callable = func() -> void: s.apply_audio()
 	_slider(a, s, "geluid/algemeen", "Algemeen volume", 0.0, 1.0, 0.05, "%d%%", 100.0, au); _slider(a, s, "geluid/effecten", "Effecten (gips, zaag, deuren)", 0.0, 1.0, 0.05, "%d%%", 100.0, au, func() -> void: g.sfx.play("pakken"))
-	_slider(a, s, "geluid/stemmen", "Stemmen", 0.0, 1.0, 0.05, "%d%%", 100.0, au, func() -> void: g.sfx.play("hmm")); _slider(a, s, "geluid/omgeving", "Omgeving", 0.0, 1.0, 0.05, "%d%%", 100.0, au); _check(a, s, "geluid/dempen", "Alle geluid dempen", au)
+	_slider(a, s, "geluid/stemmen", "Stemmen", 0.0, 1.0, 0.05, "%d%%", 100.0, au, func() -> void: g.sfx.play("pijn1")); _slider(a, s, "geluid/omgeving", "Omgeving", 0.0, 1.0, 0.05, "%d%%", 100.0, au); _check(a, s, "geluid/dempen", "Alle geluid dempen", au)
 	var c: VBoxContainer = _tab(tabs, "Besturing"); var co: Callable = func() -> void: s.apply_controls(g)
 	_slider(c, s, "besturing/gevoeligheid", "Muisgevoeligheid", 0.0006, 0.005, 0.0001, "%d%%", 100.0 / 0.0022, co); _check(c, s, "besturing/omkeren", "Verticale muis omkeren", co)
 	_check(c, s, "besturing/hulp", "Wikkelhulp", co); c.add_child(UiKit.label("Met wikkelhulp draait de rol vanzelf gelijkmatig rond en stuur jij alleen waar hij heen gaat. Zonder hulp wikkel je volledig zelf met de muis.", 16, UiKit.DIM, true)); _slider(c, s, "besturing/tempo", "Wikkeltempo", 0.5, 1.6, 0.1, "%d%%", 100.0, co)

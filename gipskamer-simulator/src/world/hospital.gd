@@ -2,7 +2,7 @@ class_name Hospital
 extends Node3D
 ## Laadt het Blender-ziekenhuis en maakt er een speelbare wereld van: materialen, botsing, licht, deuren, interactie.
 
-signal door_moved(pos: Vector3)
+signal door_moved(pos: Vector3, opening: bool)
 
 const ROOM_NAMES: Dictionary = {"gipskamer": "Gipskamer", "opslag": "Materialenopslag", "behandel1": "Behandelkamer 1", "behandel2": "Behandelkamer 2", "rontgen": "Röntgen", "wachtkamer": "Wachtkamer · Balie", "artsenkamer": "Artsenkamer", "seh": "Spoedeisende Hulp"}
 const INTERACT: Dictionary = {"pacs": "PACS-werkstation (röntgen) openen", "epd": "Patiëntendossier openen", "kar_materialen": "Gipskar: aan het gips werken", "zaag": "Gipszaag: aan het gips werken", "hulpmiddelen": "Hulpmiddelen bekijken en aanmeten",
@@ -65,12 +65,12 @@ func _process(delta: float) -> void:
 		var c: Vector3 = Vector3(d["x0"], 1.0, m.position.z)
 		var near: bool = false
 		for w: Node3D in walkers:
-			if is_instance_valid(w) and Vector2(w.global_position.x - c.x, w.global_position.z - c.z).length() < 1.9:
+			if is_instance_valid(w) and Vector2(w.global_position.x - c.x, w.global_position.z - c.z).length() < (1.9 if d["target"] == 0.0 else 2.4):   # ruimer bij sluiten, anders klappert hij op de grens
 				near = true
 		if near and d["target"] == 0.0:
-			door_moved.emit(c)
+			door_moved.emit(c, true)
 		elif not near and d["target"] == 1.0:
-			door_moved.emit(c)
+			door_moved.emit(c, false)
 		d["target"] = 1.0 if near else 0.0
 		d["open"] = move_toward(d["open"], d["target"], delta * 1.7)
 		m.position.x = float(d["x0"]) + smoothstep(0.0, 1.0, d["open"]) * (float(d["w"]) - 0.12)

@@ -1,6 +1,6 @@
 class_name Sfx
 extends Node3D
-## Geluid. Alle bestanden zijn zelf gegenereerd (art/make_audio.py).
+## Geluid. Opnames en eigen synthese, gemaakt met art/make_audio.py; herkomst in CREDITS.md.
 ## Doorlopende geluiden houden een vaste speler en faden in en uit; losse geluiden komen uit een kleine, begrensde pool.
 
 const BUSES: PackedStringArray = ["Effecten", "Stemmen", "Omgeving"]
@@ -29,7 +29,7 @@ static func ensure_buses() -> void:
 			AudioServer.add_bus(); var i: int = AudioServer.bus_count - 1; AudioServer.set_bus_name(i, b); AudioServer.set_bus_send(i, "Master")
 
 static func bus_of(n: String) -> StringName:
-	return &"Stemmen" if n.begins_with("pijn") or n == "hmm" else &"Omgeving" if n == "ruimte" else &"Effecten"
+	return &"Stemmen" if n.begins_with("pijn") else &"Omgeving" if n == "ruimte" else &"Effecten"
 
 func _init() -> void:
 	ensure_buses()
@@ -37,7 +37,7 @@ func _init() -> void:
 func _ready() -> void:
 	for i: int in POOL:
 		var a: AudioStreamPlayer = AudioStreamPlayer.new(); add_child(a); _flat.append(a)
-		var b: AudioStreamPlayer3D = AudioStreamPlayer3D.new(); b.max_distance = 18.0; add_child(b); _space.append(b)
+		var b: AudioStreamPlayer3D = AudioStreamPlayer3D.new(); b.max_distance = 16.0; b.unit_size = 4.0; add_child(b); _space.append(b)
 
 func _stream(n: String) -> AudioStream:
 	if not _streams.has(n):
@@ -68,6 +68,9 @@ func loop(n: String, on: bool, db: float = 0.0, pitch: float = 1.0) -> void:
 		l.player.stream = w; l.player.volume_db = -80.0; l.player.bus = bus_of(n); add_child(l.player); l.player.play(); l.pitch = pitch; _loops[n] = l
 	if on: l.goal = 1.0; l.db = db; l.pitch = pitch; l.hold = 0.12
 	elif l.hold <= 0.0: l.goal = 0.0
+
+func stop_loops() -> void:
+	for n: String in ["wikkel", "watten", "zaag", "zaag_gips"]: loop(n, false)
 
 func loop_level(n: String) -> float:
 	return (_loops[n] as Loop).level if _loops.has(n) else 0.0

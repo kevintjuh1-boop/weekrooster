@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr7dph8n8hgwc"
-path="res://.godot/imported/patient_sanne_skin_young_african_female_bare.jpg-4dd64a14c604021f71a345377ed00599.ctex"
+path.bptc="res://.godot/imported/patient_sanne_skin_young_african_female_bare.jpg-4dd64a14c604021f71a345377ed00599.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2314eef40cd11cec381094c51f071918"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_sanne_skin_young_african_female_bare.jpg"
-dest_files=["res://.godot/imported/patient_sanne_skin_young_african_female_bare.jpg-4dd64a14c604021f71a345377ed00599.ctex"]
+dest_files=["res://.godot/imported/patient_sanne_skin_young_african_female_bare.jpg-4dd64a14c604021f71a345377ed00599.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

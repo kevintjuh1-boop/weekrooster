@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cstyajkfe73kl"
-path="res://.godot/imported/patient_sanne_outfit_female_casualsuit02.jpg-e1b1c8f0aa62bb02809bc00399034df8.ctex"
+path.bptc="res://.godot/imported/patient_sanne_outfit_female_casualsuit02.jpg-e1b1c8f0aa62bb02809bc00399034df8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f4e4c87b1fd5ef38cd2c94e94dfdd650"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_sanne_outfit_female_casualsuit02.jpg"
-dest_files=["res://.godot/imported/patient_sanne_outfit_female_casualsuit02.jpg-e1b1c8f0aa62bb02809bc00399034df8.ctex"]
+dest_files=["res://.godot/imported/patient_sanne_outfit_female_casualsuit02.jpg-e1b1c8f0aa62bb02809bc00399034df8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

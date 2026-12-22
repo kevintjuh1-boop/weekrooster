@@ -10,6 +10,7 @@ const BAD: Color = Color(0.95, 0.40, 0.36)
 const TXT: Color = Color(0.90, 0.94, 0.95)
 const DIM: Color = Color(0.60, 0.68, 0.71)
 static var _theme: Theme
+static var on_click: Callable
 
 static func box(c: Color, r: int = 10, pad: int = 14, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var s: StyleBoxFlat = StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.set_content_margin_all(pad); s.anti_aliasing = true
@@ -35,7 +36,8 @@ static func label(text: String, size: int = 20, col: Color = TXT, wrap: bool = f
 	return l
 
 static func button(text: String, cb: Callable, toggle: bool = false, on: bool = false) -> Button:
-	var b: Button = Button.new(); b.text = text; b.toggle_mode = toggle; b.button_pressed = on; b.focus_mode = Control.FOCUS_NONE if toggle else Control.FOCUS_ALL; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.pressed.connect(cb); return b
+	var b: Button = Button.new(); b.text = text; b.toggle_mode = toggle; b.button_pressed = on; b.focus_mode = Control.FOCUS_NONE if toggle else Control.FOCUS_ALL; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.pressed.connect(func() -> void: if on_click.is_valid(): on_click.call())
+	b.pressed.connect(cb); return b
 
 static func vbox(sep: int = 10) -> VBoxContainer:
 	var v: VBoxContainer = VBoxContainer.new(); v.add_theme_constant_override("separation", sep); v.mouse_filter = Control.MOUSE_FILTER_PASS; return v

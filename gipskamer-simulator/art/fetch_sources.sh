@@ -12,3 +12,8 @@ cp ../../decode_glb.mjs .
 node decode_glb.mjs abussola-med-models/package/detail/skeleton-male.glb ../glb/skeleton.glb
 node decode_glb.mjs abussola-med-models/package/models/anatomy-male.glb ../glb/anatomy.glb
 cp abussola-med-models/package/detail/skeleton-catalog.json ../glb/
+
+# Geluid: echte opnames uit het Ubuntu-pakket minetest-data en SFX Kit (CC0) via npm; licenties per bestand in CREDITS.md
+cd ..; mkdir -p geluid/minetest geluid/sfxkit geluid/tmp; cd geluid/tmp
+apt-get download minetest-data; dpkg -x minetest-data_*.deb deb; find deb -name "*.ogg" -exec cp {} ../minetest/ \;
+npm pack @fastmotion/sfx@0.7.0 --ignore-scripts --silent; tar xzf fastmotion-sfx-*.tgz; find package/sounds -name "*.flac" -exec cp {} ../sfxkit/ \;

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpjiviq03j7in"
-path="res://.godot/imported/patient_els_hair_toigo_curled_under_bob.png-27dcbde4c073ea1ad935e325c32faea1.ctex"
+path.bptc="res://.godot/imported/patient_els_hair_toigo_curled_under_bob.png-27dcbde4c073ea1ad935e325c32faea1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1efbfd7573a2714bb38b2a705b9b6b9c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_els_hair_toigo_curled_under_bob.png"
-dest_files=["res://.godot/imported/patient_els_hair_toigo_curled_under_bob.png-27dcbde4c073ea1ad935e325c32faea1.ctex"]
+dest_files=["res://.godot/imported/patient_els_hair_toigo_curled_under_bob.png-27dcbde4c073ea1ad935e325c32faea1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -214,6 +214,11 @@ func update_cover() -> void:
 	if not _cover_again: var cs: CastState = state.cast.state.copy(); var p: LimbProfile = state.profile; _cover_task = WorkerThreadPool.add_task(func() -> void: _show_cover.call_deferred(_cover_data(p, cs)))
 
 var _cover_task: int = -1
+
+## De achtergrondtaak gebruikt deze patient; nooit weggaan voordat hij klaar is, anders crasht het spel.
+func _exit_tree() -> void:
+	if _cover_task >= 0: WorkerThreadPool.wait_for_task_completion(_cover_task); _cover_task = -1
+
 var _cover_again: bool = false
 
 ## Huid mag alleen weg waar het verband haar ruim bedekt; bij randen en duim blijft een strook staan, anders lijkt ze afgescheurd.

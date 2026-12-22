@@ -54,6 +54,17 @@ func _run() -> void:
 	ok(f.get_children().size() <= Sfx.POOL * 2 + 1, "geen stapeling van spelers")
 	var g: GameSettings = GameSettings.new(); g.file = "user://test_instellingen.cfg"; g.v["geluid/effecten"] = 0.3; g.v["beeld/niveau"] = 1; g.v["besturing/hulp"] = false; g.save_file(); var h: GameSettings = GameSettings.new(); h.file = g.file; h.load_file(); ok(h.v == g.v, "instellingen bewaard en geladen"); h.apply_audio()
 	ok(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Effecten")) - linear_to_db(0.09)) < 0.1, "volume per groep"); DirAccess.remove_absolute(ProjectSettings.globalize_path(g.file))
+	var gu: StartGuard = StartGuard.new(); gu.active = true; gu.file = "user://test_bezig.txt"; gu.begin(); ok(not gu.crashed(), "eerste start is normaal"); gu.mark("Testen"); var gu2: StartGuard = StartGuard.new(); gu2.active = true; gu2.file = gu.file; gu2.begin()
+	ok(gu2.crashed() and gu2.last_step == "Testen", "vastlopen wordt bij de volgende start herkend"); gu2.done(); gu.begin(); ok(not gu.crashed(), "netjes afsluiten telt niet als vastlopen"); gu.done()
+	var aq: AutoQuality = AutoQuality.new(); var got: String = ""
+	for i: int in 900: got += aq.tick(1.0 / 60.0, 2, 1.0)
+	ok(got == "", "vloeiend beeld blijft zoals het is")
+	for i: int in 200: got += aq.tick(1.0 / 20.0, 2, 1.0)
+	ok(got == "niveau", "traag beeld gaat een stap omlaag"); var many: int = 0
+	for f2: String in ResourceLoader.list_directory("res://assets/models"):
+		if f2.get_extension() in ["jpg", "png"] and "compress/mode=0" in FileAccess.get_file_as_string("res://assets/models/%s.import" % f2): many += 1
+	ok(many == 0, "alle plaatjes van personen zijn gecomprimeerd (%d niet)" % many)
+	for w: String in ["deur_open", "deur_dicht", "stap0", "stap5", "wikkel", "watten", "zaag", "zaag_gips", "water", "schaar", "klittenband", "stof", "spalk", "knop", "klik", "pakken", "rontgen", "melding", "telefoon", "pijn0", "pijn1", "ruimte"]: ok(ResourceLoader.exists("res://assets/audio/%s.wav" % w), "geluid %s bestaat" % w)
 	for sd: String in ["L", "R"]:
 		var hr: HandRig = HandRig.new(); root.add_child(hr); hr.setup(sd); hr.visible = true; var fw: Vector3 = (hr.pose.rest_pos("finger3-1." + sd) - hr.pose.rest_pos("wrist." + sd)).normalized(); var t0: Vector3 = hr.pose.pos("finger3-3." + sd); hr.curl_goal = 0.45
 		for i: int in 40: hr._process(0.05)

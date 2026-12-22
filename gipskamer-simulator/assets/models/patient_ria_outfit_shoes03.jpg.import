@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk1wvr2v0mekj"
-path="res://.godot/imported/patient_ria_outfit_shoes03.jpg-576ab10fd14cc7943429fabe46d8c46d.ctex"
+path.bptc="res://.godot/imported/patient_ria_outfit_shoes03.jpg-576ab10fd14cc7943429fabe46d8c46d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff93b3b8bba0ba5f5ba269c99c070104"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_ria_outfit_shoes03.jpg"
-dest_files=["res://.godot/imported/patient_ria_outfit_shoes03.jpg-576ab10fd14cc7943429fabe46d8c46d.ctex"]
+dest_files=["res://.godot/imported/patient_ria_outfit_shoes03.jpg-576ab10fd14cc7943429fabe46d8c46d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

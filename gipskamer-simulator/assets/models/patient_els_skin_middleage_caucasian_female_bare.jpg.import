@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nwhn610nr1x3"
-path="res://.godot/imported/patient_els_skin_middleage_caucasian_female_bare.jpg-08ee65c71bfa92d814c42bce06b5523f.ctex"
+path.bptc="res://.godot/imported/patient_els_skin_middleage_caucasian_female_bare.jpg-08ee65c71bfa92d814c42bce06b5523f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a278756eef02b43ad1faa3ce6bfe7841"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_els_skin_middleage_caucasian_female_bare.jpg"
-dest_files=["res://.godot/imported/patient_els_skin_middleage_caucasian_female_bare.jpg-08ee65c71bfa92d814c42bce06b5523f.ctex"]
+dest_files=["res://.godot/imported/patient_els_skin_middleage_caucasian_female_bare.jpg-08ee65c71bfa92d814c42bce06b5523f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

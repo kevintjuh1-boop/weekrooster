@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmwcn55n2u7u0"
-path="res://.godot/imported/patient_daan_hair_short04.png-5ffac792d7d205154b9fada20297edee.ctex"
+path.bptc="res://.godot/imported/patient_daan_hair_short04.png-5ffac792d7d205154b9fada20297edee.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bafda4a71a809f2ba3799fb12417310a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_daan_hair_short04.png"
-dest_files=["res://.godot/imported/patient_daan_hair_short04.png-5ffac792d7d205154b9fada20297edee.ctex"]
+dest_files=["res://.godot/imported/patient_daan_hair_short04.png-5ffac792d7d205154b9fada20297edee.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

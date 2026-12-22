@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c55lje1so08jn"
-path="res://.godot/imported/handen_skin_young_caucasian_male.jpg-219e90e0b5bcd4e094436ada7d4eeb1b.ctex"
+path.bptc="res://.godot/imported/handen_skin_young_caucasian_male.jpg-219e90e0b5bcd4e094436ada7d4eeb1b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e7a2d37f08edb8fbf20b8f27c8f50b14"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/handen_skin_young_caucasian_male.jpg"
-dest_files=["res://.godot/imported/handen_skin_young_caucasian_male.jpg-219e90e0b5bcd4e094436ada7d4eeb1b.ctex"]
+dest_files=["res://.godot/imported/handen_skin_young_caucasian_male.jpg-219e90e0b5bcd4e094436ada7d4eeb1b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

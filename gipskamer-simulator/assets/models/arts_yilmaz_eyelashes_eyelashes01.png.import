@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfxx66weabcj3"
-path="res://.godot/imported/arts_yilmaz_eyelashes_eyelashes01.png-66fda879d07512ff7f19221d64ae4b08.ctex"
+path.bptc="res://.godot/imported/arts_yilmaz_eyelashes_eyelashes01.png-66fda879d07512ff7f19221d64ae4b08.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7322236bcb51841c58761a853d0358be"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/arts_yilmaz_eyelashes_eyelashes01.png"
-dest_files=["res://.godot/imported/arts_yilmaz_eyelashes_eyelashes01.png-66fda879d07512ff7f19221d64ae4b08.ctex"]
+dest_files=["res://.godot/imported/arts_yilmaz_eyelashes_eyelashes01.png-66fda879d07512ff7f19221d64ae4b08.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqed8jn12256l"
-path="res://.godot/imported/patient_amir_eyebrows_eyebrow006.png-6af0feb73e4a4cb4557463db6bdf6193.ctex"
+path.bptc="res://.godot/imported/patient_amir_eyebrows_eyebrow006.png-6af0feb73e4a4cb4557463db6bdf6193.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "43a9d19c78c99c8436d904c102cc93ea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_amir_eyebrows_eyebrow006.png"
-dest_files=["res://.godot/imported/patient_amir_eyebrows_eyebrow006.png-6af0feb73e4a4cb4557463db6bdf6193.ctex"]
+dest_files=["res://.godot/imported/patient_amir_eyebrows_eyebrow006.png-6af0feb73e4a4cb4557463db6bdf6193.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

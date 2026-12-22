@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0ea3m588ngre"
-path="res://.godot/imported/patient_els_eyelashes_eyelashes01.png-5b03ce4780c01778748c9fb813ef8e29.ctex"
+path.bptc="res://.godot/imported/patient_els_eyelashes_eyelashes01.png-5b03ce4780c01778748c9fb813ef8e29.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7322236bcb51841c58761a853d0358be"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_els_eyelashes_eyelashes01.png"
-dest_files=["res://.godot/imported/patient_els_eyelashes_eyelashes01.png-5b03ce4780c01778748c9fb813ef8e29.ctex"]
+dest_files=["res://.godot/imported/patient_els_eyelashes_eyelashes01.png-5b03ce4780c01778748c9fb813ef8e29.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctkrwr1i1gwjl"
-path="res://.godot/imported/patient_noor_hair_ponytail01.png-1ae847055fd03aa71fe0437f2ce45331.ctex"
+path.bptc="res://.godot/imported/patient_noor_hair_ponytail01.png-1ae847055fd03aa71fe0437f2ce45331.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "46e18b89f58fb6247a647acffc940e3f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/patient_noor_hair_ponytail01.png"
-dest_files=["res://.godot/imported/patient_noor_hair_ponytail01.png-1ae847055fd03aa71fe0437f2ce45331.ctex"]
+dest_files=["res://.godot/imported/patient_noor_hair_ponytail01.png-1ae847055fd03aa71fe0437f2ce45331.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

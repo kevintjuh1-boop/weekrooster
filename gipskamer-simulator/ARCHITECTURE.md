@@ -58,3 +58,11 @@ Zolang er verband omzit houdt `PatientActor._bend_k` hand of voet recht; anders 
 
 ## Kinderen en wachtkamer
 Een kindercasus heeft `fracture.age_group = "kind"`, `parent` en `parent_model`. `InjuryLibrary.TYPES_CHILD` levert de letsels. Het kindermodel heeft twee breukvlakken: `radius_*` en `radius_*_groei` (groeischijf). `Triage` leidt urgentie en zichtbare tekenen af uit `PatientState`; `Session.start_visit` noteert volgorde en wachttijd in de tijdlijn, `Debrief` beoordeelt die.
+
+## Vastlopen voorkomen en herkennen
+- `StartGuard` schrijft de huidige stap naar `user://bezig.txt` en naar het logbestand; blijft het bestand staan, dan start het spel de volgende keer in veilige stand en noemt het menu de stap.
+- `Game._warm_up()` tekent patiënten, verband en ruimtes achter het laadscherm, zodat de videokaart dat niet midden in het spel hoeft voor te bereiden.
+- `AutoQuality` verlaagt het beeld als het langdurig onder 32 beelden per seconde zit.
+- Plaatjes van personen moeten VRAM-gecomprimeerd zijn (`compress/mode=2`); `test_bediening` bewaakt dat. Nieuwe modellen: pas de `.import` aan en importeer opnieuw.
+- Een object dat een WorkerThreadPool-taak start, wacht daarop in `_exit_tree`.
+- `tests/duurtest.gd -- niveau=0 achtergrond zaad=1 duur=40` speelt willekeurig en kapt handelingen midden in het werk af.

@@ -30,26 +30,30 @@ var _armrest_x: float = 0.0
 var _armrest_z: float = 0.0
 var _legrest: Node3D
 var _goal_clock: float = 0.0
+var guard: StartGuard = StartGuard.new()
+var auto_quality: AutoQuality = AutoQuality.new()
 var ready_done: bool = false
 var loading: LoadingScreen
 
 ## Opstarten in stappen: na elke stap krijgt het venster de beurt, anders meldt Windows dat het spel niet reageert.
 func _ready() -> void:
-	set_process(false); set_process_unhandled_input(false); set_process_input(false); loading = LoadingScreen.new(); add_child(loading); await loading.breathe(true); await loading.breathe(true)
-	_input_map(); settings.load_file(); await loading.step("Modellen en texturen laden...", 0.02); await loading.load_files(0.02, 0.55)
+	set_process(false); set_process_unhandled_input(false); set_process_input(false); loading = LoadingScreen.new(); add_child(loading); guard.begin(); loading.stepped.connect(guard.mark); await loading.breathe(true); await loading.breathe(true)
+	_input_map(); settings.load_file()
+	if guard.crashed(): StartGuard.make_safe(settings); settings.save_file()
+	settings.apply_window(); await loading.step("Modellen en texturen laden...", 0.02); await loading.load_files(0.02, 0.55); GameDatabase.materials(); GameDatabase.aids(); GameDatabase.params()   # vooraf: achtergrondtaken mogen niets van schijf laden
 	_menu_cam = Camera3D.new(); _menu_cam.fov = 58.0; add_child(_menu_cam); _menu_cam.look_at_from_position(Vector3(2.1, 1.65, -2.0), Vector3(5.3, 0.95, -5.6)); _menu_cam.current = true
 	await loading.step("Ziekenhuis inrichten...", 0.58); hospital = Hospital.new(); add_child(hospital); await hospital.build(loading)
 	await loading.step("Licht instellen...", 0.72); env = WorldEnv.new(); add_child(env); env.tier = _tier_arg(int(settings.v["beeld/niveau"])); env.build(hospital)
-	await loading.step("Geluid klaarzetten...", 0.80); sfx = Sfx.new(); add_child(sfx)
-	hospital.door_moved.connect(func(p: Vector3) -> void: if playing: sfx.play("deur", p, -6.0))
+	await loading.step("Geluid klaarzetten...", 0.80); sfx = Sfx.new(); add_child(sfx); UiKit.on_click = func() -> void: sfx.play("knop", Vector3.INF, -4.0)
+	hospital.door_moved.connect(func(p: Vector3, opening: bool) -> void: if playing: sfx.play("deur_open" if opening else "deur_dicht", p, -8.0, 0.03))
 	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1); _menu_cam.current = true
 	await loading.step("Werkplek klaarzetten...", 0.84); bench = Workbench.new(); add_child(bench); await loading.breathe(); hud = Hud.new(); add_child(hud); hud.setup(self); await loading.breathe(); radiology = RadiologySystem.new(); add_child(radiology)
-	player.focus_changed.connect(func(l: String) -> void: hud.prompt.text = "[E]  " + l if l != "" else ""); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 4), player.global_position, -10.0))
+	player.focus_changed.connect(func(l: String) -> void: hud.prompt.text = "[E]  " + l if l != "" else ""); player.interacted.connect(_interact); player.footstep.connect(func() -> void: sfx.play("stap%d" % (randi() % 6), player.global_position, -9.0, 0.08))
 	bench.finding.connect(hud.add_finding); bench.message.connect(hud.notify_text); bench.speech.connect(_speech); bench.changed.connect(func() -> void: if in_bench: hud.options())
-	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders(); await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -22.0)
+	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders(); await _warm_up(); await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -14.0)
 	_armrest = hospital.find_child("prop_gipstafel*", true, false) as Node3D
 	if _armrest != null: _armrest_x = _armrest.position.x; _armrest_z = _armrest.position.z
-	_make_legrest(); open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; await loading.finish()
+	_make_legrest(); open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; guard.mark("In het menu"); await loading.finish()
 
 ## Beensteun: verstelbaar kussen onder de knie, zodat onderbeen en voet rondom vrij zijn.
 func _make_legrest() -> void:
@@ -83,6 +87,24 @@ func _input_map() -> void:
 				if c != 0:
 					var e: InputEventKey = InputEventKey.new(); e.physical_keycode = c as Key; InputMap.action_add_event(k[0], e)
 
+## Laat de videokaart alles een keer tekenen achter het laadscherm. Anders staat het spel stil bij de eerste patient of de eerste rol gips.
+func _warm_up() -> void:
+	await loading.step("Beeld voorbereiden (dit duurt de eerste keer het langst)...", 0.92)
+	var home: Transform3D = _menu_cam.global_transform; var eye: Vector3 = hospital.marker("mk_spawn") + Vector3(0, 1.65, 0)
+	for a: float in [0.0, 1.57, 3.14, 4.71]: _menu_cam.global_transform = Transform3D(Basis(Vector3.UP, a), eye); await loading.breathe(true)
+	_menu_cam.global_transform = home
+	for id: StringName in [&"henk_mulder", Session.CASES[Session.CASES.size() - 1]] as Array[StringName]:
+		var s: PatientState = PatientState.create(GameDatabase.patient_case(id), 1); var a: PatientActor = PatientActor.new(); add_child(a); a.setup(s)
+		a.global_position = _menu_cam.global_position - _menu_cam.global_basis.z * 2.2 - Vector3(0, 1.0, 0); a.set_process(false)
+		var parts: Array[Node] = a.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return (m as MeshInstance3D).visible)
+		for m: Node in parts: (m as MeshInstance3D).visible = false
+		for m: Node in parts: (m as MeshInstance3D).visible = true; await loading.breathe(true)
+		var p: LimbProfile = s.profile
+		if id == &"henk_mulder":
+			for mat: StringName in [&"tricot", &"watten", &"kunststof", &"kalkgips", &"softcast", &"zwachtel"] as Array[StringName]:
+				s.cast.place_splint(mat, 0.0, 1.5, p.t0 + 0.05, p.t_mcp - 0.02, 0.0); a.cast_view.rebuild_all(); await loading.breathe(true)
+		a.queue_free(); await loading.breathe(true)
+
 func _people() -> void:
 	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6); await loading.breathe(true)
 	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); await loading.breathe(true); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
@@ -111,7 +133,7 @@ func topics() -> Array[Dictionary]:
 
 # ------------------------------------------------------------------ sessie
 func new_game(m: Session.Mode) -> void:
-	_drop_actor(); session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
+	guard.mark("Nieuw spel: " + Session.MODE_NAMES[m]); _drop_actor(); session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
 	match m:
 		Session.Mode.TRAINING: session.add_patient(Session.CASES[session.seed_value % Session.CASES.size()], session.seed_value, 0.0, true)
 		Session.Mode.CAREER:
@@ -168,7 +190,7 @@ func call_next(skip: bool = false, chosen: Session.Appointment = null) -> void:
 	session.start_visit(a); _spawn_patient(); busy = false; save_game(true)
 
 func _spawn_patient() -> void:
-	_drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
+	guard.mark("Patiënt binnenroepen: " + state().case_def.patient_name); _drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
 	var seat: Vector3 = hospital.marker("mk_patient"); var sx: float = 1.0 if s.profile.side == "L" else -1.0
 	var kid: bool = s.fracture.child()
 	if _armrest != null: _armrest.position.x = seat.x + (0.31 if kid else 0.40) * sx if _armrest_x > 1.0 else _armrest_x; _armrest.position.z = _armrest_z - (0.13 if kid else 0.0)
@@ -247,7 +269,7 @@ func _interact(id: String, _n: Node) -> void:
 
 func open_view(id: String, data: Dictionary = {}) -> void:
 	if view != null: view.queue_free(); view = null
-	view_name = id; player.active = false; bench.set_process_unhandled_input(false); sfx.loop("wikkel", false); sfx.loop("zaag", false); var c: Callable = close_view
+	view_name = id; player.active = false; bench.set_process_unhandled_input(false); sfx.stop_loops(); var c: Callable = close_view
 	match id:
 		"instellingen": view = SettingsView.build(self, func() -> void: open_view("menu")); _menu_cam.current = not playing
 		"behandeling": view = Views.treatment(self, c)
@@ -270,6 +292,7 @@ func close_view() -> void:
 func resume() -> void: close_view()
 
 func open_bench() -> void:
+	guard.mark("Aan de werkplek")
 	in_bench = true; player.active = false; bench.open(); actor.look_target = bench.cam; hud.bench_mode(true)
 
 func close_bench() -> void:
@@ -293,7 +316,7 @@ func _process(delta: float) -> void:
 		_body.global_position = actor.global_position + (Vector3(0, 0.45, 0) if actor.sitting else Vector3(0, 0.5, 0)); _arm.global_position = actor.limb.global_transform * state().profile.axis_point(state().profile.t_wrist) if state() != null else Vector3(0, -50, 0)
 		if state() != null: _body.set_meta("label", "Praten met " + state().case_def.patient_name)
 	if session != null: hud.clock.text = "%s   ·   %s" % [Session.MODE_NAMES[session.mode], Session.clock_text(session.now + bench.minutes / 60.0)]
-	_goal_clock -= delta; _place_legrest()
+	_watch_speed(delta); _goal_clock -= delta; _place_legrest()
 	if _goal_clock < 0.0 and playing: _goal_clock = 0.7; _goals(); _tick_seats()
 
 ## Bijwerken als je niet aan het gipsen bent; wie ver weg zit hoeft niet te bewegen.
@@ -333,6 +356,21 @@ func load_game() -> void:
 	_drop_actor(); _clear_seats(); session = Session.from_dict(d["session"]); playing = true; bench.training = session.mode in [Session.Mode.TRAINING, Session.Mode.SANDBOX]; var v: int = int(d["visit"]); close_view()
 	if v >= 0: session.visit = session.agenda[v]; session.current = int(d["current"]); _spawn_patient(); seat_now()
 	else: open_view("balie")
+
+func _exit_tree() -> void:
+	guard.done()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: guard.done()
+
+## Loopt het beeld traag, dan een stap lichter. Uit te zetten bij Instellingen.
+func _watch_speed(delta: float) -> void:
+	if not settings.v["beeld/automatisch"] or not playing or view_name != "" or not DisplayServer.window_is_focused(): auto_quality.rest = AutoQuality.REST; return
+	match auto_quality.tick(delta, env.tier, float(settings.v["beeld/schaal"])):
+		"niveau": settings.v["beeld/niveau"] = env.tier - 1; env.apply(env.tier - 1)
+		"schaal": settings.v["beeld/schaal"] = maxf(0.6, float(settings.v["beeld/schaal"]) - 0.15)
+		_: return
+	settings.apply_picture(self); settings.save_file(); hud.notify_text("Het beeld liep traag; de beeldkwaliteit is een stapje lager gezet.")
 
 func _load_settings() -> void:
 	settings.apply_all(self, _tier_arg(int(settings.v["beeld/niveau"])))

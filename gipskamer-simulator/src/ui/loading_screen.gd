@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const DIRS: PackedStringArray = ["res://assets/models", "res://assets/textures", "res://assets/audio", "res://src/cast", "res://src/patient", "res://src/radiology"]
 const MAX_FRAME_MS: int = 24            ## zoveel werk per beeldje voordat het venster weer aan de beurt is
+signal stepped(text: String)
 var _bar: ProgressBar
 var _text: Label
 var _keep: Array[Resource] = []         ## vasthouden: anders laadt een patient later opnieuw van schijf
@@ -16,7 +17,7 @@ func _ready() -> void:
 	v.add_child(UiKit.label("De eerste keer duurt langer: je videokaart bereidt dan het beeld voor.", 17, UiKit.DIM))
 
 func step(text: String, part: float) -> void:
-	_text.text = text; _bar.value = part; await breathe(true)
+	_text.text = text; _bar.value = part; stepped.emit(text); await breathe(true)
 
 ## Geeft het venster de beurt als dit beeldje al lang genoeg bezig is.
 func breathe(force: bool = false) -> void:
