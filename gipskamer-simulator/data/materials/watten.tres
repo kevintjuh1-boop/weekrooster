@@ -13,4 +13,4 @@ elasticity = 0.55
 color = Color(0.96, 0.96, 0.95, 1)
 tool_mesh = &"rol_watten"
 stock_start = 30
-info = "Polstering. Ongeveer half overlappend wikkelen, extra aandacht voor uitstekend bot."
+info = "Zachte laag tegen drukplekken. Elke slag half over de vorige; extra op plekken waar bot uitsteekt."

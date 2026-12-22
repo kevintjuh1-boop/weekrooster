@@ -1,0 +1,445 @@
+{
+"topics": [
+{
+"id": "wat_gebeurd",
+"phases": [
+"intake"
+],
+"group": "Vragen",
+"say": "Wat is er gebeurd?",
+"trust": 0.05,
+"replies": [
+{
+"text": "Ik verzwikte mijn enkel en ging onderuit."
+}
+]
+},
+{
+"id": "waar_pijn",
+"phases": [
+"intake",
+"controle",
+"spoed"
+],
+"group": "Vragen",
+"say": "Waar doet het nu het meeste pijn?",
+"trust": 0.03,
+"replies": [
+{
+"if": [
+"brandplek",
+"gips"
+],
+"text": "Er zit één plek die echt brandt, alsof er iets tegen het bot schuurt."
+},
+{
+"if": [
+"gips",
+"pijn_hoog"
+],
+"text": "Alles knelt. De pijn wordt alleen maar erger, ook als ik mijn been hoog leg."
+},
+{
+"if": [
+"los"
+],
+"text": "Het valt mee, maar mijn voet schuift heen en weer in het gips."
+},
+{
+"if": [
+"pijn_laag"
+],
+"text": "Eigenlijk nauwelijks meer. Alleen wat zeurend aan het eind van de dag."
+},
+{
+"text": "Hier, aan de buitenkant van mijn enkel. Erop staan lukt bijna niet."
+}
+]
+},
+{
+"id": "lopen",
+"phases": [
+"intake"
+],
+"group": "Vragen",
+"say": "Kon u er meteen na het ongeluk nog op staan?",
+"trust": 0.05,
+"replies": [
+{
+"if": [
+"breuk"
+],
+"text": "Nee. Ik probeerde het, maar mijn been gaf meteen mee."
+},
+{
+"if": [
+"pijn_hoog"
+],
+"text": "Een paar stappen, meer hinken dan lopen."
+},
+{
+"text": "Ja, dat ging nog wel, al deed het flink zeer."
+}
+]
+},
+{
+"id": "tintelingen",
+"phases": [
+"intake",
+"controle",
+"spoed"
+],
+"group": "Vragen",
+"say": "Heeft u tintelingen of een doof gevoel in de tenen?",
+"trust": 0.04,
+"replies": [
+{
+"if": [
+"tintelt",
+"!alarmsignalen"
+],
+"text": "Ja, mijn tenen slapen de hele tijd. Ik dacht dat dat erbij hoorde..."
+},
+{
+"if": [
+"tintelt"
+],
+"text": "Ja, en u zei dat ik dan moest bellen. Dus hier ben ik."
+},
+{
+"text": "Nee, dat voelt gewoon."
+}
+]
+},
+{
+"id": "medicatie",
+"phases": [
+"intake"
+],
+"group": "Vragen",
+"say": "Gebruikt u medicijnen of bent u ergens allergisch voor?",
+"replies": [
+{
+"text": "Nee, niks. En ook geen allergieën voor zover ik weet."
+}
+]
+},
+{
+"id": "thuis",
+"phases": [
+"intake"
+],
+"group": "Vragen",
+"say": "Hoe is het thuis? Moet u traplopen, heeft u hulp?",
+"trust": 0.08,
+"calm": 0.03,
+"replies": [
+{
+"text": "Ik woon met twee huisgenoten op de tweede verdieping. Geen lift, dus die trap wordt wat."
+}
+]
+},
+{
+"id": "werk",
+"phases": [
+"intake"
+],
+"group": "Vragen",
+"say": "Wat voor werk doet u?",
+"trust": 0.05,
+"replies": [
+{
+"text": "Ik ben pakketbezorger. Als ik niet kan lopen of rijden, heb ik geen inkomen."
+}
+]
+},
+{
+"id": "zorgen",
+"phases": [
+"intake",
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Vragen",
+"say": "Waar maakt u zich het meeste zorgen over?",
+"trust": 0.1,
+"calm": 0.08,
+"mood": "zorgen",
+"replies": [
+{
+"if": [
+"koud"
+],
+"text": "Mijn tenen zijn zo koud en bleek. Dat is toch niet goed?"
+},
+{
+"if": [
+"angstig"
+],
+"text": "Dat het verkeerd aan elkaar groeit. Een ploeggenoot van mij is er nooit van hersteld."
+},
+{
+"text": "Hoelang ik niet kan werken. En of ik straks nog kan voetballen."
+}
+]
+},
+{
+"id": "uitleg_behandeling",
+"phases": [
+"behandeling"
+],
+"group": "Uitleg",
+"say": "Ik leg uit wat er volgens mij aan de hand is en wat we gaan doen.",
+"trust": 0.12,
+"calm": 0.12,
+"mood": "glimlach",
+"replies": [
+{
+"text": "Fijn dat u het rustig uitlegt. Dan weet ik tenminste wat er komt."
+}
+]
+},
+{
+"id": "samen_beslissen",
+"phases": [
+"behandeling"
+],
+"group": "Uitleg",
+"say": "Wat vindt u zelf belangrijk bij de behandeling?",
+"trust": 0.1,
+"replies": [
+{
+"text": "Dat ik er een beetje mee vooruit kan. Stilzitten is niks voor mij."
+}
+]
+},
+{
+"id": "i_alarm",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"instruct": "alarmsignalen",
+"say": "Bel direct bij meer pijn, knellen, tintelingen, of blauwe, bleke of koude tenen. Ook bij een dikke, pijnlijke kuit of als u benauwd wordt.",
+"trust": 0.05,
+"calm": 0.03,
+"confused": "Dus... als het een beetje tintelt wacht ik eerst even af, toch?",
+"replies": [
+{
+"text": "Meer pijn, tintelen, verkleuring, dikke kuit of benauwd: bellen. Duidelijk."
+}
+]
+},
+{
+"id": "i_hoog",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"instruct": "hooghouden",
+"say": "Leg uw been de eerste dagen zoveel mogelijk hoog, met de voet hoger dan de knie.",
+"confused": "Op een voetenbankje dus, dat is toch hoog?",
+"replies": [
+{
+"text": "Op de bank met kussens eronder. Dat moet lukken."
+}
+]
+},
+{
+"id": "i_vingers",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"instruct": "vingers_bewegen",
+"say": "Beweeg uw tenen elk uur, en span ook uw bovenbeen aan.",
+"confused": "Bewegen? Ik dacht dat ik juist stil moest houden.",
+"replies": [
+{
+"text": "Zo? Dat voelt wat raar, maar het gaat."
+}
+]
+},
+{
+"id": "i_schouder",
+"phases": [
+"behandeling",
+"controle"
+],
+"group": "Adviezen",
+"instruct": "schouder_bewegen",
+"say": "Buig en strek elke dag ook uw knie en heup.",
+"confused": "Mijn knie? Daar is toch niets mee?",
+"replies": [
+{
+"text": "O ja, anders worden die natuurlijk stijf."
+}
+]
+},
+{
+"id": "i_droog",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"instruct": "droog_houden",
+"say": "Houd het verband droog. Gebruik een hoes bij het douchen.",
+"confused": "Een beetje spatwater kan vast geen kwaad.",
+"replies": [
+{
+"text": "Een douchehoes en een krukje in de douche. Dat regel ik."
+}
+]
+},
+{
+"id": "i_belasten",
+"phases": [
+"behandeling",
+"controle"
+],
+"group": "Adviezen",
+"instruct": "niet_belasten",
+"say": "Ga niet op dit been staan totdat wij zeggen dat het mag.",
+"confused": "Een klein stukje erop steunen kan toch geen kwaad?",
+"replies": [
+{
+"text": "Dus alles op mijn goede been, en verder met de krukken."
+}
+]
+},
+{
+"id": "i_pijn",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"instruct": "pijnstilling",
+"say": "Neem de pijnstilling op vaste tijden, zoals de arts heeft voorgeschreven.",
+"confused": "Ik neem liever niet te veel pillen, hoor.",
+"replies": [
+{
+"text": "Op vaste tijden, dus niet pas als het zeer doet."
+}
+]
+},
+{
+"id": "i_kort",
+"phases": [
+"behandeling",
+"controle"
+],
+"group": "Adviezen",
+"if": [
+"hulpmiddel"
+],
+"instruct": "hulpmiddel_kort",
+"say": "Met de krukken: eerst de krukken en het zere been naar voren, dan het goede been. Trap op met het goede been, trap af met het zere been eerst.",
+"confused": "Goede been... of was het nou het zere been eerst?",
+"replies": [
+{
+"text": "Omhoog met het goede, omlaag met het zere. Dat onthoud ik."
+}
+]
+},
+{
+"id": "teach_back",
+"phases": [
+"behandeling",
+"controle",
+"spoed"
+],
+"group": "Adviezen",
+"teach_back": true,
+"say": "Kunt u in uw eigen woorden vertellen waar u thuis op let?",
+"trust": 0.08,
+"calm": 0.05,
+"replies": [
+{
+"if": [
+"alarmsignalen",
+"hooghouden"
+],
+"text": "Been hoog, tenen bewegen, en bellen als het knelt, tintelt of verkleurt."
+},
+{
+"if": [
+"alarmsignalen"
+],
+"text": "Bellen als het knelt of tintelt. En verder... rustig aan?"
+},
+{
+"text": "Eh... rustig aan doen, denk ik? U heeft nog niet zo veel gezegd."
+}
+]
+},
+{
+"id": "hoe_gegaan",
+"phases": [
+"controle",
+"spoed"
+],
+"group": "Vragen",
+"say": "Hoe is het thuis gegaan?",
+"trust": 0.06,
+"replies": [
+{
+"if": [
+"nat"
+],
+"text": "Bij het douchen is er water in gelopen. Het voelt klam en het ruikt niet fris."
+},
+{
+"if": [
+"slecht_slapen"
+],
+"text": "Ik slaap bijna niet. Ik weet niet hoe ik mijn been moet neerleggen."
+},
+{
+"if": [
+"nek"
+],
+"text": "Mijn schouders en polsen doen zeer van die krukken. Volgens mij staan ze niet goed."
+},
+{
+"if": [
+"belast"
+],
+"text": "Prima! Ik heb gisteren alweer een paar pakketten rondgebracht. Op mijn hak lukt dat best."
+},
+{
+"text": "Het went. Mijn huisgenoten doen de boodschappen, en de trap doe ik op mijn billen."
+}
+]
+},
+{
+"id": "oefenen",
+"phases": [
+"controle"
+],
+"group": "Vragen",
+"say": "Lukt het oefenen met uw tenen en knie?",
+"replies": [
+{
+"if": [
+"stijf"
+],
+"text": "Eerlijk gezegd niet. Het voelt allemaal als een plank."
+},
+{
+"text": "Ja, elk uur. Tijdens de reclame op tv."
+}
+]
+}
+]
+}

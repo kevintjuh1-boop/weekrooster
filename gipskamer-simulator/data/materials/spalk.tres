@@ -16,4 +16,4 @@ moldable = true
 color = Color(0.95, 0.95, 0.93, 1)
 tool_mesh = &"spalk"
 stock_start = 16
-info = "Niet-circulair: laat ruimte voor zwelling. Vastzetten met elastische zwachtel."
+info = "Zit niet rondom: laat ruimte voor zwelling. Vastzetten met een zwachtel."

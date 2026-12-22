@@ -11,12 +11,12 @@ signal changed
 enum Tool { EXAM, TRICOT, WRAP, SPLINT, MOLD, FOLD, TRIM, SAW, SPREAD, REMOVE, AID, BRACE }
 const EXAMS: PackedStringArray = ["Inspectie", "Palpatie", "Capillaire refill", "Kleur en temperatuur", "Sensibiliteit", "Motoriek", "Passief strekken", "Gewrichtsfunctie", "Pijnscore"]
 const HINTS: Dictionary = {
-	Tool.EXAM: "Klik op de plek die je wilt onderzoeken. Bij capillaire refill: vingertop indrukken, vasthouden en loslaten.",
+	Tool.EXAM: "Klik op de plek die je wilt onderzoeken. Bij doorbloeding: vingertop indrukken, vasthouden en loslaten.",
 	Tool.TRICOT: "Klik bij de knokkels en trek de kous richting de elleboog.",
 	Tool.WRAP: "Houd de linkermuisknop vast: de rol draait vanzelf rond. Beweeg de muis langs de arm om hem te sturen. Loslaten = stoppen. Muiswiel: spanning.",
 	Tool.SPLINT: "Klik op de handrug en sleep richting de elleboog om de spalk neer te leggen.",
 	Tool.MOLD: "Druk met de vlakke hand op het zachte gips. Shift = vingertoppen (geeft deuken!).",
-	Tool.FOLD: "Klik op het gips om de tricot over de randen terug te slaan.",
+	Tool.FOLD: "Klik op het gips om de kous over de randen terug te slaan.",
 	Tool.TRIM: "Klik op de plek waar je de rand wilt inkorten.",
 	Tool.SAW: "Houd ingedrukt en trek de zaag in de lengte over het gips.",
 	Tool.SPREAD: "Sleep opzij om de gezaagde spleet met de spreider te openen.",
@@ -244,8 +244,8 @@ func _press() -> void:
 				_snapshot(); state.cast.trim(h.x, h.x > (state.profile.t0 + state.profile.t1) * 0.5); _rebuild(); sfx.play("wikkel"); message.emit("Rand ingekort.")
 		Tool.FOLD:
 			if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard: randen terugslaan kan alleen tijdens het aanleggen.")
-			elif _fold(): _rebuild(); sfx.play("wikkel"); message.emit("Randen afgewerkt met teruggeslagen tricot.")
-			else: message.emit("Er is geen harde laag met tricot eronder om af te werken.")
+			elif _fold(): _rebuild(); sfx.play("wikkel"); message.emit("Randen afgewerkt met teruggeslagen kous.")
+			else: message.emit("Er is geen harde laag met kous eronder om af te werken.")
 		Tool.REMOVE: _remove()
 		Tool.BRACE: _put_brace()
 		Tool.AID: _grab_corner()
@@ -489,7 +489,7 @@ func _mold(delta: float) -> void:
 			for li: int in range(1, state.cast.state.layers.size()):
 				actor.cast_view.refresh_layer(li, r - 22, r + 22)
 			if absf(pointer.x - state.profile.t_fracture) < 0.03: actor.react(state.pain * 0.4)
-		else: message.emit("Er is geen zacht gips om te modelleren."); _down = false
+		else: message.emit("Er is geen zacht gips om aan te drukken."); _down = false
 		_mold_clock = 0.0
 
 func _saw(delta: float) -> void:
@@ -568,13 +568,13 @@ func _do_exam(h: Vector3) -> void:
 		"Sensibiliteit":
 			var area: String = "n. medianus" if f in [1, 2, 3] else "n. ulnaris" if f in [4, 5] else "n. radialis" if z >= 16 and z % 4 in [0, 1] else ""
 			if area != "": _report(ClinicalAssessment.sensibility(state, area))
-			else: message.emit("Raak een vingertop of de handrug bij de duim aan met het filament.")
+			else: message.emit("Raak een vingertop of de handrug bij de duim aan met het draadje.")
 		"Motoriek": _fist = 2.4; _report(ClinicalAssessment.motor_test(state, "vuist maken en strekken"))
 		"Passief strekken": actor.flex_target = -0.1; _report(ClinicalAssessment.passive_stretch(state))
 		"Gewrichtsfunctie": _report(ClinicalAssessment.range_of_motion(state))
 		"Pijnscore":
-			var n: int = ClinicalAssessment.ask_nrs(state); speech.emit("Een %d, zou ik zeggen." % n, 1.8); state.log_event("onderzoek", "Pijnscore (NRS): %d." % n, {"actie": "Pijnscore"})
-			var g: ClinicalAssessment.Finding = ClinicalAssessment.Finding.new(); g.action = "Pijnscore"; g.place = "NRS"; g.text = "%d van 10." % n; g.abnormal = n >= 6; finding.emit(g)
+			var n: int = ClinicalAssessment.ask_nrs(state); speech.emit("Een %d, zou ik zeggen." % n, 1.8); state.log_event("onderzoek", "Pijncijfer: %d." % n, {"actie": "Pijnscore"})
+			var g: ClinicalAssessment.Finding = ClinicalAssessment.Finding.new(); g.action = "Pijnscore"; g.place = "cijfer van de patiënt"; g.text = "%d van 10." % n; g.abnormal = n >= 6; finding.emit(g)
 
 func _report(f: ClinicalAssessment.Finding) -> void:
 	finding.emit(f)

@@ -7,6 +7,7 @@ class LayerMesh extends RefCounted:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
+	var uv2: PackedVector2Array = PackedVector2Array()   ## x = rek in de lengte (hiel: slagen waaieren uit)
 	var colors: PackedColorArray = PackedColorArray()
 	var outer: PackedFloat32Array = PackedFloat32Array()   ## buitenstraal (m) van deze laag
 
@@ -26,7 +27,7 @@ static func _indices(nt: int, na: int) -> PackedInt32Array:
 static func create(p: LimbProfile) -> LayerMesh:
 	var m: LayerMesh = LayerMesh.new()
 	var n: int = p.nt * (p.na + 1)
-	m.verts.resize(n); m.normals.resize(n); m.uvs.resize(n); m.colors.resize(n); m.outer.resize(p.nt * p.na)
+	m.verts.resize(n); m.normals.resize(n); m.uvs.resize(n); m.uv2.resize(n); m.uv2.fill(Vector2.ONE); m.colors.resize(n); m.outer.resize(p.nt * p.na)
 	return m
 
 ## inner = buitenstraal van de laag eronder (of de huid). cs = lagensysteem, li = laagindex.
@@ -45,7 +46,7 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 	var ang: float = TAU / na
 	var wet: float = (1.0 - cs.cure) if d.cure_minutes > 0.0 else 0.0
 	for i: int in range(i0, i1 + 1):
-		var base: Vector3 = p.origin + p.axis * p.row_t(i) + p.dorsal * p.center[i].x + p.radial * p.center[i].y
+		var base: Vector3 = p.row_base(i)
 		for jj: int in range(j0, j1 + 1):
 			var j: int = posmod(jj, na); var c: int = i * na + j
 			var th: float = l.thickness[c]
@@ -72,7 +73,7 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 				var dd: float = angle_difference(ang * cut_col, a)
 				a += signf(dd) * cs.split_gap_mm * 0.0005 / maxf(r, 0.01) * (1.0 - absf(dd) / PI); r += cs.split_gap_mm * 0.001 / TAU * 0.8
 			m.outer[c] = rin if th <= 0.0 else r
-			var v: Vector3 = base + p.dir(a) * (r if th > 0.0 else rin + 0.0002)
+			var v: Vector3 = base + p.row_dir(i, a) * (r if th > 0.0 else rin + 0.0002)
 			var col: Color = Color(minf(raw / 8.0, 1.0), l.tension[c], wet, cs.finger_dents[c] if rigid else 0.0)
 			var k: int = i * w + j
 			m.verts[k] = v; m.colors[k] = col; m.uvs[k] = Vector2(float(j) / na, p.row_t(i))
@@ -85,8 +86,11 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 			var da: Vector3 = m.verts[i * w + (j + 1) % na] - m.verts[i * w + posmod(j - 1, na)]
 			var dt: Vector3 = m.verts[mini(i + 1, p.nt - 1) * w + j] - m.verts[maxi(i - 1, 0) * w + j]
 			var n: Vector3 = da.cross(dt)
-			n = n.normalized() if n.length_squared() > 1e-14 else p.dir(ang * j)
-			if n.dot(p.dir(ang * j)) < 0.0:
+			n = n.normalized() if n.length_squared() > 1e-14 else p.row_dir(i, ang * j)
+			if p.leg:
+				var st: Vector2 = Vector2(clampf(dt.length() / (p.row_t(mini(i + 1, p.nt - 1)) - p.row_t(maxi(i - 1, 0))), 0.3, 3.5), 1.0); m.uv2[k] = st
+				if j == 0: m.uv2[k + na] = st
+			if n.dot(p.row_dir(i, ang * j)) < 0.0:
 				n = -n
 			m.normals[k] = n
 			if j == 0:
@@ -106,7 +110,7 @@ static func _smooth_inner(p: LimbProfile, src: PackedFloat32Array) -> PackedFloa
 
 static func commit(p: LimbProfile, m: LayerMesh) -> void:
 	var a: Array = []; a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = m.verts; a[Mesh.ARRAY_NORMAL] = m.normals; a[Mesh.ARRAY_TEX_UV] = m.uvs; a[Mesh.ARRAY_COLOR] = m.colors; a[Mesh.ARRAY_INDEX] = _indices(p.nt, p.na)
+	a[Mesh.ARRAY_VERTEX] = m.verts; a[Mesh.ARRAY_NORMAL] = m.normals; a[Mesh.ARRAY_TEX_UV] = m.uvs; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_COLOR] = m.colors; a[Mesh.ARRAY_INDEX] = _indices(p.nt, p.na)
 	m.mesh.clear_surfaces(); m.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 static func main_cut_column(p: LimbProfile, cs: CastState) -> int:

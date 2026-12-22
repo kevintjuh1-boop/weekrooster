@@ -51,7 +51,7 @@ void fragment() {
 		}
 		u = best * lap_dir;
 	}
-	vec2 st = vec2(u * circ, v) / tile; vec2 gx = dFdx(UV) * vec2(circ, 1.0) / tile; vec2 gy = dFdy(UV) * vec2(circ, 1.0) / tile;
+	float sx = UV2.x; vec2 st = vec2(u * circ, v * sx) / tile; vec2 gx = dFdx(UV) * vec2(circ, sx) / tile; vec2 gy = dFdy(UV) * vec2(circ, sx) / tile;
 	if (abs(gx.x) > 8.0) gx.x = 0.0; if (abs(gy.x) > 8.0) gy.x = 0.0;
 	vec4 w = textureGrad(weave_tex, st, gx, gy);
 	vec2 n2 = (w.xy * 2.0 - 1.0) * relief;

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_u1pmm")
 id = &"radius_distaal_sanne_de_wit"
-display_name = "Distale radiusfractuur, vrijwel niet verplaatst"
+display_name = "Gebroken pols, bot staat goed"
 ao_class = "2R3A2"
 dorsal_angulation = 5.0
 radial_deviation = 1.5

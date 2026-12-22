@@ -22,7 +22,12 @@ func is_fracture() -> bool:
 
 ## Het spaakbeen bestaat als gaaf bot en als twee breukdelen; maar een van beide hoort zichtbaar te zijn.
 func shows_bone(n: String) -> bool:
-	return n == "radius_gaaf" if not is_fracture() and n.begins_with("radius") else n != "radius_gaaf"
+	if n.begins_with("radius") or n.begins_with("fibula"): return n.ends_with("_gaaf") != is_fracture()
+	return true
+
+## Zichtbare scheefstand in graden.
+func tilt(p: LimbProfile) -> float:
+	return dorsal * p.tilt_scale
 
 ## Repositie door de arts. quality 0..1.
 func reduce(quality: float, hour: float) -> void:
@@ -50,9 +55,9 @@ func fragment_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3
 	var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
 	# dorsale kanteling: distale fragment draait om de radio-ulnaire as naar dorsaal
 	var tilt_axis: Vector3 = ax.cross(dv).normalized()
-	var b: Basis = Basis(tilt_axis, deg_to_rad(dorsal * scale_factor)) * Basis(ax.cross(rv).normalized(), deg_to_rad(radial_dev * scale_factor)) * Basis(ax, deg_to_rad(rotation * scale_factor))
+	var b: Basis = Basis(tilt_axis, deg_to_rad(tilt(p) * scale_factor)) * Basis(ax.cross(rv).normalized(), deg_to_rad(radial_dev * p.tilt_scale * scale_factor)) * Basis(ax, deg_to_rad(rotation * scale_factor))
 	var c: Vector3 = p.fracture_center
-	return Transform3D(b, c - b * c + (dv * shift - ax * shortening) * 0.001 * scale_factor)
+	return Transform3D(b, c - b * c + (dv * shift - ax * shortening * (0.4 if p.leg else 1.0)) * 0.001 * scale_factor)
 
 ## Deel k van een standsafwijking, gedraaid om de breuk zelf (niet om de oorsprong van het lichaam).
 static func partial(f: Transform3D, c: Vector3, k: float) -> Transform3D:

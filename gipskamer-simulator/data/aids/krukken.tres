@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AidDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/aid_definition.gd" id="1_ao1ee"]
+
+[resource]
+script = ExtResource("1_ao1ee")
+id = &"krukken"
+display_name = "Elleboogkrukken"
+limb = "leg"
+neck_load = 0.55
+adl_penalty = 0.12
+pros = PackedStringArray("Je kunt lopen zonder op het zere been te staan", "Trap op en af is mogelijk")
+cons = PackedStringArray("Handen zijn niet vrij", "Verkeerd afgesteld geven ze zere schouders en polsen")

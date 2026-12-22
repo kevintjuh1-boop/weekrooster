@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FractureDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/fracture_definition.gd" id="1_qoqph"]
+
+[resource]
+script = ExtResource("1_qoqph")
+id = &"enkel_daan_visser"
+display_name = "Gebroken enkel, bot staat scheef"
+bone = &"fibula"
+side = "R"
+pattern = "schuin door het kuitbeen, ter hoogte van de enkel"
+ao_class = "44B"
+dorsal_angulation = 20.0
+radial_deviation = 3.0
+dorsal_shift = 2.8
+shortening = 2.5
+soft_tissue = 0.45

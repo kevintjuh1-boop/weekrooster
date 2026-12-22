@@ -5,7 +5,7 @@ extends RefCounted
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
 	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
-	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours"]
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "crutch_cm"]
 
 var case_def: PatientCase
 var seed_value: int = 0
@@ -43,6 +43,7 @@ var analgesia: float = 0.0
 var functional_recovery: float = 0.0
 var contact_drive: float = 0.0
 var aid_hours: float = 0.0
+var crutch_cm: float = 0.0            ## afwijking van de greephoogte t.o.v. de pols (0 = goed afgesteld)
 var fixed_hours: float = 0.0         ## uren met een hard verband om
 
 var skin_dose: PackedFloat32Array = PackedFloat32Array()
@@ -87,7 +88,7 @@ func clock() -> float:
 	return fposmod(start_hour + hours - 2.0, 24.0)
 
 func log_event(kind: String, text: String, data: Dictionary = {}) -> void:
-	timeline.append({"h": hours, "kind": kind, "text": text, "data": data})
+	timeline.append({"h": hours, "kind": kind, "text": Words.fit(text, profile != null and profile.leg), "data": data})
 
 func instruct(key: String) -> float:
 	return float(instructions.get(key, 0.0))

@@ -29,6 +29,7 @@ func check(c: String) -> bool:
 	var v: bool = false
 	var s: PatientState = state
 	match k:
+		"breuk": v = s.fracture.is_fracture()
 		"gips": v = s.summary.rigid_present
 		"hulpmiddel": v = s.aid != &""
 		"pijn_hoog": v = s.pain > 0.58
@@ -69,4 +70,4 @@ func ask(t: Dictionary) -> Dictionary:
 		for k: String in state.instructions:
 			state.instructions[k] = SimUtil.sat(float(state.instructions[k]) + 0.25)
 	state.log_event("gesprek", "%s → “%s”" % [t["say"], reply], {"id": id, "instructie": t.get("instruct", "")})
-	return {"reply": reply, "mood": t.get("mood", "")}
+	return {"reply": Words.fit(reply, state.profile.leg), "mood": t.get("mood", "")}

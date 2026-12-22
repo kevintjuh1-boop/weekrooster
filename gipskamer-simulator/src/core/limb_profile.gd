@@ -3,9 +3,12 @@ extends RefCounted
 ## AnatomySystem: radiaal profiel van het ledemaat, in Blender gemeten aan het echte huid- en botmodel.
 ## Coordinaten: rustpose-ruimte van het skelet. Rij i loopt van elleboog naar knokkels,
 ## kolom j draait van dorsaal (0) via radiaal (duimzijde) naar volair en ulnair.
+## Been: rij i loopt van knie via de enkel (bocht) naar de tenen; kolom 0 = voorkant/wreef, daarna buitenkant, achterkant/zool, binnenkant.
 
-const SEGMENTS: PackedStringArray = ["proximale onderarm", "midden onderarm", "distale onderarm", "pols", "hand"]
-const QUADRANTS: PackedStringArray = ["dorsaal", "radiaal", "volair", "ulnair"]
+const SEGMENTS: PackedStringArray = ["onderarm bij de elleboog", "midden van de onderarm", "onderarm vlak voor de pols", "pols", "hand"]
+const QUADRANTS: PackedStringArray = ["bovenkant", "duimkant", "onderkant", "pinkkant"]
+const SEGMENTS_LEG: PackedStringArray = ["vlak onder de knie", "midden van het onderbeen", "onderbeen vlak boven de enkel", "enkel en hiel", "voet"]
+const QUADRANTS_LEG: PackedStringArray = ["voorkant", "buitenkant", "achterkant", "binnenkant"]
 const ZONE_COUNT: int = 20
 
 var nt: int
@@ -34,6 +37,18 @@ var fracture_axes: Dictionary = {}
 var bone_map: Dictionary = {}
 var limb_span: float = 0.4
 var side: String = "L"
+var leg: bool = false
+var theta0: float = 0.0               ## richting waarin de breuk wegzakt (arm: bovenkant, been: buitenkant)
+var tilt_scale: float = 1.0           ## hoeveel graden het bot zichtbaar kantelt per graad in het model
+var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_gaaf", "ulna"]   ## botten aan de knie-/elleboogkant van de breuk
+var seg_t: PackedFloat32Array = PackedFloat32Array()   ## grenzen tussen de vijf segmenten
+var bend_t: float = -1.0              ## begin van de enkelbocht (<0 = recht ledemaat)
+var bend_r: float = 0.06
+var bend_a: float = 0.0
+var pivot: Vector3
+var _fo: PackedVector3Array = PackedVector3Array()     ## per rij: hartlijnpunt, as en dorsaalrichting
+var _fx: PackedVector3Array = PackedVector3Array()
+var _fd: PackedVector3Array = PackedVector3Array()
 
 static func _v(a: Array) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
@@ -57,6 +72,13 @@ static func load_model(model: StringName) -> LimbProfile:
 	for k: String in (d["fracture_axes"] as Dictionary):
 		p.fracture_axes[k] = _v(d["fracture_axes"][k]).normalized()
 	p.limb_span = d["limb_span"]; p.side = d["side"]
+	p.leg = d.get("limb", "arm") == "leg"
+	if p.leg:
+		p.theta0 = PI * 0.5; p.tilt_scale = 0.36; p.fixed_bones = PackedStringArray(["tibia", "fibula_proximaal", "fibula_gaaf"])
+		p.bend_t = q["bend_t"]; p.bend_r = q["bend_r"]; p.bend_a = q["bend_a"]; p.pivot = _v(q["pivot"])
+	p.seg_t = PackedFloat32Array([p.t_wrist * 0.30, p.t_wrist * 0.64, p.t_wrist - 0.05, p.t_wrist + 0.055] if p.leg else [p.t_wrist * 0.33, p.t_wrist * 0.62, p.t_wrist - 0.022, p.t_wrist + 0.018])
+	for i: int in p.nt:
+		var t: float = p.row_t(i); p._fo.append(p._path(t)); p._fx.append(p.axis_at(t)); p._fd.append(p.dorsal_at(t))
 	p._smooth_thumb(); p._build_zones()
 	return p
 
@@ -81,13 +103,31 @@ func _build_zones() -> void:
 	zone_of.resize(nt * na); zone_cells.resize(ZONE_COUNT)
 	for i: int in nt:
 		var t: float = row_t(i)
-		var s: int = 4 if t > t_wrist + 0.018 else 3 if t > t_wrist - 0.022 else 2 if t > t_wrist * 0.62 else 1 if t > t_wrist * 0.33 else 0
+		var s: int = 0
+		for lim: float in seg_t: s += 1 if t > lim else 0
 		for j: int in na:
 			var z: int = s * 4 + (int(roundf(float(j) / na * 4.0)) % 4)
 			zone_of[i * na + j] = z; zone_cells[z] += 1
 
-static func zone_name(z: int) -> String:
-	return "%s, %s" % [SEGMENTS[z / 4], QUADRANTS[z % 4]]
+func segments() -> PackedStringArray: return SEGMENTS_LEG if leg else SEGMENTS
+func quadrants() -> PackedStringArray: return QUADRANTS_LEG if leg else QUADRANTS
+
+func zone_name(z: int) -> String:
+	return "%s, %s" % [segments()[z / 4], ["bovenkant", "buitenkant", "voetzool", "binnenkant"][z % 4] if leg and z >= 16 else quadrants()[z % 4]]
+
+## Hoek van de enkelbocht op plaats t (0 = onderbeen, bend_a = voet).
+func bend_at(t: float) -> float:
+	return clampf((t - bend_t) / bend_r, 0.0, bend_a) if bend_t >= 0.0 else 0.0
+
+func axis_at(t: float) -> Vector3:
+	var a: float = bend_at(t); return axis if a == 0.0 else axis * cos(a) + dorsal * sin(a)
+
+func dorsal_at(t: float) -> Vector3:
+	var a: float = bend_at(t); return dorsal if a == 0.0 else dorsal * cos(a) - axis * sin(a)
+
+func _path(t: float) -> Vector3:
+	if bend_t < 0.0: return origin + axis * t
+	return pivot - dorsal_at(t) * bend_r + (axis * (t - bend_t) if t < bend_t else axis_at(t) * maxf(0.0, t - bend_t - bend_r * bend_a))
 
 func row_t(i: int) -> float:
 	return lerpf(t0, t1, float(i) / (nt - 1))
@@ -98,24 +138,50 @@ func t_row(t: float) -> float:
 func cell(i: int, j: int) -> int:
 	return clampi(i, 0, nt - 1) * na + posmod(j, na)
 
-func dir(theta: float) -> Vector3:
-	return dorsal * cos(theta) + radial * sin(theta)
+func dir(theta: float, t: float = 0.0) -> Vector3:
+	return dorsal_at(t) * cos(theta) + radial * sin(theta)
+
+## Middelpunt van doorsnede i.
+func row_base(i: int) -> Vector3:
+	return _fo[i] + _fd[i] * center[i].x + radial * center[i].y
+
+func row_dir(i: int, theta: float) -> Vector3:
+	return _fd[i] * cos(theta) + radial * sin(theta)
 
 func axis_point(t: float) -> Vector3:
 	var f: float = clampf(t_row(t), 0.0, nt - 1.001)
 	var i: int = int(f)
 	var c: Vector2 = center[i].lerp(center[mini(i + 1, nt - 1)], f - i)
-	return origin + axis * t + dorsal * c.x + radial * c.y
+	return _path(t) + dorsal_at(t) * c.x + radial * c.y
 
 func point(i: int, j: int, r: float) -> Vector3:
-	return origin + axis * row_t(i) + dorsal * center[i].x + radial * center[i].y + dir(TAU * j / na) * r
+	return row_base(i) + row_dir(i, TAU * j / na) * r
 
 ## Punt -> (t, theta, straal)
 func to_limb(p: Vector3) -> Vector3:
-	var t: float = (p - origin).dot(axis)
+	var t: float = _t_of(p); var ax: Vector3 = axis_at(t)
 	var r: Vector3 = p - axis_point(clampf(t, t0, t1))
-	r -= axis * r.dot(axis)
-	return Vector3(t, fposmod(atan2(r.dot(radial), r.dot(dorsal)), TAU), r.length())
+	r -= ax * r.dot(ax)
+	return Vector3(t, fposmod(atan2(r.dot(radial), r.dot(dorsal_at(t))), TAU), r.length())
+
+## Plaats langs de hartlijn. In de enkelbocht waaieren de doorsneden rond een draaipunt voor de wreef.
+func _t_of(p: Vector3) -> float:
+	if bend_t < 0.0: return (p - origin).dot(axis)
+	var q: Vector3 = p - pivot; var fwd: Vector3 = axis * cos(bend_a) + dorsal * sin(bend_a); var a: float = q.dot(axis); var b: float = q.dot(fwd)
+	if a <= 0.0 and (b <= 0.0 or absf(q.dot(dorsal) + bend_r) < absf(q.dot(axis * sin(bend_a) - dorsal * cos(bend_a)) - bend_r)): return bend_t + a
+	if b >= 0.0: return bend_t + bend_r * bend_a + b
+	return bend_t + bend_r * clampf(atan2(a, -q.dot(dorsal)), 0.0, bend_a)
+
+## Plaats langs het ledemaat die het dichtst bij een (muis)straal ligt.
+func ray_t(from: Vector3, d: Vector3) -> float:
+	if bend_t < 0.0:
+		var w: Vector3 = from - origin; var b: float = d.dot(axis); var s: float = (b * axis.dot(w) - d.dot(w)) / maxf(1e-4, 1.0 - b * b); return clampf((w + d * s).dot(axis), t0, t1)
+	var best: float = INF; var t: float = t0
+	for i: int in range(0, nt - 1, 2):
+		var a: Vector3 = row_base(i); var e: Vector3 = row_base(mini(i + 2, nt - 1)) - a; var w: Vector3 = from - a; var ee: float = e.dot(e); var b: float = d.dot(e)
+		var u: float = clampf((e.dot(w) - b * d.dot(w)) / maxf(1e-9, ee - b * b), 0.0, 1.0); var x: Vector3 = a + e * u - from; var k: float = (x - d * x.dot(d)).length_squared()
+		if k < best: best = k; t = lerpf(row_t(i), row_t(mini(i + 2, nt - 1)), u)
+	return t
 
 func mean_circumference() -> float:
 	var s: float = 0.0

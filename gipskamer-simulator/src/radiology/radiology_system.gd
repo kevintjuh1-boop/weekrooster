@@ -4,7 +4,7 @@ extends Node
 
 const SIZE: Vector2i = Vector2i(1024, 1280)
 const HEIGHT_M: float = 0.235
-const VIEWS: Dictionary = {"PA": "Voor-achterwaarts (PA)", "LAT": "Zijdelings (lateraal)", "OBL": "Driekwart (oblique)"}
+const VIEWS: Dictionary = {"PA": "Van boven", "LAT": "Van opzij", "OBL": "Schuin"}
 const DIR: String = "user://beelden"
 const ENC: Vector3 = Vector3(9.0, 4.0, 3.0)     ## cm per kanaal bij waarde 1
 
@@ -46,9 +46,9 @@ func _build(s: PatientState) -> void:
 	for n: String in p.bone_map:
 		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
 			continue
-		var t: Transform3D = Transform3D.IDENTITY if n in ["radius_proximaal", "radius_gaaf", "ulna"] else f
-		var long: bool = n.begins_with("radius") or n == "ulna"; var small: bool = n.begins_with("falanx")
-		var cortex: float = 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") else 0.0007
+		var t: Transform3D = Transform3D.IDENTITY if n in p.fixed_bones else f
+		var long: bool = n.begins_with("radius") or n == "ulna" or n.begins_with("fibula") or n == "tibia"; var small: bool = n.begins_with("falanx") or n.begins_with("teen")
+		var cortex: float = 0.0032 if n == "tibia" else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
 		_add(src[n], t, _mat(Vector3(0, 1.0, 0), 0.0, 0.0))
 		_add(src[n], t, _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), cortex * lerpf(0.8, 1.05, q), 0.13), _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), 0.0, 0.13))
 	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
@@ -82,8 +82,9 @@ func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
 	_build(s)
 	var p: LimbProfile = s.profile; var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
 	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
+	if p.leg: from = rv if view == "PA" else dv if view == "LAT" else (rv + dv * 0.32).normalized()
 	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = p.fracture_center + ax * 0.022
-	cam.global_transform = Transform3D(Basis(), c + from * 0.5).looking_at(c, ax)
+	cam.global_transform = Transform3D(Basis(), c + from * 0.5).looking_at(c, -ax if p.leg else ax)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -92,8 +93,15 @@ func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
 	img.convert(Image.FORMAT_RGBH)
 	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "hour": s.hours, "cast": s.summary.rigid_present, "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
 	img.save_exr(r["file"])
-	s.images.append(r); s.log_event("beeld", "Röntgenopname %s gemaakt (simulatiebeeld)." % VIEWS[view], {"view": view})
+	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s (simulatiebeeld)." % view_name(view, s.profile.leg).to_lower(), {"view": view})
 	return r
+
+static func view_name(v: String, leg: bool) -> String:
+	return "Van voren" if leg and v == "PA" else VIEWS[v]
+
+## Plek van de meest gebroken zone op elke foto (0..1).
+static func focus_uv(p: LimbProfile) -> Vector2:
+	return Vector2(0.5, 0.5 + (-1.0 if p.leg else 1.0) * 0.022 / HEIGHT_M)
 
 static func load_texture(r: Dictionary) -> Texture2D:
 	if not FileAccess.file_exists(r["file"]):

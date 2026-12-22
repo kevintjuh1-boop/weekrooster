@@ -4,6 +4,7 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+@export var limb: String = "arm"            ## arm of leg
 @export var elevation: float = 0.0          ## draagt bij aan hooghouden bij lopen/staan (0..1)
 @export var arm_support: float = 0.0        ## ontlast schouder/pijn bij bewegen (0..1)
 @export var neck_load: float = 0.0          ## belasting nek/bandendruk per draaguur

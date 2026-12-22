@@ -5,7 +5,8 @@ extends RefCounted
 enum Mode { CAREER, SANDBOX, TRAINING, EXAM }
 const MODE_NAMES: PackedStringArray = ["Carrière", "Vrije sandbox", "Opleiding", "Examen"]
 const VISITS: Dictionary = {"intake": "Eerste behandeling", "spoed": "Spoedcontrole", "gipscontrole": "Controle", "controlefoto": "Controle met foto", "gipswissel": "Gipswissel", "verwijderen": "Verband verwijderen", "functie": "Functieonderzoek en revalidatie"}
-const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit"]
+const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit", &"daan_visser", &"els_vermeer", &"amir_rahimi"]
+const ARM_CASES: int = 3
 
 class Appointment extends RefCounted:
 	var patient: int

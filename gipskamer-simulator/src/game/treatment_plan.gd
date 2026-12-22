@@ -4,15 +4,19 @@ extends RefCounted
 ## De teksten beschrijven eigenschappen; de keuze zelf is aan de speler en wordt niet voorgezegd.
 
 const ORDER: Array[StringName] = [&"kunststof", &"kalkgips", &"softcast", &"spalk", &"brace", &"zwachtel", &"geen"]
+const ORDER_LEG: Array[StringName] = [&"kunststof", &"kalkgips", &"softcast", &"spalk", &"walker", &"brace", &"zwachtel", &"geen"]
 const PLANS: Dictionary = {
-	&"kunststof": {"naam": "Kunststofgips", "soort": "Circulair, hard", "plus": "Licht, sterk en snel hard", "min": "Geeft niet mee bij zwelling; minder goed te modelleren", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
-	&"kalkgips": {"naam": "Kalkgips", "soort": "Circulair, hard", "plus": "Zeer goed te modelleren", "min": "Zwaar, hardt langzaam uit en mag niet nat worden", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
-	&"softcast": {"naam": "Softcast", "soort": "Circulair, half stijf", "plus": "Blijft iets buigzaam en comfortabel", "min": "Minder stevige fixatie", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
+	&"kunststof": {"naam": "Kunststofgips", "soort": "Rondom dicht, hard", "plus": "Licht, sterk en snel hard", "min": "Geeft niet mee bij zwelling; laat zich minder goed vormen", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
+	&"kalkgips": {"naam": "Kalkgips", "soort": "Rondom dicht, hard", "plus": "Laat zich heel goed in vorm drukken", "min": "Zwaar, hardt langzaam uit en mag niet nat worden", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
+	&"softcast": {"naam": "Softcast", "soort": "Rondom dicht, half stijf", "plus": "Blijft iets buigzaam en comfortabel", "min": "Houdt minder stevig vast", "stappen": ["tricot", "watten", "gips", "modelleren", "randen"]},
 	&"spalk": {"naam": "Gipsspalk", "soort": "Niet rondom, hard", "plus": "Laat ruimte voor zwelling", "min": "Minder stabiel dan rondom gips; zwachtel kan verschuiven", "stappen": ["tricot", "watten", "spalk", "zwachtel"]},
+	&"walker": {"naam": "Walker", "soort": "Afneembare loopschoen", "plus": "Stevig, kan af voor wassen en oefenen, en je kunt erop lopen als dat mag", "min": "Zwaar en hoog; werkt alleen als de patiënt hem draagt", "stappen": ["walker"]},
 	&"brace": {"naam": "Polsbrace", "soort": "Afneembaar", "plus": "Af te doen voor wassen en oefenen", "min": "Beperkte steun; hangt af van trouw dragen", "stappen": ["brace"]},
-	&"zwachtel": {"naam": "Steunverband", "soort": "Zwachtel over watten", "plus": "Steun en lichte druk, bewegen blijft mogelijk", "min": "Fixeert een botbreuk niet", "stappen": ["watten", "zwachtel"]},
+	&"zwachtel": {"naam": "Steunverband", "soort": "Zwachtel over watten", "plus": "Steun en lichte druk, bewegen blijft mogelijk", "min": "Houdt een gebroken bot niet op zijn plek", "stappen": ["watten", "zwachtel"]},
 	&"geen": {"naam": "Geen verband", "soort": "Alleen advies", "plus": "Volledige bewegingsvrijheid", "min": "Geen steun of bescherming", "stappen": []}}
-const STEP_NAMES: Dictionary = {"tricot": "Tricot", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Modelleren", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen"}
+const STEP_NAMES: Dictionary = {"tricot": "Kous", "watten": "Watten", "gips": "Gips wikkelen", "modelleren": "Aandrukken", "randen": "Randen", "spalk": "Spalk", "zwachtel": "Zwachtel", "brace": "Brace omdoen", "walker": "Walker aandoen"}
+
+static func order(leg: bool) -> Array[StringName]: return ORDER_LEG if leg else ORDER
 
 static func done(step: String, plan: StringName, c: CastLayerSystem) -> bool:
 	var has: Callable = func(m: StringName) -> bool: return c.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == m and not l.fold)

@@ -149,7 +149,7 @@ def add_proxy(file, nm, tex, alpha, rough, hide=False, keys=False, push=0.0, col
     ob = mesh_object(nm, V, F, a["uvs"].reshape(-1, 2), U, material("m_" + nm, tex, alpha, rough, color), ww, ks); parts.append(ob); return ob
 cat = {k: {x["id"]: x for x in mh.catalog[k]} for k in ("outfits", "shoes", "hair", "eyebrows", "eyelashes", "skins", "eyes")}
 outfit = add_proxy(f"proxies/outfit_{cfg['outfit']}.pack", "kleding", f"outfit_{cfg['outfit']}{cfg.get('variant','')}.jpg", False, .85, True, color=None)
-add_proxy(f"proxies/shoes_{cfg['shoes']}.pack", "schoenen", f"outfit_{cfg['shoes']}.jpg", False, .6, True)
+shoes = add_proxy(f"proxies/shoes_{cfg['shoes']}.pack", "schoenen", f"outfit_{cfg['shoes']}.jpg", False, .6, True)
 h = cat["hair"][cfg["hair"]]; add_proxy(h["file"], "haar", h["material"]["diffuse"], True, .6, False)
 add_proxy(f"proxies/eyebrows_{cfg['brows']}.pack", "wenkbrauwen", f"eyebrows_{cfg['brows']}.png", True, .8, keys=True)
 add_proxy("proxies/eyelashes_eyelashes01.pack", "wimpers", "eyelashes_eyelashes01.png", True, .8, keys=True)
@@ -158,7 +158,9 @@ add_proxy("proxies/eyes_high-poly.pack", "ogen", f"eyes_{cfg['eyes']}.png", Fals
 # ---------------------------------------------------------------- lichaam
 anat = cfg.get("anatomy", False); side = cfg.get("side", "L")
 def jv(k): return Vector(B(J[k]))
-if anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
+LEGP = anat and cfg.get("limb") == "leg"
+if LEGP: exec(open(os.path.join(mhlib.HERE, "leg_setup.py")).read())
+elif anat:   # onderarm vrij: mouw wordt opgerold tot boven de elleboog
     el = np.array(J[f"lowerarm01.{side}____head"]) / S; wr = np.array(J[f"wrist.{side}____head"]) / S
     ax = (wr - el) / np.linalg.norm(wr - el); sg = 1 if side == "L" else -1
     def forearm(V): return ((V - el) @ ax > -0.45) & (V[:, 0] * sg > el[0] * sg - .6)
@@ -175,9 +177,11 @@ if anat:
     # zwelling: gladde radiale uitzetting rond pols/handrug, max ~7 mm bij waarde 1
     me0 = bpy.data.meshes.new("t"); me0.from_pydata([tuple(x) for x in B(P[:13380] * S)], [], F.tolist()); me0.update()
     N = np.array([v.normal for v in me0.vertices]); N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
-    t_ = ((P[:13380] - el) @ ax) * S; L_ = np.linalg.norm(wr - el) * S
-    lat = (P[:13380, 0] * sg > el[0] * sg - .6)
-    def swell(t): return 0.007 * np.exp(-((t - L_ * .97) / .055) ** 2) + .0028 * (t > L_ * .9) * np.exp(-((t - L_ - .09) / .07) ** 2)
+    if LEGP: t_, lat, swell = leg_t(P[:13380] * S), P[:13380, 0] * sg > 0, leg_swell
+    else:
+        t_ = ((P[:13380] - el) @ ax) * S; L_ = np.linalg.norm(wr - el) * S
+        lat = (P[:13380, 0] * sg > el[0] * sg - .6)
+        def swell(t): return 0.007 * np.exp(-((t - L_ * .97) / .055) ** 2) + .0028 * (t > L_ * .9) * np.exp(-((t - L_ - .09) / .07) ** 2)
     Q = P.copy(); Q[:13380] += N * (swell(t_) * lat)[:, None] / S; body_keys["zwelling"] = Q
 # huid die onder kleding ligt verwijderen (rand van 1 ring blijft staan), anders prikt die er bij bewegen doorheen
 bpy.context.view_layer.update(); _o = [np.array([v.co for v in outfit.data.vertices]), [tuple(p.vertices) for p in outfit.data.polygons]]

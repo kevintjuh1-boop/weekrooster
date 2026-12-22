@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/enkel_els_vermeer.tres" id="1_5on0c"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_77vq1"]
+
+[resource]
+script = ExtResource("2_77vq1")
+id = &"els_vermeer"
+patient_name = "Els Vermeer"
+birth_date = "23-01-1960"
+age = 66
+sex = "vrouw"
+occupation = "Bloemist (16 uur)"
+social = "Woont met haar man, slaapkamer beneden"
+handedness = "rechts"
+mechanism = "Door de enkel gegaan."
+history = PackedStringArray("Botontkalking", "Hartritmestoornis")
+medication = PackedStringArray("Bloedverdunner", "Tabletten tegen botontkalking")
+model = &"patient_els"
+fracture = ExtResource("1_5on0c")
+dialogue_file = "res://data/dialogue/els_vermeer.json"
+default_seed = 5005
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.68
+bone_quality = 0.34
+anxiety = 0.58
+pain_sensitivity = 0.55
+conscientiousness = 0.7
+health_literacy = 0.55
+activity_drive = 0.45
+reduction_quality = 0.84

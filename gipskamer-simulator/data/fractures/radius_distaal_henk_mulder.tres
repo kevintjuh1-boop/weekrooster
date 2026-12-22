@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_1hg53")
 id = &"radius_distaal_henk_mulder"
-display_name = "Distale radiusfractuur met dorsale comminutie"
+display_name = "Gebroken pols, bot staat scheef en is verbrokkeld"
 side = "R"
 pattern = "metafysair, dorsale verbrijzeling"
 ao_class = "2R3A3"

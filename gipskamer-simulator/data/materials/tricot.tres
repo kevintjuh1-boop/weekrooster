@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tn1a6")
 id = &"tricot"
-display_name = "Tricot (kous)"
+display_name = "Kous (tricot)"
 kind = 0
 widths_cm = PackedFloat32Array(7.5)
 ply_mm = 0.5
@@ -13,4 +13,4 @@ cushioning = 0.35
 elasticity = 0.2
 color = Color(0.93, 0.92, 0.88, 1)
 tool_mesh = &"rol_tricot"
-info = "Huidbeschermende onderlaag. Over de arm trekken; duimgat vrijlaten."
+info = "Zachte kous die de huid beschermt. Laat de duim vrij."

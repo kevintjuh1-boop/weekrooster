@@ -16,4 +16,4 @@ moldable = true
 color = Color(0.94, 0.94, 0.92, 1)
 tool_mesh = &"rol_gips"
 stock_start = 24
-info = "Goed te modelleren; relatief zwaar; mag niet nat worden."
+info = "Laat zich goed in vorm drukken; zwaar; mag niet nat worden."

@@ -109,11 +109,11 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 			var ang: float = TAU * j / p.na
 			var mm: float = maxf(0.0, -st.mold[c])
 			if mm > 0.0:
-				if absf(t - (p.t_fracture + 0.018)) < 0.022 and absf(angle_difference(ang, 0.0)) < 0.8:
+				if absf(t - (p.t_fracture + 0.018)) < 0.022 and absf(angle_difference(ang, p.theta0)) < 0.8:
 					m_d = maxf(m_d, mm)
-				elif absf(t - (p.t_fracture - 0.028)) < 0.03 and absf(angle_difference(ang, PI)) < 0.8:
+				elif absf(t - (p.t_fracture - 0.028)) < 0.03 and absf(angle_difference(ang, p.theta0 + PI)) < 0.8:
 					m_v = maxf(m_v, mm)
-				elif t < p.t_fracture - 0.05 and absf(angle_difference(ang, 0.0)) < 0.9:
+				elif t < p.t_fracture - 0.05 and absf(angle_difference(ang, p.theta0)) < 0.9:
 					m_p = maxf(m_p, mm)
 		var frac: float = float(row_rig) / maxi(1, valid)
 		if row_rig > 6:

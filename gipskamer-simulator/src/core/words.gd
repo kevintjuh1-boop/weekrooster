@@ -1,0 +1,32 @@
+class_name Words
+extends RefCounted
+## Gewone taal. Alle teksten zijn geschreven voor een arm; fit() maakt er bij een beenpatient de juiste lichaamsdelen van.
+## Vaktermen horen hier niet: wie speelt hoeft geen gipsverbandmeester te zijn.
+
+const LEG: Array[Array] = [
+	["(de|het) andere hand", "de andere voet"], ["handrug bij (de )?duim", "bovenkant van de voet"], ["handpalmkant", "achterkant"], ["handpalm", "voetzool"], ["handrug", "bovenkant van de voet"],
+	["linkerhand", "linkervoet"], ["rechterhand", "rechtervoet"], ["vuist maken en strekken", "tenen buigen en strekken"], ["een vuist maken", "de tenen buigen"], ["vuist maken", "tenen buigen"], ["vingertoppen", "toppen van de tenen"], ["vingertop", "top van de teen"],
+	["vingeroefeningen", "teenoefeningen"], ["wijsvinger", "tweede teen"], ["middelvinger", "middelste teen"], ["ringvinger", "vierde teen"], ["pink", "kleine teen"], ["vingers", "tenen"], ["duimkant", "buitenkant"], ["duim", "grote teen"], ["knokkels", "tenen"],
+	["pols(?=beweging|kneuzing|verstuiking|breuk|brace)", "enkel"], ["pols", "enkel"], ["(de|een) onderarm", "$1~onderbeen"], ["onderarm", "onderbeen"], ["elleboog", "knie"],
+	["(de|deze|die) arm", "$1~been"], ["arm", "been"], ["hand", "voet"]]
+static var _re: Array = []
+
+static func fit(t: String, leg: bool) -> String:
+	if not leg: return t
+	if _re.is_empty():
+		for p: Array in LEG:
+			var a: RegEx = RegEx.create_from_string("(?<![\\p{L}])" + p[0] + ("" if String(p[0]).contains("(?=") else "(?![\\p{L}])")); var c: String = p[0]
+			var b: RegEx = null
+			if not c.begins_with("("): b = RegEx.create_from_string("(?<![\\p{L}])" + c[0].to_upper() + c.substr(1) + ("" if c.contains("(?=") else "(?![\\p{L}])"))
+			_re.append([a, p[1], b, String(p[1])[0].to_upper() + String(p[1]).substr(1)])
+	for r: Array in _re:
+		t = (r[0] as RegEx).sub(t, r[1], true)
+		if r[2] != null: t = (r[2] as RegEx).sub(t, r[3], true)
+	return t.replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
+
+## Uitleg bij de foto's: wat zie je, en waar let je op.
+static func xray_help(view: String, leg: bool) -> String:
+	if view == "LAT":
+		return "Van opzij. Volg de voorrand en achterrand van het bot. Lopen ze mooi door, of zit er een knik of trapje in? Hier zie je het best of het bot scheef staat." if not leg else "Van opzij. Het smalle bot (kuitbeen) ligt deels achter het dikke scheenbeen. Zoek een schuine donkere lijn vlak boven de enkel, en kijk of het bovenste voetbotje netjes onder het scheenbeen ligt."
+	if view == "OBL": return "Schuin. Handig als je op de andere foto's twijfelt: een fijne scheur is soms alleen vanuit deze hoek te zien."
+	return "Van boven op de hand. De pols heeft twee botten: het dikke aan de duimkant breekt het vaakst. Zoek een donkere lijn of een knik in de witte buitenrand, vlak voor de handwortel." if not leg else "Van voren. Aan de buitenkant zie je het smalle kuitbeen, aan de binnenkant het dikke scheenbeen. Zoek een donkere lijn in het smalle bot. De spleet rond het voetbotje moet overal even breed zijn."

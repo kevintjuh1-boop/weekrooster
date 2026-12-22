@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_nbv8m")
 id = &"radius_distaal_dorsaal"
-display_name = "Distale radiusfractuur, extra-articulair, dorsaal gekanteld"
+display_name = "Gebroken pols, bot staat scheef"

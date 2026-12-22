@@ -2,6 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Altijd zichtbare laag: richtpunt, aanwijzing, klok, doelen, ondertitels, werkbankpaneel.
 
+const EXAM_NAMES: Dictionary = {"Inspectie": "Kijken", "Palpatie": "Voelen en drukken", "Capillaire refill": "Doorbloeding (druk op vingertop)", "Kleur en temperatuur": "Kleur en warmte", "Sensibiliteit": "Gevoel", "Motoriek": "Zelf bewegen", "Passief strekken": "Vingers voorzichtig strekken", "Gewrichtsfunctie": "Hoe ver beweegt het?", "Pijnscore": "Pijncijfer vragen"}
 var root: Control
 var prompt: Label
 var cross: Panel
@@ -48,7 +49,7 @@ func _shadow(l: Label) -> void:
 func _bench() -> void:
 	bench_ui = Control.new(); bench_ui.set_anchors_preset(Control.PRESET_FULL_RECT); bench_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; bench_ui.visible = false; root.add_child(bench_ui)
 	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); var pb: Button = UiKit.button("Behandeling kiezen", func() -> void: game.open_view("behandeling")); (pb as Button).add_theme_stylebox_override("normal", UiKit.box(Color(0.10, 0.42, 0.42), 8, 12)); v.add_child(pb); v.add_child(UiKit.label("Handelingen", 20, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
-	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Tricot aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Modelleren"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Gips spreiden"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
 	for n: Array in names:
 		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 16)
 		for st: String in ["normal", "hover", "pressed"]:
@@ -85,7 +86,7 @@ func options() -> void:
 		var x: Button = UiKit.button(t, cb, true, on); x.button_group = g; x.add_theme_font_size_override("font_size", 17); tool_opts.add_child(x)
 	match b.tool:
 		Workbench.Tool.EXAM:
-			for e: String in Workbench.EXAMS: add.call(e, b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
+			for e: String in Workbench.EXAMS: add.call(EXAM_NAMES[e], b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
 		Workbench.Tool.WRAP:
 			tool_opts.add_child(UiKit.label("Materiaal", 16, UiKit.ACC))
 			for id: StringName in [&"watten", &"kunststof", &"kalkgips", &"softcast", &"zwachtel"]:
@@ -114,7 +115,7 @@ func options() -> void:
 		o.item_selected.connect(func(i: int) -> void: game.actor.set_layers(i))
 
 func add_finding(f: ClinicalAssessment.Finding) -> void:
-	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [f.action, f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
+	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [EXAM_NAMES.get(f.action, f.action), f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
 
 func say(t: String, sec: float) -> void:
 	sub.text = t; sub_box.visible = true; _sub_t = sec + 0.6
@@ -144,4 +145,4 @@ func _process(d: float) -> void:
 		var b: Workbench = game.bench; var show_t: float = b._tension_now if b._stroke != null else b.tension; tension_bar.value = show_t; tension_text.text = "Spanning %d%%" % int(show_t * 100); (tension_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UiKit.BAD if show_t > 0.7 else UiKit.WARN if show_t > 0.5 or show_t < 0.12 else UiKit.ACC
 		cure_bar.value = game.state().cast.state.cure if game.state().cast.rigid_mean() > 0.0 else 0.0
 		if b.training and Engine.get_process_frames() % 20 == 0:
-			var m: PressureSimulation.Summary = game.state().refresh_summary(); metrics.text = "Polstering %.1f mm, dunst bij bot %.1f mm\nGipsdikte %.1f mm · modellering %d%%\n%s" % [m.pad_mean, m.pad_min_prominence, m.rigid_mean, int(m.mold_index * 100), "Rand voorbij de knokkels!" if m.distal_limit > 0.002 and m.rigid_present else ""]
+			var m: PressureSimulation.Summary = game.state().refresh_summary(); metrics.text = "Watten %.1f mm, dunst boven bot %.1f mm\nGips %.1f mm · aangedrukt %d%%\n%s" % [m.pad_mean, m.pad_min_prominence, m.rigid_mean, int(m.mold_index * 100), "Rand te ver: knokkels zitten vast!" if m.distal_limit > 0.002 and m.rigid_present else ""]

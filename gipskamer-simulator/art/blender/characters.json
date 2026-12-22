@@ -7,5 +7,8 @@
  "patient_sanne": {"sex":"female","age":0.05,"weight":0.0,"height":0.0,"skin":"young_african_female","outfit":"female_casualsuit02","shoes":"shoes02","hair":"afro01","eyes":"darkbrown","brows":"eyebrow001","anatomy":true,"side":"L"},
  "bezoeker_joost": {"sex":"male","age":0.2,"weight":0.1,"height":0.2,"skin":"young_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","eyes":"brown","brows":"eyebrow006"},
  "bezoeker_mevr_bos": {"sex":"female","age":0.7,"weight":0.4,"height":-0.2,"skin":"old_caucasian_female","outfit":"female_casualsuit01","shoes":"shoes04","hair":"ponytail01","hair_grey":0.8,"eyes":"green","brows":"eyebrow002"},
+ "patient_daan": {"sex":"male","age":0.12,"weight":0.05,"height":0.35,"skin":"young_caucasian_male2","outfit":"male_casualsuit01","shoes":"shoes02","hair":"short04","eyes":"green","brows":"eyebrow009","anatomy":true,"limb":"leg","side":"R"},
+ "patient_els": {"sex":"female","age":0.72,"weight":0.3,"height":-0.1,"skin":"middleage_caucasian_female","outfit":"female_sportsuit01","variant":"_racer","shoes":"shoes02","hair":"toigo_curled_under_bob","hair_grey":0.55,"eyes":"blue","brows":"eyebrow010","anatomy":true,"limb":"leg","side":"L"},
+ "patient_amir": {"sex":"male","age":0.45,"weight":0.25,"height":0.05,"skin":"middleage_asian_male","outfit":"male_casualsuit03","shoes":"shoes05","hair":"short01","eyes":"darkbrown","brows":"eyebrow006","anatomy":true,"limb":"leg","side":"L"},
  "handen": {"sex":"male","age":0.2,"weight":0.0,"height":0.1,"skin":"young_caucasian_male","outfit":"male_casualsuit04","shoes":"shoes05","hair":"short02","eyes":"brown","brows":"eyebrow006","hands":true}
 }

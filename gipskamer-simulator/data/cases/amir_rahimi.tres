@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/enkel_amir_rahimi.tres" id="1_s8a1u"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_1ih6q"]
+
+[resource]
+script = ExtResource("2_1ih6q")
+id = &"amir_rahimi"
+patient_name = "Amir Rahimi"
+birth_date = "30-09-1978"
+age = 48
+sex = "man"
+occupation = "Automonteur"
+social = "Woont met zijn vrouw en drie kinderen"
+handedness = "rechts"
+mechanism = "Door de enkel gegaan."
+history = PackedStringArray("Suikerziekte (type 2)", "Rookt")
+medication = PackedStringArray("Metformine")
+model = &"patient_amir"
+fracture = ExtResource("1_s8a1u")
+dialogue_file = "res://data/dialogue/amir_rahimi.json"
+default_seed = 6006
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.56
+bone_quality = 0.6
+anxiety = 0.42
+pain_sensitivity = 0.4
+conscientiousness = 0.52
+health_literacy = 0.5
+activity_drive = 0.78

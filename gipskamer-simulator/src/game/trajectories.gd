@@ -22,7 +22,7 @@ static func wind(cs: CastLayerSystem, mat: StringName, width_cm: float, t_a: flo
 
 static func record_quality(s: PatientState) -> void:
 	var m: PressureSimulation.Summary = s.refresh_summary()
-	s.log_event("gipskwaliteit", "Gipsverband aangelegd (%s)." % ["circulair" if m.circular else "niet-circulair"], {"pad": m.pad_mean, "pad_min": m.pad_min_prominence, "tension": m.tension_mean, "cv": m.rigid_cv, "dents": m.dents, "mold": m.mold_index, "length": m.length_score, "distal": m.distal_limit, "proximal": m.proximal_limit, "rigid": m.rigid_mean, "circular": m.circular, "soort": InjuryLibrary.treatment(s.cast.state)})
+	s.log_event("gipskwaliteit", "Gipsverband aangelegd (%s)." % ["rondom" if m.circular else "niet rondom"], {"pad": m.pad_mean, "pad_min": m.pad_min_prominence, "tension": m.tension_mean, "cv": m.rigid_cv, "dents": m.dents, "mold": m.mold_index, "length": m.length_score, "distal": m.distal_limit, "proximal": m.proximal_limit, "rigid": m.rigid_mean, "circular": m.circular, "soort": InjuryLibrary.treatment(s.cast.state)})
 
 static func apply_cast(s: PatientState, key: String) -> void:
 	var p: LimbProfile = s.profile

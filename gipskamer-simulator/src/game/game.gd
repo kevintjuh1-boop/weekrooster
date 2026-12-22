@@ -154,7 +154,7 @@ func finish_visit() -> void:
 func reduce_fracture() -> void:
 	var s: PatientState = state(); busy = true
 	await hud.blackout("Dokter Yilmaz verdooft de breuk en zet de pols.", func() -> void:
-		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.log_event("overleg", "Repositie uitgevoerd door de arts, onder lokale verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
+		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.log_event("overleg", "De arts heeft het bot rechtgezet, met verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
 	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en kies hoe je hem vastzet.")
 
 func take_image(v: String) -> void:
@@ -234,7 +234,7 @@ func _goals() -> void:
 	var since: float = s.hours - 3.0; var has: Callable = func(k: String) -> bool: return s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == k and float(e["h"]) >= since)
 	var nm: String = "%s: %s" % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()]; var g: Array = [["Praat met de patiënt", has.call("gesprek")], ["Onderzoek de arm", has.call("onderzoek")]]
 	match session.visit.kind:
-		"intake": g.append_array([["Maak en beoordeel röntgenfoto's (PACS)", s.images.size() >= 2], ["Bespreek je conclusie met de arts", has.call("conclusie")], ["Kies en leg de behandeling aan die jij passend vindt", has.call("behandelkeuze")], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
+		"intake": g.append_array([["Maak en bekijk röntgenfoto's", s.images.size() >= 2], ["Bespreek je conclusie met de arts", has.call("conclusie")], ["Kies en leg de behandeling aan die jij passend vindt", has.call("behandelkeuze")], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
 		"gipswissel": g.append_array([["Zaag en verwijder het oude gips", has.call("verwijderd")], ["Leg nieuw gips aan", has.call("gipskwaliteit")]])
 		"verwijderen": g.append_array([["Zaag en verwijder het gips", not s.summary.rigid_present], ["Test de beweeglijkheid", has.call("onderzoek")]])
 		"spoed": g.append_array([["Test doorbloeding, gevoel en beweging", has.call("onderzoek")], ["Overleg met de arts", has.call("overleg")], ["Neem de oorzaak weg", s.constriction < 0.4]])

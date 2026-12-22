@@ -59,9 +59,10 @@ static func step(s: PatientState) -> void:
 	var cdt: float = SimUtil.over(s.constriction + s.edema * 0.12, prm.compartment_tolerance)
 	s.compartment = clampf(s.compartment + (cdt * prm.compartment_rate * 2.2 if cdt > 0.0 else -0.05) * dt, 0.0, 1.0)
 	s.perfusion = clampf(1.0 - 1.25 * SimUtil.over(s.constriction, prm.perfusion_tolerance) - 0.35 * SimUtil.over(s.compartment, 0.5), 0.1, 1.0)
-	s.sens_median = _nerve(s.sens_median, maxf(s.zone_pressure[3 * 4 + 2], seg[3]) + s.edema * 0.08 + s.compartment * 0.3, dt)
+	var lg: bool = s.profile.leg   # been: voetzool, buitenrand en wreef; de zenuw onder de knie loopt vlak over het bot
+	s.sens_median = _nerve(s.sens_median, maxf(s.zone_pressure[(4 if lg else 3) * 4 + 2], seg[3]) + s.edema * 0.08 + s.compartment * 0.3, dt)
 	s.sens_ulnar = _nerve(s.sens_ulnar, maxf(s.zone_pressure[3 * 4 + 3], s.zone_pressure[4 * 4 + 3]) + s.compartment * 0.2, dt)
-	s.sens_radial = _nerve(s.sens_radial, maxf(s.zone_pressure[3 * 4 + 1], s.zone_pressure[2 * 4 + 1]), dt)
+	s.sens_radial = _nerve(s.sens_radial, maxf(s.zone_pressure[1], s.zone_pressure[16]) if lg else maxf(s.zone_pressure[3 * 4 + 1], s.zone_pressure[2 * 4 + 1]), dt)
 	s.motor = clampf(minf(s.sens_median, s.sens_ulnar) * 0.55 + 0.45 - s.compartment * 0.35, 0.0, 1.0)
 
 	# --- fractuur
@@ -80,7 +81,7 @@ static func step(s: PatientState) -> void:
 	var a: AidDefinition = GameDatabase.aid(s.aid) if s.aid != &"" else null
 	if a != null and b.aid_worn:
 		s.aid_hours += dt
-		s.neck_strain = SimUtil.sat(s.neck_strain + a.neck_load * dt * 0.012)
+		s.neck_strain = SimUtil.sat(s.neck_strain + a.neck_load * dt * 0.012 * (SimUtil.sat(absf(s.crutch_cm) / 7.0) * 1.6 if s.profile.leg else 1.0) - (0.004 * dt if s.profile.leg else 0.0))
 	else:
 		s.neck_strain = maxf(0.0, s.neck_strain - 0.012 * dt)
 	var itch: float = 0.12 if sm.present and d > 6.0 else 0.0
