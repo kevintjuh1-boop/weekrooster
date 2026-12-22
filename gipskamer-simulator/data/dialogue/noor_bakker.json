@@ -1,0 +1,425 @@
+{
+ "topics": [
+  {
+   "id": "wat_gebeurd",
+   "phases": [
+    "intake"
+   ],
+   "group": "Vragen",
+   "say": "Wat is er gebeurd?",
+   "trust": 0.05,
+   "replies": [
+    {
+     "text": "Ik viel op mijn hand."
+    }
+   ]
+  },
+  {
+   "id": "waar_pijn",
+   "phases": [
+    "intake",
+    "controle",
+    "spoed"
+   ],
+   "group": "Vragen",
+   "say": "Wijs eens aan waar het het meeste pijn doet?",
+   "trust": 0.03,
+   "replies": [
+    {
+     "if": [
+      "brandplek",
+      "gips"
+     ],
+     "text": "Er prikt iets heel erg onder het gips. Altijd op dezelfde plek."
+    },
+    {
+     "if": [
+      "gips",
+      "pijn_hoog"
+     ],
+     "text": "Het gips zit veel te strak! Het doet steeds meer pijn."
+    },
+    {
+     "if": [
+      "los"
+     ],
+     "text": "Het wiebelt een beetje als ik draai."
+    },
+    {
+     "if": [
+      "pijn_laag"
+     ],
+     "text": "Bijna niks meer. Alleen als ik erop leun."
+    },
+    {
+     "text": "Hier, bij mijn pols. Niet aankomen, hoor."
+    }
+   ]
+  },
+  {
+   "id": "tintelingen",
+   "phases": [
+    "intake",
+    "controle",
+    "spoed"
+   ],
+   "group": "Vragen",
+   "say": "Voelen je vingers slaperig of prikken ze?",
+   "trust": 0.04,
+   "replies": [
+    {
+     "if": [
+      "tintelt",
+      "!alarmsignalen"
+     ],
+     "text": "Ja, ze slapen. Moeder: “Dat had niemand me niet verteld.”"
+    },
+    {
+     "if": [
+      "tintelt"
+     ],
+     "text": "Ja, ze prikken. Moeder: “Daarom hebben we meteen gebeld.”"
+    },
+    {
+     "text": "Nee, die voelen gewoon."
+    }
+   ]
+  },
+  {
+   "id": "medicatie",
+   "phases": [
+    "intake"
+   ],
+   "group": "Vragen",
+   "say": "(aan ouder) Gebruikt je kind medicijnen, of is er een allergie?",
+   "replies": [
+    {
+     "text": "Moeder: “Nee, niets. En geen allergieën voor zover ik weet.”"
+    }
+   ]
+  },
+  {
+   "id": "thuis",
+   "phases": [
+    "intake"
+   ],
+   "group": "Vragen",
+   "say": "(aan ouder) Hoe is het thuis geregeld de komende weken?",
+   "trust": 0.08,
+   "calm": 0.03,
+   "replies": [
+    {
+     "text": "Moeder: “Ik werk thuis tot woensdag, daarna helpt oma.”"
+    }
+   ]
+  },
+  {
+   "id": "werk",
+   "phases": [
+    "intake"
+   ],
+   "group": "Vragen",
+   "say": "In welke groep zit je, en wat doe je het liefst?",
+   "trust": 0.05,
+   "replies": [
+    {
+     "text": "Groep 7. Ik zit op turnen, en ik kan bijna een salto."
+    }
+   ]
+  },
+  {
+   "id": "zorgen",
+   "phases": [
+    "intake",
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Vragen",
+   "say": "Waar ben je bang voor?",
+   "trust": 0.1,
+   "calm": 0.08,
+   "mood": "zorgen",
+   "replies": [
+    {
+     "if": [
+      "koud"
+     ],
+     "text": "Mijn vingers zijn zo koud. Is dat erg?"
+    },
+    {
+     "if": [
+      "angstig"
+     ],
+     "text": "Doet het pijn als je het gaat maken? En die zaag, snijdt die in mijn arm?"
+    },
+    {
+     "text": "Dat ik niet meer mag turnen."
+    }
+   ]
+  },
+  {
+   "id": "uitleg_behandeling",
+   "phases": [
+    "behandeling"
+   ],
+   "group": "Uitleg",
+   "say": "Ik vertel jullie allebei wat er aan de hand is en wat we gaan doen.",
+   "trust": 0.12,
+   "calm": 0.12,
+   "mood": "glimlach",
+   "replies": [
+    {
+     "text": "Oké. Moeder: “Fijn dat je het zo uitlegt dat we het allebei snappen.”"
+    }
+   ]
+  },
+  {
+   "id": "samen_beslissen",
+   "phases": [
+    "behandeling"
+   ],
+   "group": "Uitleg",
+   "say": "Waar moeten we rekening mee houden als ik iets omdoe?",
+   "trust": 0.1,
+   "replies": [
+    {
+     "text": "Ik schrijf met rechts, dus dat kan nog. Mag het gips blauw?"
+    }
+   ]
+  },
+  {
+   "id": "i_alarm",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "instruct": "alarmsignalen",
+   "say": "Bel direct bij meer pijn, knellen, tintelingen, of blauwe, bleke of koude vingers.",
+   "trust": 0.05,
+   "calm": 0.03,
+   "confused": "Moeder: “Een beetje tintelen kan geen kwaad, neem ik aan?”",
+   "replies": [
+    {
+     "text": "Moeder: “Meer pijn, tintelen of een rare kleur: meteen bellen. Ook 's avonds.”"
+    }
+   ]
+  },
+  {
+   "id": "i_hoog",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "instruct": "hooghouden",
+   "say": "Leg je hand de eerste dagen hoog, ook 's nachts op een kussen.",
+   "confused": "Maar dan kan ik niet gamen.",
+   "replies": [
+    {
+     "text": "Op mijn knuffel mag ook, toch?"
+    }
+   ]
+  },
+  {
+   "id": "i_vingers",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "instruct": "vingers_bewegen",
+   "say": "Beweeg je vingers elk uur: vuist maken en weer strekken.",
+   "confused": "Bewegen? Ik mocht toch juist niks doen?",
+   "replies": [
+    {
+     "text": "Zo? Vuist... en open. Dat kan ik wel."
+    }
+   ]
+  },
+  {
+   "id": "i_schouder",
+   "phases": [
+    "behandeling",
+    "controle"
+   ],
+   "group": "Instructies",
+   "instruct": "schouder_bewegen",
+   "say": "Beweeg elke dag ook je schouder en elleboog.",
+   "confused": "Mijn schouder is toch niet kapot?",
+   "replies": [
+    {
+     "text": "Als een windmolen! Voorzichtig, ja."
+    }
+   ]
+  },
+  {
+   "id": "i_droog",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "instruct": "droog_houden",
+   "say": "Houd het verband droog. Doe er een hoes om bij het douchen, en steek er niets in als het jeukt.",
+   "confused": "Een klein beetje water mag wel, toch?",
+   "replies": [
+    {
+     "text": "Dus niet in bad met mijn hand. En geen potlood erin."
+    }
+   ]
+  },
+  {
+   "id": "i_belasten",
+   "phases": [
+    "behandeling",
+    "controle"
+   ],
+   "group": "Instructies",
+   "instruct": "niet_belasten",
+   "say": "Niet tillen, klimmen of gymmen met deze arm, ook niet als de pijn weg is.",
+   "confused": "Maar op de trampoline gebruik ik mijn handen niet.",
+   "replies": [
+    {
+     "text": "Ook niet gymmen? Hè... Oké."
+    }
+   ]
+  },
+  {
+   "id": "i_pijn",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "instruct": "pijnstilling",
+   "say": "(aan ouder) Geef de pijnstilling op vaste tijden, zoals de arts heeft voorgeschreven.",
+   "confused": "Moeder: “Ik geef liever zo min mogelijk pillen.”",
+   "replies": [
+    {
+     "text": "Moeder: “Op vaste tijden, dus niet pas als het pijn doet.”"
+    }
+   ]
+  },
+  {
+   "id": "i_kort",
+   "phases": [
+    "behandeling",
+    "controle"
+   ],
+   "group": "Instructies",
+   "if": [
+    "hulpmiddel"
+   ],
+   "instruct": "hulpmiddel_kort",
+   "say": "Draag dit hulpmiddel alleen de eerste dagen als je loopt. Niet in bed.",
+   "confused": "Ik houd hem wel gewoon altijd om.",
+   "replies": [
+    {
+     "text": "Alleen als ik loop dus."
+    }
+   ]
+  },
+  {
+   "id": "teach_back",
+   "phases": [
+    "behandeling",
+    "controle",
+    "spoed"
+   ],
+   "group": "Instructies",
+   "teach_back": true,
+   "say": "Kunnen jullie samen vertellen waar je thuis op let?",
+   "trust": 0.08,
+   "calm": 0.05,
+   "replies": [
+    {
+     "if": [
+      "alarmsignalen",
+      "hooghouden"
+     ],
+     "text": "Hand hoog en vingers bewegen! Moeder: “En bellen als het knelt, tintelt of verkleurt.”"
+    },
+    {
+     "if": [
+      "alarmsignalen"
+     ],
+     "text": "Moeder: “Bellen als het knelt of tintelt. En verder rustig aan?”"
+    },
+    {
+     "text": "Moeder: “Eh... rustig aan doen, denk ik? Veel hebben we nog niet gehoord.”"
+    }
+   ]
+  },
+  {
+   "id": "hoe_gegaan",
+   "phases": [
+    "controle",
+    "spoed"
+   ],
+   "group": "Vragen",
+   "say": "Hoe is het thuis gegaan?",
+   "trust": 0.06,
+   "replies": [
+    {
+     "if": [
+      "nat"
+     ],
+     "text": "Er is water in gekomen bij het douchen. Het ruikt een beetje vies."
+    },
+    {
+     "if": [
+      "slecht_slapen"
+     ],
+     "text": "Moeder: “We slapen er allebei slecht van.”"
+    },
+    {
+     "if": [
+      "nek"
+     ],
+     "text": "Mijn nek doet pijn van dat ding."
+    },
+    {
+     "if": [
+      "belast"
+     ],
+     "text": "Goed! Ik heb gewoon gevoetbald. Moeder: “Dat hoor ik nu pas.”"
+    },
+    {
+     "text": "Goed. Iedereen in de klas heeft erop getekend."
+    }
+   ]
+  },
+  {
+   "id": "oefenen",
+   "phases": [
+    "controle"
+   ],
+   "group": "Vragen",
+   "say": "Lukt het oefenen met je vingers en schouder?",
+   "replies": [
+    {
+     "if": [
+      "stijf"
+     ],
+     "text": "Mijn vingers zijn heel stijf. Het lukt niet goed."
+    },
+    {
+     "if": [
+      "schouder"
+     ],
+     "text": "Mijn vingers wel, maar mijn arm wil niet omhoog."
+    },
+    {
+     "text": "Ja! Kijk maar."
+    }
+   ]
+  }
+ ]
+}

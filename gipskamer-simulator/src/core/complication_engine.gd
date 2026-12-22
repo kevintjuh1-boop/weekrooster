@@ -23,7 +23,7 @@ static func evaluate(s: PatientState) -> Array[String]:
 	_mark(s, fresh, "zenuw_medianus", s.sens_median < 0.72, 1.0 - s.sens_median, why_c)
 	_mark(s, fresh, "zenuw_ulnaris", s.sens_ulnar < 0.72, 1.0 - s.sens_ulnar, why_c)
 	_mark(s, fresh, "zenuw_radialis", s.sens_radial < 0.72, 1.0 - s.sens_radial, ("druk op de zenuw vlak onder de knie; " if s.profile.leg else "druk aan de duimkant van de pols; ") + why_c)
-	_mark(s, fresh, "circulatie", s.perfusion < 0.72, 1.0 - s.perfusion, why_c)
+	_mark(s, fresh, "circulatie", s.perfusion < 0.72, 1.0 - s.perfusion, "het scheve bot knelde een bloedvat af en is niet op tijd rechtgezet" if s.kink() > 0.0 else why_c)
 	_mark(s, fresh, "compartiment", s.compartment > 0.55, s.compartment, why_c)
 	_mark(s, fresh, "los", sm.rigid_present and s.looseness > 0.55, s.looseness, "afgenomen zwelling" + (" en een dikke laag watten" if sm.pad_mean > 3.6 else "") + ("; weinig aangedrukt" if sm.mold_index < 0.35 else ""))
 	_mark(s, fresh, "dislocatie", s.fracture.is_fracture() and (s.fracture.reduced or s.fracture.definition.dorsal_angulation < 8.0) and s.fracture.dorsal > s.fracture.definition.dorsal_angulation * (1.0 - s.case_def.reduction_quality) + 7.0, s.fracture.malalignment(),

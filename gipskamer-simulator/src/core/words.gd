@@ -25,7 +25,10 @@ static func fit(t: String, leg: bool) -> String:
 	return t.replace("deze~", "dit ").replace("Deze~", "Dit ").replace("De~", "Het ").replace("Een~", "Een ").replace("Die~", "Dat ").replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
 
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
-static func xray_help(view: String, leg: bool) -> String:
+static func xray_help(view: String, leg: bool, child: bool = false) -> String:
+	return _xray_help(view, leg) + (" Let op bij een kind: de dunne donkere streep dwars door het botuiteinde is de groeischijf. Die hoort er en is geen breuk." if child else "")
+
+static func _xray_help(view: String, leg: bool) -> String:
 	if view == "LAT":
 		return "Van opzij. Volg de voorrand en achterrand van het bot. Lopen ze mooi door, of zit er een knik of trapje in? Hier zie je het best of het bot scheef staat." if not leg else "Van opzij. Het smalle bot (kuitbeen) ligt deels achter het dikke scheenbeen. Zoek een schuine donkere lijn vlak boven de enkel, en kijk of het bovenste voetbotje netjes onder het scheenbeen ligt."
 	if view == "OBL": return "Schuin. Handig als je op de andere foto's twijfelt: een fijne scheur is soms alleen vanuit deze hoek te zien."

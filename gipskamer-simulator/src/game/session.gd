@@ -5,8 +5,7 @@ extends RefCounted
 enum Mode { CAREER, SANDBOX, TRAINING, EXAM }
 const MODE_NAMES: PackedStringArray = ["Carrière", "Vrije sandbox", "Opleiding", "Examen"]
 const VISITS: Dictionary = {"intake": "Eerste behandeling", "spoed": "Spoedcontrole", "gipscontrole": "Controle", "controlefoto": "Controle met foto", "gipswissel": "Gipswissel", "verwijderen": "Verband verwijderen", "functie": "Functieonderzoek en revalidatie"}
-const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit", &"daan_visser", &"els_vermeer", &"amir_rahimi"]
-const ARM_CASES: int = 3
+const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit", &"daan_visser", &"els_vermeer", &"amir_rahimi", &"noor_bakker", &"sem_jansen"]
 
 class Appointment extends RefCounted:
 	var patient: int
@@ -33,10 +32,10 @@ static func create(m: Mode, s: int = 1) -> Session:
 		x.stock[String(id)] = GameDatabase.material(id).stock_start
 	return x
 
-func add_patient(case_id: StringName, case_seed: int, at: float, generated: bool = false) -> int:
+func add_patient(case_id: StringName, case_seed: int, at: float, generated: bool = false, injury: String = "") -> int:
 	var c: PatientCase = GameDatabase.patient_case(case_id)
 	if generated:
-		c = CaseGenerator.generate(c, case_seed)
+		c = CaseGenerator.generate(c, case_seed, injury)
 	var p: PatientState = PatientState.create(c, case_seed); p.generated = generated
 	p.start_hour = fposmod(8.0 + at - p.hours + p.hours, 24.0)
 	patients.append(p); offsets.append(at - p.hours); closed.append(0)
@@ -81,9 +80,30 @@ func travel(to: float) -> Appointment:
 func _waiting_intake(i: int) -> bool:
 	return agenda.any(func(a: Appointment) -> bool: return a.patient == i and a.kind == "intake" and not a.done)
 
+## Wie zit er nu te wachten? extra = tijd die het lopende consult al duurt.
+func waiting(extra: float = 0.0) -> Array[Appointment]:
+	return agenda.filter(func(a: Appointment) -> bool: return not a.done and a != visit and a.at <= now + extra + 0.01)
+
+## Drukke dag: zes mensen, een deel zit er al. Een van hen heeft een scheef bot; bij de helft van de dagen is dat echt spoed.
+func fill_day() -> void:
+	var ids: Array[StringName] = CASES.duplicate(); var g: RandomNumberGenerator = RandomNumberGenerator.new(); g.seed = hash([seed_value, "dag"])
+	for i: int in range(ids.size() - 1, 0, -1):
+		var j: int = g.randi_range(0, i); var t: StringName = ids[i]; ids[i] = ids[j]; ids[j] = t
+	var at: Array[float] = [0.0, 0.0, 0.0, 0.5, 1.25, 2.0]; var hot: int = g.randi_range(0, 2); var urgent: bool = g.randf() < 0.5
+	for i: int in at.size():
+		var s: int = seed_value + i * 7; var k: String = ""
+		if i == hot:
+			k = "breuk_verplaatst" if GameDatabase.patient_case(ids[i]).fracture.age_group != "kind" else "kind_groeischijf"
+			for tries: int in 80:
+				if (PatientState.create(CaseGenerator.generate(GameDatabase.patient_case(ids[i]), s, k), s).kink() > 0.0) == urgent: break
+				s += 101
+		add_patient(ids[i], s, at[i], true, k)
+
 func start_visit(a: Appointment) -> void:
-	now = maxf(now, a.at); visit = a; current = a.patient
-	patients[current].hours = now - offsets[current]
+	now = maxf(now, a.at); var line: Array[Appointment] = waiting(); visit = a; current = a.patient; var u: int = Triage.urgency(patients[current]); var worst: int = u
+	for o: Appointment in line: worst = maxi(worst, Triage.urgency(patients[o.patient]))
+	var wait: float = now - a.at; patients[current].hours = now - offsets[current]; Triage.waited(patients[current], wait)
+	if line.size() > 1: patients[current].log_event("volgorde", "Uit %d wachtenden naar binnen geroepen (%s)." % [line.size(), Triage.NAMES[u]], {"goed": u == worst, "u": u, "hoogste": worst})
 	patients[current].log_event("bezoek", VISITS[a.kind] + ".")
 
 ## Consult afronden: tijd die het consult kostte wordt ook gesimuleerd.

@@ -22,7 +22,7 @@ func roll(t_a: float, t_b: float, sec: float, jitter: float, rng: RandomNumberGe
 	mouse(b._mouse, 0)
 func _run() -> void:
 	root.size = Vector2i(1280, 720); var rng: RandomNumberGenerator = RandomNumberGenerator.new(); rng.seed = 5
-	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"els_vermeer", &"daan_visser"]:
+	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"els_vermeer", &"daan_visser", &"noor_bakker"]:
 		var s: PatientState = PatientState.create(GameDatabase.patient_case(id), 1001); var a: PatientActor = PatientActor.new(); root.add_child(a); a.setup(s); a.sit(); a.set_process(false); var ses: Session = Session.create(Session.Mode.TRAINING, 3); var fx: Sfx = Sfx.new(); root.add_child(fx); b = Workbench.new(); root.add_child(b); b.setup(a, ses, fx); b.set_process(false); b.open(); a.set_arm(PatientActor.ArmPose.RAISED, true); await process_frame
 		var p: LimbProfile = s.profile; b.choose_plan(&"kunststof"); a.set_arm(PatientActor.ArmPose.RAISED, true)
 		for i: int in 40: b._process(1.0 / 60.0)

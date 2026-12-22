@@ -66,6 +66,7 @@ static func create(c: PatientCase, s: int) -> PatientState:
 	var p: PatientState = PatientState.new()
 	p.case_def = c; p.seed_value = s
 	p.profile = LimbProfile.load_model(c.model)
+	if c.fracture.injury == &"kind_groeischijf": p.profile.t_fracture += (p.profile.growth_center - p.profile.fracture_center).dot(p.profile.axis); p.profile.fracture_center = p.profile.growth_center
 	p.cast = CastLayerSystem.new(p.profile, CastState.new(p.profile.nt * p.profile.na))
 	p.fracture = FractureSystem.from_definition(c.fracture)
 	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.zone_peak.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
@@ -73,6 +74,7 @@ static func create(c: PatientCase, s: int) -> PatientState:
 		p.traits[k] = clampf(float(c.get(k)) + SimUtil.noise(s, "trait/" + k) * 0.08, 0.02, 0.98)
 	p.anxiety = p.traits["anxiety"]; p.adherence = p.traits["conscientiousness"]
 	p.pain = (0.45 if p.fracture.is_fracture() else 0.16 + 0.38 * c.fracture.soft_tissue) + 0.3 * float(p.traits["pain_sensitivity"])
+	p.perfusion = 1.0 - p.kink()
 	p.refresh_summary()
 	return p
 
@@ -80,6 +82,12 @@ func refresh_summary() -> PressureSimulation.Summary:
 	if _summary_rev != cast.revision or summary == null:
 		summary = PressureSimulation.summarize(profile, cast); _summary_rev = cast.revision
 	return summary
+
+## Een ernstig scheef, sterk gezwollen botuiteinde kan een bloedvat afknijpen tot het is rechtgezet.
+func kink() -> float:
+	var f: FractureDefinition = case_def.fracture
+	if not fracture.is_fracture() or fracture.reduced or f.dorsal_angulation < 23.0 or f.soft_tissue < 0.55: return 0.0
+	return GameDatabase.params().fracture_kink * minf(1.0, 0.8 + (f.dorsal_angulation - 23.0) * 0.05)
 
 func day() -> float:
 	return hours / 24.0

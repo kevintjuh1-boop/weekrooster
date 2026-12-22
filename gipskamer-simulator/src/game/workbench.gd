@@ -456,6 +456,7 @@ func _guides(delta: float) -> void:
 		_cover_clock = 0.3; covered = coverage()
 		if _stroke != null: actor.update_cover()
 	var k: String = "%s%.1f" % [material, width] if assist and covered < 0.97 else ""
+	roll_view.follow()
 	if k == _shown_guides: return
 	_shown_guides = k
 	if k == "": roll_view.hide_guides()

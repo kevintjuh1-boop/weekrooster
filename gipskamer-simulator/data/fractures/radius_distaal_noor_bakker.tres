@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FractureDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/fracture_definition.gd" id="1_ahfyu"]
+
+[resource]
+script = ExtResource("1_ahfyu")
+id = &"radius_distaal_noor_bakker"
+display_name = "Twijgbreuk van de pols"
+injury = &"kind_twijg"
+pattern = "geknikt, een kant van de bast nog heel"
+ao_class = "23r-M/2.1"
+dorsal_angulation = 19.0
+radial_deviation = 3.0
+dorsal_shift = 1.0
+shortening = 0.4
+instability = 0.45
+age_group = "kind"

@@ -33,3 +33,8 @@ Alle waarden in `data/sim_parameters.tres` (druk, dosis, tolerantie, genezingssn
 - Moment van controle en gipswissel per type breuk.
 - Taakverdeling tussen gipsverbandmeester en arts volgens lokaal protocol.
 - Röntgenbeelden: projectie, zichtbaarheid van de breuklijn en gips.
+
+## Kinderen en volgorde (te valideren)
+- Deukbreuk: zwachtel gelijkwaardig aan hard verband voor pijn op dag 3 (FORCE, Lancet 2022). Bron.
+- Sterk geknikte of verplaatste polsbreuk: zetten en vier weken onderarmgips (FMS-richtlijn 2019; actualiteit nagaan). Bron.
+- Snelheid van genezing en rechtgroeien, verminderde doorbloeding bij een sterk scheve breuk en de volgorde in de wachtkamer: vereenvoudigd of fictief, zonder klinische waarde.

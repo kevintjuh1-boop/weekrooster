@@ -25,7 +25,7 @@ race = "african" if "african" in cfg["skin"] else "asian" if "asian" in cfg["ski
 wy, wo = 1 - age, age
 wname = "maxweight" if wt > 0 else "minweight"
 hname = "maxheight" if cfg["height"] > 0 else "minheight"
-for a, w in (("young", wy), ("old", wo)):
+for a, w in ((("child", 1.0),) if cfg.get("child") else (("young", wy), ("old", wo))):
     mh.apply(P, f"macrodetails/{race}-{sex}-{a}", w)
     mh.apply(P, f"macrodetails/universal-{sex}-{a}-averagemuscle-averageweight", w * (1 - abs(wt)))
     mh.apply(P, f"macrodetails/universal-{sex}-{a}-averagemuscle-{wname}", w * abs(wt))

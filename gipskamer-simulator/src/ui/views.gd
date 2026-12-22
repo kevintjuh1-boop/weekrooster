@@ -43,17 +43,29 @@ static func dossier(g: Game, close: Callable) -> Control:
 
 static func planning(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Dagplanning  ·  %s" % Session.clock_text(g.session.now), close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var v: VBoxContainer = UiKit.scroll(l)
-	var open: Array[Session.Appointment] = g.session.open_appointments()
-	if open.is_empty(): v.add_child(UiKit.label("Geen afspraken meer. Alle trajecten zijn afgerond.", 22, UiKit.DIM))
-	for i: int in open.size():
-		var a: Session.Appointment = open[i]; var p: PatientState = g.session.patients[a.patient]; var pc: PanelContainer = PanelContainer.new(); pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.32, 0.12, 0.10, 0.9) if a.kind == "spoed" else Color(0.13, 0.19, 0.22), 8, 14)); v.add_child(pc)
+	var line: Array[Session.Appointment] = g.session.waiting(); var free: bool = g.session.visit == null
+	var card: Callable = func(a: Session.Appointment, text: String, button: String) -> void:
+		var p: PatientState = g.session.patients[a.patient]; var pc: PanelContainer = PanelContainer.new(); pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.32, 0.12, 0.10, 0.9) if a.kind == "spoed" else Color(0.13, 0.19, 0.22), 8, 14)); v.add_child(pc)
 		var h: HBoxContainer = UiKit.hbox(24); pc.add_child(h); var t: Label = UiKit.label(Session.clock_text(a.at), 22, UiKit.ACC); t.custom_minimum_size.x = 190; h.add_child(t)
-		var x: VBoxContainer = UiKit.vbox(2); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.add_child(UiKit.label("%s, %d jaar" % [p.case_def.patient_name, p.case_def.age], 22)); x.add_child(UiKit.label("%s%s" % [Session.VISITS[a.kind], "  ·  " + a.note if a.note != "" else ""], 17, UiKit.DIM, true)); h.add_child(x)
-		if a == g.session.visit: h.add_child(UiKit.label("in behandeling", 20, UiKit.WARN))
-		elif g.session.visit == null and i == 0: h.add_child(UiKit.button("Roep binnen" if a.at <= g.session.now + 0.01 else "Ga naar deze afspraak", func() -> void: g.call_next()))
+		var x: VBoxContainer = UiKit.vbox(2); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.add_child(UiKit.label("%s, %d jaar  ·  %s" % [p.case_def.patient_name, p.case_def.age, Session.VISITS[a.kind].to_lower()], 22))
+		if a.note != "": x.add_child(UiKit.label(a.note, 17, UiKit.DIM, true))
+		if text != "": x.add_child(UiKit.label(text, 19, UiKit.TXT, true))
+		h.add_child(x)
+		if button == "bezig": h.add_child(UiKit.label("in behandeling", 20, UiKit.WARN))
+		elif button != "": h.add_child(UiKit.button(button, func() -> void: g.call_next(false, a)))
+	if not free: card.call(g.session.visit, "", "bezig")
+	if not line.is_empty():
+		v.add_child(UiKit.label("In de wachtkamer: %d" % line.size() + ("   ·   wie roep je als eerste?" if line.size() > 1 and free else ""), 22, UiKit.ACC))
+		for a: Session.Appointment in line:
+			var w: int = int((g.session.now - a.at) * 60.0); card.call(a, Triage.signs_text(g.session.patients[a.patient]) + ("  Wacht al %d minuten." % w if w >= 5 else ""), "Roep binnen" if free else "")
+		if line.size() > 1: v.add_child(UiKit.label("Je kunt ook zelf naar de wachtkamer lopen en vragen hoe het gaat.", 17, UiKit.DIM, true))
+	var later: Array[Session.Appointment] = g.session.open_appointments().filter(func(a: Session.Appointment) -> bool: return a != g.session.visit and not line.has(a))
+	if not later.is_empty(): v.add_child(UiKit.label("Later", 22, UiKit.ACC))
+	for i: int in later.size(): card.call(later[i], "", "Ga naar deze afspraak" if i == 0 and line.is_empty() and free else "")
+	if line.is_empty() and later.is_empty() and free: v.add_child(UiKit.label("Geen afspraken meer. Alle trajecten zijn afgerond.", 22, UiKit.DIM))
 	if g.session.mode == Session.Mode.SANDBOX or g.session.mode == Session.Mode.CAREER:
-		var h2: HBoxContainer = UiKit.hbox(); l.add_child(h2); h2.add_child(UiKit.label("Nieuwe patiënt aannemen:", 20, UiKit.DIM))
-		for id: StringName in Session.CASES: h2.add_child(UiKit.button(GameDatabase.patient_case(id).patient_name.get_slice(" ", 0) + " (variant)", func() -> void: g.session.add_patient(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25, true); g.open_view("balie")))
+		l.add_child(UiKit.label("Nieuwe patiënt aannemen", 20, UiKit.DIM)); var h2: HFlowContainer = HFlowContainer.new(); l.add_child(h2)
+		for id: StringName in Session.CASES: h2.add_child(UiKit.button(GameDatabase.patient_case(id).patient_name.get_slice(" ", 0), func() -> void: g.session.add_patient(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25, true); g.open_view("balie")))
 	return u["root"]
 
 static func stock(g: Game, close: Callable) -> Control:
@@ -79,12 +91,17 @@ static func consult(g: Game, close: Callable) -> Control:
 				elif soft: out.text = "“Kijk nog eens goed naar de foto, vooral die van opzij. Ik ben er niet gerust op dat dit bot heel is.”"
 				elif f.kind != "breuk": out.text = "“Waar zie jij die breuk? De botranden lopen voor mij door. Kijk nog eens.”"
 				else: out.text = "“Dat er een breuk is klopt. Kijk op de foto van opzij nog eens of het bot recht staat.”"
+				if soft and truth == "breuk_goed" and s.fracture.dented(): out.text = "“Kijk eens naar de botrand, vlak boven de pols. Zie je dat kleine bobbeltje? Dat is een deukbreuk, dat zie je veel bij kinderen.”"
+				elif right and s.fracture.dented(): out.text = "“Klopt: een deukbreuk. Het bot is alleen ingedeukt en blijft vanzelf staan. Veel steun is er niet voor nodig.”"
+				elif right and f.injury == &"kind_twijg": out.text = "“Mee eens. Kinderbot knikt als een jonge tak: aan één kant nog heel. Ik zet hem recht, jij houdt hem recht.”"
+				elif right and f.injury == &"kind_groeischijf": out.text = "“Mee eens. De breuk zit bij de groeischijf, het zachte laagje waar het bot groeit. Ik zet hem voorzichtig recht; daarna moet hij goed vastzitten.”"
 				s.log_event("overleg", "Overleg met arts: " + out.text)))
 	v.add_child(UiKit.button("Bevindingen en foto bespreken", func() -> void:
 		var t: String
 		if not nv: t = "“Heb je doorbloeding, gevoel en beweging al getest? Doe dat eerst, dan weet ik waar we staan.”"
 		elif s.compartment > 0.45: t = "“Zoveel pijn als jij de vingers strekt? Dit is spoed. Maak gips en watten nu helemaal open, ik bel de chirurg.”"
 		elif s.summary.rigid_present and (s.constriction > 0.45 or s.perfusion < 0.72 or minf(s.sens_median, s.sens_ulnar) < 0.72): t = "“Dit klinkt als een te krap gips. Zaag het over de hele lengte open, maak de spleet wijder en controleer daarna opnieuw.”"
+		elif s.kink() > 0.0: t = "“Koude, bleke vingers en zo'n scheef bot? Dan heeft het haast. Maak snel een foto, dan zet ik het meteen recht.”" if s.images.is_empty() else "“Koude vingers bij zo'n scheef bot: dit heeft haast. Laat mij het nu rechtzetten en controleer daarna of de kleur terugkomt.”"
 		elif s.images.is_empty(): t = "“Ik wil eerst een foto in twee richtingen zien.”"
 		elif s.fracture.dorsal > 10.0 and not s.summary.rigid_present and s.fracture.callus < 0.35: t = "“Dit bot staat scheef. Ik wil het rechtzetten voordat jij iets aanlegt.”"
 		elif s.fracture.dorsal > 10.0 and s.summary.rigid_present: t = "“Het bot is weer gaan verschuiven. Gips eraf, dan beoordeel ik of we opnieuw zetten of de chirurg vragen.”"

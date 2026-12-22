@@ -9,13 +9,15 @@ Willekeurige, onbekende letsels met verhaal; gevolgen van te veel en te weinig b
 ## Af (mijlpaal 2, tweede deel)
 Onderbeengips over de hiel, drie patiënten met enkelletsel, enkelbrace, walker, elleboogkrukken met looppatroon en afstelling, röntgenfoto's van de enkel, gewone taal in plaats van vaktermen.
 
+## Af (mijlpaal 2, derde deel)
+Gips aanleggen zonder haperingen (opbouw in kleine stukjes per beeld), kous met twee handen, bandage vanaf de rol, handen met onderarmen, balk met bedekking. Kinderen Noor en Sem met ouder: deukbreuk, twijgbreuk en breuk bij de groeischijf. Wachtkamer met zichtbare wachtenden, waarin de speler kiest wie eerst gaat.
+
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.
-- Volle wachtkamer met triage.
 - Andere fracturen (scaphoïd, onderarmschacht, scheenbeen, voet, knie) en bovenbeengips.
 - Drukverband, looprek, rolstoel en overige orthesen; traplopen met krukken.
 - Operatie bij een verschoven enkelbreuk.
-- Kinderen en leeftijdsgebonden fracturen (groeischijf, greenstick).
+- Kinderen met beenletsel; andere leeftijden dan 9 en 10 jaar.
 - Patiënt zelf naar de röntgenkamer begeleiden; opnames worden nu aan het werkstation gemaakt.
 - Ingesproken stemmen; patiënten spreken via ondertitels met korte geluiden.
 - Import van gevalideerde onderwijsbeelden (de opslagstructuur is voorbereid).
@@ -24,5 +26,5 @@ Onderbeengips over de hiel, drie patiënten met enkelletsel, enkelbrace, walker,
 
 ## Volgorde
 1. Validatie van regels en parameters met een gipsverbandmeester en traumachirurg.
-2. Scaphoïd- en kinderfracturen.
+2. Scaphoïdfracturen.
 3. Meer omgeving: verloop van de dag, collega's, stemmen.

@@ -124,7 +124,7 @@ func expected() -> int:
 	return 4 if not state.fracture.is_fracture() else 3 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2
 
 func explain(r: Dictionary) -> void:
-	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg)
+	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg, state.fracture.child())
 
 func when(r: Dictionary) -> String:
 	return "dag %d%s" % [int(float(r["hour"]) / 24.0) + 1, ", in gips" if r["cast"] else ""]

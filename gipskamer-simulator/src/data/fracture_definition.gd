@@ -18,4 +18,4 @@ extends Resource
 @export var rotation: float = 2.0
 @export_range(0, 1) var instability: float = 0.55
 @export_range(0, 1) var soft_tissue: float = 0.35
-@export var age_group: String = "volwassen"
+@export var age_group: String = "volwassen"   ## volwassen of kind; kinderbot buigt mee, heeft groeischijven en geneest sneller

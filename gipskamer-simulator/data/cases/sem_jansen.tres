@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/radius_distaal_sem_jansen.tres" id="1_g4isn"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_0r4us"]
+
+[resource]
+script = ExtResource("2_0r4us")
+id = &"sem_jansen"
+patient_name = "Sem Jansen"
+birth_date = "02-11-2017"
+age = 9
+sex = "jongen"
+parent = "Vader"
+parent_model = &"bezoeker_joost"
+occupation = "Groep 6"
+social = "Woont bij zijn vader en moeder"
+handedness = "rechts"
+mechanism = "Gevallen op de hand."
+model = &"patient_sem"
+fracture = ExtResource("1_g4isn")
+dialogue_file = "res://data/dialogue/sem_jansen.json"
+default_seed = 8008
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.22
+bone_quality = 0.95
+pain_sensitivity = 0.48
+conscientiousness = 0.46
+health_literacy = 0.58
+activity_drive = 0.95
+reduction_quality = 0.95

@@ -28,8 +28,12 @@ var grip: float = 0.0                  ## 0 = krukken naast het lichaam (afstell
 var grip_goal: float = 1.0
 var _leg_k: float = 0.0                ## 0 = voet op de grond, 1 = been op de steun
 
+## Kledingkleur per model; ook gebruikt voor wachtenden.
+static func tint_of(m: StringName) -> Color:
+	return Color(0.34, 0.45, 0.55) if m == &"patient_ria" else Color(0.44, 0.30, 0.36) if m == &"patient_els" else Color.WHITE
+
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = Color(0.34, 0.45, 0.55) if s.case_def.model == &"patient_ria" else Color(0.44, 0.30, 0.36) if s.case_def.model == &"patient_els" else Color.WHITE
+	state = s; cloth_tint = tint_of(s.case_def.model)
 	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	var p: LimbProfile = s.profile
@@ -165,7 +169,7 @@ func _process(delta: float) -> void:
 	_flex = lerpf(_flex, flex_target, 1.0 - exp(-delta * 4.0))
 	if state.profile.leg: _toes(_flex - 0.12)
 	else: relax_fingers(state.profile.side, _flex)
-	for n: String in ["radius_distaal", "fibula_distaal"]:
+	for n: String in ["radius_distaal", "radius_distaal_groei", "fibula_distaal"]:
 		if bones.has(n): (bones[n] as Node3D).transform = frag_shown
 	# carpus volgt het radiusfragment; de polsdraaiing dekt een deel al
 	expression["pijn"] = clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0)
@@ -205,7 +209,7 @@ func set_heatmap(on: bool) -> void:
 ## Huid onder dekkend verband wordt niet getekend: niets kan door het gips heen steken.
 func update_cover() -> void:
 	skin.set_shader_parameter("cover_on", 0.0 if state.cast.state.layers.is_empty() else 1.0)
-	if not is_inside_tree() or DisplayServer.get_name() == "headless": _show_cover(_cover_data(state.profile, state.cast.state)); return
+	if not is_inside_tree() or (DisplayServer.get_name() == "headless" and not OS.get_cmdline_user_args().has("achtergrond")): _show_cover(_cover_data(state.profile, state.cast.state)); return
 	_cover_again = _cover_task >= 0
 	if not _cover_again: var cs: CastState = state.cast.state.copy(); var p: LimbProfile = state.profile; _cover_task = WorkerThreadPool.add_task(func() -> void: _show_cover.call_deferred(_cover_data(p, cs)))
 

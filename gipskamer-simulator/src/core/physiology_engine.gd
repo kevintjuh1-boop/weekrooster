@@ -58,7 +58,7 @@ static func step(s: PatientState) -> void:
 	# --- circulatie, compartiment, zenuwen
 	var cdt: float = SimUtil.over(s.constriction + s.edema * 0.12, prm.compartment_tolerance)
 	s.compartment = clampf(s.compartment + (cdt * prm.compartment_rate * 2.2 if cdt > 0.0 else -0.05) * dt, 0.0, 1.0)
-	s.perfusion = clampf(1.0 - 1.25 * SimUtil.over(s.constriction, prm.perfusion_tolerance) - 0.35 * SimUtil.over(s.compartment, 0.5), 0.1, 1.0)
+	s.perfusion = clampf(1.0 - s.kink() - 1.25 * SimUtil.over(s.constriction, prm.perfusion_tolerance) - 0.35 * SimUtil.over(s.compartment, 0.5), 0.1, 1.0)
 	var lg: bool = s.profile.leg   # been: voetzool, buitenrand en wreef; de zenuw onder de knie loopt vlak over het bot
 	s.sens_median = _nerve(s.sens_median, maxf(s.zone_pressure[(4 if lg else 3) * 4 + 2], seg[3]) + s.edema * 0.08 + s.compartment * 0.3, dt)
 	s.sens_ulnar = _nerve(s.sens_ulnar, maxf(s.zone_pressure[3 * 4 + 3], s.zone_pressure[4 * 4 + 3]) + s.compartment * 0.2, dt)

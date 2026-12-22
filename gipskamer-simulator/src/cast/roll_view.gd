@@ -6,6 +6,8 @@ const AROUND: int = 48
 var strip: MeshInstance3D
 var sock: MeshInstance3D
 var guides: Array[MeshInstance3D] = []
+var _actor: PatientActor
+var _at: Transform3D                 ## stand van arm of been toen de hulplijnen zijn getekend
 var _key: String = ""
 
 func _init() -> void:
@@ -62,7 +64,14 @@ func show_sock(a: PatientActor, t: float, size: float) -> void:
 	_ring(sock, a, t, 0.0065 * size, 0.0040 * size, -0.0004)
 
 func show_guides(a: PatientActor, lo: float, hi: float) -> void:
+	_actor = a; _at = a.limb.global_transform; follow()
 	_ring(guides[0], a, lo, 0.0018, 0.0008, 0.0035); _ring(guides[1], a, hi, 0.0018, 0.0008, 0.0035)
+
+## Hulplijnen bewegen mee met arm of been.
+func follow() -> void:
+	if _actor == null or not is_instance_valid(_actor): return
+	var x: Transform3D = _actor.limb.global_transform * _at.affine_inverse()
+	for g: MeshInstance3D in guides: g.global_transform = x
 
 func hide_guides() -> void:
 	for g: MeshInstance3D in guides: g.visible = false

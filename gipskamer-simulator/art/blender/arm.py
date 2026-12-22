@@ -1,19 +1,21 @@
 # Vervolg van anatomy.py voor een armpatient: detailbotten, spieren en radiaal profiel van de onderarm.
 # --- detailbotten van de aangedane arm: losse meshes, radius met echt fractuurvlak
 rv, rf, _ = fitted[f"radius_{side}"]; Wj, Ej = jt(f"wrist.{side}____head"), jt(f"lowerarm01.{side}____head"); axs = (Wj - Ej) / np.linalg.norm(Wj - Ej)
-rend = end(rv, axs, .03) @ axs; fr_t = rend - .024
+rend = end(rv, axs, .03) @ axs; fr_t = rend - (.027 if cfg.get("child") else .024)
 Hd = jt(f"metacarpal1.{side}____tail") - jt(f"metacarpal4.{side}____tail"); radial = Hd - axs * (Hd @ axs); radial /= np.linalg.norm(radial)
 dors = np.cross(axs, radial); dors = dors if dors[2] > 0 else -dors   # rustpose: handrug boven
 bone_t = {}
 for n_ in det:
     v, fc, bn = fitted[n_]; big = n_.startswith(("radius", "ulna")); ob = plain(n_, v, fc, bone_mat, bn, .0011 if big else .00075)
     if n_.startswith("radius"):
-        cen = v[np.abs(v @ axs - fr_t) < .01].mean(0)
+        cen = v[np.abs(v @ axs - fr_t) < .01].mean(0); gr_t = rend - .0085   # groeischijf: tweede breukvlak bij kinderen
+        cg_ = v[np.abs(v @ axs - gr_t) < .006].mean(0); cut_ = [cen, .10]
         def side_of(p):
-            d = np.array(p) - cen; q_ = Vector(np.array(p) * 260)
-            return d @ axs + .10 * (d @ dors) - (.0018 * noise.noise(q_) + .0011 * noise.noise(q_ * 2.7))
+            d = np.array(p) - cut_[0]; q_ = Vector(np.array(p) * 260)
+            return d @ axs + cut_[1] * (d @ dors) - (.0018 * noise.noise(q_) + .0011 * noise.noise(q_ * 2.7))
         bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.triangulate(bm, faces=bm.faces)
-        for tag, sg_ in (("radius_proximaal", -1), ("radius_distaal", 1)):
+        for tag, sg_ in (("radius_proximaal", -1), ("radius_distaal", 1)) + ((("radius_proximaal_groei", -1), ("radius_distaal_groei", 1)) if cfg.get("child") else ()):
+            cut_[:] = [cg_, 0.] if tag.endswith("_groei") else [cen, .10]
             b2 = bm.copy(); val = {vv.index: side_of(vv.co) * sg_ for vv in b2.verts}
             b2.faces.ensure_lookup_table(); kill = [f for f in b2.faces if sum(val[x.index] > 0 for x in f.verts) < 2]
             bmesh.ops.delete(b2, geom=kill, context="FACES")
@@ -27,7 +29,7 @@ for n_ in det:
             o2 = bpy.data.objects.new(tag, m2); bpy.context.scene.collection.objects.link(o2); bone_t[tag] = bn
         bm.free(); ob.name = "radius_gaaf"; bone_t["radius_gaaf"] = bn; continue   # ongebroken variant, voor kneuzingen
     ob.name = n_.rsplit("_", 1)[0]; bone_t[ob.name] = bn
-meta["fracture_center"] = [float(x) for x in cen]; meta["bones"] = bone_t
+meta["bones"] = bone_t
 # spieren van onderarm + hand (opleidingslaag)
 sw = sd; elbs = end(raw[one(f"{sw} humerus")][0], -UP, .05)
 mv, mf = [], []
@@ -115,7 +117,7 @@ meta["landmarks"] = {k: {"pos": G(v), "t_theta": tth(v)} for k, v in lm.items()}
 meta["profile"] = {"nt": NT, "na": NA, "t0": T0, "t1": T1, "t_wrist": tw, "t_mcp": Ltot, "t_fracture": float((cen - a0) @ xax), "origin": G(a0), "axis": G(xax), "dorsal": G(dz), "radial": G(radv),
   "center": np.round(cens, 5).ravel().tolist(), "radius": np.round(Rm, 5).ravel().tolist(), "bone_depth": np.round(Dm, 5).ravel().tolist(), "thumb_hole": hole.astype(int).ravel().tolist(),
   "swell": [float(swell(T0 + (T1 - T0) * i / (NT - 1))) for i in range(NT)], "bone": f"lowerarm01.{side}"}
-meta["fracture_center"] = G(cen); meta["fracture_axes"] = {"axis": G(axs), "dorsal": G(dors), "radial": G(radial)}
+meta["fracture_center"] = G(cen); meta["growth_center"] = G(cg_) if cfg.get("child") else []; meta["fracture_axes"] = {"axis": G(axs), "dorsal": G(dors), "radial": G(radial)}
 # vertexkleur: (t, cos, sin, masker) voor huid- en drukweergave in de shader
 ca = body.data.color_attributes.new("Limb", "BYTE_COLOR" if False else "FLOAT_COLOR", "POINT"); bvv = np.array([v.co for v in body.data.vertices]); col = np.zeros((len(bvv), 4), np.float32)
 rel = bvv - a0; tt = rel @ xax; idx = np.clip(((tt - T0) / (T1 - T0) * (NT - 1)).astype(int), 0, NT - 1)

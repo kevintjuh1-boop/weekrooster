@@ -231,3 +231,46 @@ func suite_been() -> void:
 	var arm: RegEx = RegEx.create_from_string("(?i)\\b(pols|vingers?|duim|elleboog|onderarm|handrug|handpalm)\\b")
 	for s: PatientState in r.values():
 		for e: Dictionary in s.timeline: if arm.search(e["text"]) != null: ok(false, "armwoord bij been: " + String(e["text"])); break
+
+func _kid(id: StringName, injury: String, s: int = 77) -> PatientState:
+	var p: PatientState = PatientState.create(CaseGenerator.generate(GameDatabase.patient_case(id), s, injury), s); p.generated = true; return p
+
+## Kinderen: eigen letsels, sneller herstel, soepel bot en gesprekken met de ouder.
+func suite_kind() -> void:
+	var noor: PatientCase = GameDatabase.patient_case(&"noor_bakker"); var n: Dictionary = {}
+	for i: int in 300:
+		var c: PatientCase = CaseGenerator.generate(noor, 900 + i); n[String(c.fracture.injury)] = int(n.get(String(c.fracture.injury), 0)) + 1; ok(not c.story.contains("{") and InjuryLibrary.STORIES_CHILD.any(func(x: Array) -> bool: return String(x[1]).left(12) == c.story.left(12)), "kinderverhaal")
+	print("    ", n); ok(n.size() == InjuryLibrary.TYPES_CHILD.size() and not n.has("breuk_verplaatst"), "alleen kinderletsels")
+	for i: int in 200: ok(not String(CaseGenerator.generate(ria, 900 + i).fracture.injury).begins_with("kind_"), "volwassene krijgt geen kinderbreuk")
+	for id: StringName in [&"noor_bakker", &"sem_jansen"]:
+		var s: PatientState = _kid(id, "kind_deuk"); ok(s.profile.radius.size() == s.profile.nt * s.profile.na and s.case_def.parent != "", "kinderprofiel"); ok(s.fracture.shows_bone("radius_gaaf") and not s.fracture.shows_bone("radius_distaal"), "deukbreuk: bot blijft een geheel")
+		ok(s.profile.t_mcp < PatientState.create(ria, 1).profile.t_mcp, "kinderarm is korter"); var d: PatientDialogue = PatientDialogue.new(s)
+		for t: Dictionary in d.data["topics"]: ok(String(d.ask(t)["reply"]) != "", "antwoord op " + String(t["id"]))
+	var z: PatientState = _kid(&"noor_bakker", "kind_deuk"); Trajectories.wind(z.cast, &"watten", 7.5, 0.06, z.profile.t_mcp - 0.03, 0.5, 0.2, z.hours); Trajectories.wind(z.cast, &"zwachtel", 8.0, 0.07, z.profile.t_mcp - 0.04, 0.5, 0.25, z.hours); z.finish_cast(); z.log_event("verband", "", {"keuze": InjuryLibrary.treatment(z.cast.state)}); TimeSimulation.advance(z, 21.0 * 24.0, false)
+	print("    deukbreuk met zwachtel, 3 weken: scheef %.1f genezing %.2f pijn %.2f oordeel %.2f" % [z.fracture.dorsal, z.fracture.callus, z.pain, InjuryLibrary.judge(z)["score"]]); ok(z.fracture.dorsal < 3.0 and z.fracture.callus > 0.75 and InjuryLibrary.judge(z)["score"] > 0.9, "deukbreuk geneest goed met een zwachtel")
+	var k: PatientState = _kid(&"sem_jansen", "kind_twijg"); var v: PatientState = PatientState.create(CaseGenerator.generate(ria, 77, "breuk_verplaatst"), 77)
+	for s: PatientState in [k, v]: s.fracture.reduce(0.9, s.hours); Trajectories.apply_cast(s, "A"); s.log_event("verband", "", {"keuze": "kunststof"}); Trajectories.instruct(s, ["vingers_bewegen", "hooghouden", "niet_belasten"], 0.9); TimeSimulation.advance(s, 21.0 * 24.0, false)
+	print("    na 3 weken gips: kind %.2f volwassene %.2f genezen; kind staat %.1f graden scheef, druk %.2f" % [k.fracture.callus, v.fracture.callus, k.fracture.dorsal, k.constriction]); ok(k.fracture.callus > v.fracture.callus + 0.1, "kind geneest sneller"); ok(k.fracture.dorsal < 9.0, "gezette twijgbreuk blijft staan in gips")
+	var o: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(k.to_dict()))); ok(o.fracture.child() and o.case_def.fracture.injury == &"kind_twijg" and absf(o.fracture.callus - k.fracture.callus) < 1e-4, "kind opslaan en laden")
+
+## Wachtkamer: volgorde kiezen, gevolgen van wachten en reproduceerbaarheid.
+func suite_wacht() -> void:
+	var hot: int = 0; var x: Session
+	for i: int in 30:
+		x = Session.create(Session.Mode.CAREER, 40 + i); x.fill_day(); var y: Session = Session.create(Session.Mode.CAREER, 40 + i); y.fill_day()
+		var u: Array = x.waiting().map(func(a: Session.Appointment) -> int: return Triage.urgency(x.patients[a.patient])); ok(x.patients.size() == 6 and x.waiting().size() == 3 and u.max() >= 2, "drie wachtenden, een met een scheef bot")
+		if u.max() == 3: hot += 1
+		var ids: Dictionary = {}
+		for j: int in 6: ids[x.patients[j].case_def.id] = true; ok(x.patients[j].case_def.id == y.patients[j].case_def.id and x.patients[j].pain == y.patients[j].pain, "dag reproduceerbaar")
+		ok(ids.size() == 6, "zes verschillende mensen")
+	print("    dagen met spoed: %d van 30" % hot); ok(hot > 5 and hot < 25, "soms spoed, soms niet")
+	for i: int in 60:
+		x = Session.create(Session.Mode.CAREER, 40 + i); x.fill_day()
+		if x.waiting().any(func(a: Session.Appointment) -> bool: return Triage.urgency(x.patients[a.patient]) == 3): break
+	var line: Array[Session.Appointment] = x.waiting(); line.sort_custom(func(a: Session.Appointment, b: Session.Appointment) -> bool: return Triage.urgency(x.patients[a.patient]) > Triage.urgency(x.patients[b.patient])); var first: PatientState = x.patients[line[0].patient]; var low: PatientState = x.patients[line[2].patient]
+	print("    ", Triage.signs_text(first), " / ", Triage.signs_text(low)); ok(Triage.signs_text(first).contains("bleek") and not Triage.signs_text(first).contains("breuk"), "zichtbare tekenen zonder diagnose")
+	var tr: float = first.trust; var bk: Session = Session.from_dict(JSON.parse_string(JSON.stringify(x.to_dict())))
+	x.start_visit(line[2]); ok(low.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "volgorde" and not e["data"]["goed"]), "verkeerde volgorde genoteerd"); x.end_visit(1.0); x.start_visit(line[0]); ok(first.trust < tr - 0.05, "wachten kost vertrouwen"); ok(first.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "wachttijd"), "wachttijd genoteerd"); var bad: Dictionary = Debrief.build(first)
+	first.fracture.reduce(0.95, first.hours); TimeSimulation.advance(first, 1.0, false); ok(first.perfusion > 0.9, "rechtzetten herstelt de doorbloeding")
+	var a2: Session.Appointment = bk.waiting().filter(func(a: Session.Appointment) -> bool: return a.patient == line[0].patient)[0]; bk.start_visit(a2); var good: Dictionary = Debrief.build(bk.patients[a2.patient]); var sc: Callable = func(d: Dictionary) -> float: return (d["items"] as Array).filter(func(i: Dictionary) -> bool: return i["cat"] == "Volgorde")[0]["score"]
+	ok(sc.call(bad) < 0.3 and sc.call(good) == 1.0, "nabespreking beoordeelt de volgorde (%.2f / %.2f)" % [sc.call(bad), sc.call(good)])

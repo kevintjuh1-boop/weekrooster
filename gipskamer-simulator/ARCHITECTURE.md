@@ -51,3 +51,10 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 - `art/blender/anatomy.py` past de botten in; daarna volgt `arm.py` of `leg.py` (+ `leg_setup.py` voor broekspijp, schoen en hartlijn).
 - `WalkerView` bouwt de walker op maat uit het profiel. `Crutches` toont de krukken; `PatientActor._gait` bevat het looppatroon. `PatientState.crutch_cm` is de afwijking van polshoogte.
 - `Words.fit(tekst, been)` maakt van armteksten beenteksten. Schrijf speltekst dus voor een arm, in gewone taal.
+
+## Gips aanleggen: wat er per beeld gebeurt
+`CastView` bouwt lagen op uit een wachtrij, hooguit 3,5 ms per beeld; `rebuild_all()` is alleen voor röntgen en laden. Uitharden verandert alleen een shaderwaarde. Omslaan van de rand, de kwaliteitsmeting en het wegknippen van huid onder verband draaien op een werkthread. Meet na elke wijziging met `tests/perf_gips.gd -- niveau=0 achtergrond`: geen beeld hoort boven 16 ms scriptwerk te komen.
+Zolang er verband omzit houdt `PatientActor._bend_k` hand of voet recht; anders wijken huid en gips uiteen bij een scheve breuk.
+
+## Kinderen en wachtkamer
+Een kindercasus heeft `fracture.age_group = "kind"`, `parent` en `parent_model`. `InjuryLibrary.TYPES_CHILD` levert de letsels. Het kindermodel heeft twee breukvlakken: `radius_*` en `radius_*_groei` (groeischijf). `Triage` leidt urgentie en zichtbare tekenen af uit `PatientState`; `Session.start_visit` noteert volgorde en wachttijd in de tijdlijn, `Debrief` beoordeelt die.

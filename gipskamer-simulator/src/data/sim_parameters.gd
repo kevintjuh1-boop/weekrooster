@@ -26,6 +26,9 @@ extends Resource
 @export var compartment_rate: float = 0.085
 @export_group("Botgenezing")
 @export var callus_midpoint_days: float = 19.0
+@export var child_healing: float = 0.62          ## fictief: kinderbot geneest sneller
+@export var child_remodel_days: float = 240.0    ## fictief: hoe snel een scheef kinderbot rechtgroeit
+@export var fracture_kink: float = 0.36          ## fictief: hoeveel een sterk scheef bot de doorbloeding hindert
 @export var callus_slope_days: float = 5.0
 @export var drift_deg_per_day: float = 3.4
 @export var drift_mm_per_day: float = 0.42

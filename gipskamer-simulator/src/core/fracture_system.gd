@@ -20,10 +20,20 @@ static func from_definition(d: FractureDefinition) -> FractureSystem:
 func is_fracture() -> bool:
 	return definition.kind == "breuk"
 
+## Kind: soepeler bot, groeischijf zichtbaar, snellere genezing.
+func child() -> bool:
+	return definition.age_group == "kind"
+
+## Deukbreuk: het bot is ingedeukt maar niet in twee delen.
+func dented() -> bool:
+	return definition.injury == &"kind_deuk"
+
 ## Het spaakbeen bestaat als gaaf bot en als twee breukdelen; maar een van beide hoort zichtbaar te zijn.
 func shows_bone(n: String) -> bool:
-	if n.begins_with("radius") or n.begins_with("fibula"): return n.ends_with("_gaaf") != is_fracture()
-	return true
+	if not (n.begins_with("radius") or n.begins_with("fibula")): return true
+	var whole: bool = not is_fracture() or dented()
+	if n.ends_with("_gaaf"): return whole
+	return not whole and n.ends_with("_groei") == (definition.injury == &"kind_groeischijf")
 
 ## Zichtbare scheefstand in graden.
 func tilt(p: LimbProfile) -> float:
@@ -41,12 +51,14 @@ func step(dt: float, day: float, support: float, stress: float, bone_quality: fl
 	if not is_fracture():   # weke delen: herstel zonder standsverandering; callus staat hier voor weefselherstel
 		var m: float = lerpf(4.0, 13.0, definition.soft_tissue) * (1.0 + 0.3 * (1.0 - support) * stress); callus = maxf(callus, minf(1.0 / (1.0 + exp(-(day - m) / (m * 0.32))), callus + dt * 0.02)); return
 	var mid: float = prm.callus_midpoint_days * (1.18 - 0.36 * bone_quality) * (1.0 + 0.25 * (1.0 - support) * stress)
-	var target: float = 1.0 / (1.0 + exp(-(day - mid) / prm.callus_slope_days))
-	callus = maxf(callus, minf(target, callus + dt * 0.012))
+	if child(): mid *= prm.child_healing
+	var target: float = 1.0 / (1.0 + exp(-(day - mid) / (prm.callus_slope_days * (prm.child_healing if child() else 1.0))))
+	callus = maxf(callus, minf(target, callus + dt * (0.02 if child() else 0.012)))
 	var free: float = definition.instability * (1.0 - support) * pow(1.0 - callus, 2.0) * (0.55 + 0.9 * stress) * (1.0 + 0.25 * load_noise)
 	free = maxf(0.0, free - 0.10)
 	var room: float = SimUtil.sat((maxf(definition.dorsal_angulation * 1.12, 26.0 * definition.instability) - dorsal) / maxf(definition.dorsal_angulation, 1.0))
 	var d: float = free * dt / 24.0
+	if child() and callus > 0.6: dorsal *= exp(-dt / 24.0 / prm.child_remodel_days)   # een groeiend bot trekt deels weer recht
 	dorsal += prm.drift_deg_per_day * d * room; radial_dev += prm.drift_deg_per_day * 0.22 * d * room
 	shortening = minf(shortening + prm.drift_mm_per_day * d * room, definition.shortening * 1.5); shift = minf(shift + 0.3 * d * room, definition.dorsal_shift * 1.2)
 

@@ -33,6 +33,10 @@ static func build(s: PatientState) -> Dictionary:
 	add.call("Adviezen", und / keys.size(), "%d van de %d belangrijkste adviezen gegeven; de patiënt begreep er %d%% van." % [n_i, keys.size(), int(und / maxi(1, n_i) * 100)])
 	var esc: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "overleg")
 	add.call("Samenwerking", 1.0 if esc else 0.3, "Overleg met de arts %s." % ["vastgelegd" if esc else "niet vastgelegd"])
+	var line: Array = s.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "volgorde"); var late: Array = s.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "wachttijd")
+	if not line.is_empty() or not late.is_empty():
+		var bad: bool = line.any(func(e: Dictionary) -> bool: return not e["data"]["goed"]); var slow: bool = late.any(func(e: Dictionary) -> bool: return int(e["data"]["urgentie"]) == 3 and float(e["data"]["uur"]) > 0.4)
+		add.call("Volgorde", 0.15 if slow else 0.45 if bad else 1.0, "Deze patiënt had eerder gemoeten: koude, bleke of dove vingers gaan altijd voor." if slow else "Er zat iemand met dringender klachten te wachten toen je deze patiënt riep." if bad else "Je riep deze patiënt op een goed moment binnen.")
 	add.call("Herstel", s.functional_recovery, "Aan het eind kan de patiënt weer ongeveer %d%%; polsbeweging %d%%%s." % [int(s.functional_recovery * 100), int(s.wrist_mobility * 100), "; het bot staat nog %d° scheef" % int(s.fracture.tilt(s.profile)) if s.fracture.is_fracture() else ""])
 	add.call("Vertrouwen", s.trust, "Vertrouwen van de patiënt: %d%%." % int(s.trust * 100))
 	var tot: float = 0.0

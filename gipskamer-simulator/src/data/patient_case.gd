@@ -7,6 +7,8 @@ extends Resource
 @export var birth_date: String
 @export var age: int
 @export var sex: String
+@export var parent: String = ""                    ## "Moeder"/"Vader" bij een kind
+@export var parent_model: StringName = &""
 @export var occupation: String
 @export var social: String
 @export var handedness: String

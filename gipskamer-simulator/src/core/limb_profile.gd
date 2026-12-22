@@ -33,6 +33,7 @@ var zone_of: PackedByteArray
 var zone_cells: PackedInt32Array
 var landmarks: Dictionary = {}
 var fracture_center: Vector3
+var growth_center: Vector3              ## midden van de groeischijf (alleen kinderen)
 var fracture_axes: Dictionary = {}
 var bone_map: Dictionary = {}
 var limb_span: float = 0.4
@@ -40,7 +41,7 @@ var side: String = "L"
 var leg: bool = false
 var theta0: float = 0.0               ## richting waarin de breuk wegzakt (arm: bovenkant, been: buitenkant)
 var tilt_scale: float = 1.0           ## hoeveel graden het bot zichtbaar kantelt per graad in het model
-var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_gaaf", "ulna"]   ## botten aan de knie-/elleboogkant van de breuk
+var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_proximaal_groei", "radius_gaaf", "ulna"]   ## botten aan de knie-/elleboogkant van de breuk
 var seg_t: PackedFloat32Array = PackedFloat32Array()   ## grenzen tussen de vijf segmenten
 var bend_t: float = -1.0              ## begin van de enkelbocht (<0 = recht ledemaat)
 var bend_r: float = 0.06
@@ -68,7 +69,7 @@ static func load_model(model: StringName) -> LimbProfile:
 	p.radius = SimUtil.to_f32(q["radius"]); p.bone_depth = SimUtil.to_f32(q["bone_depth"]); p.swell = SimUtil.to_f32(q["swell"])
 	for x: Variant in (q["thumb_hole"] as Array):
 		p.thumb_hole.append(int(x))
-	p.landmarks = d["landmarks"]; p.fracture_center = _v(d["fracture_center"]); p.bone_map = d["bones"]
+	p.landmarks = d["landmarks"]; p.fracture_center = _v(d["fracture_center"]); p.growth_center = _v(d["growth_center"]) if (d.get("growth_center", []) as Array).size() == 3 else p.fracture_center; p.bone_map = d["bones"]
 	for k: String in (d["fracture_axes"] as Dictionary):
 		p.fracture_axes[k] = _v(d["fracture_axes"][k]).normalized()
 	p.limb_span = d["limb_span"]; p.side = d["side"]

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PatientCase" format=3]
+
+[ext_resource type="Resource" path="res://data/fractures/radius_distaal_noor_bakker.tres" id="1_yo5uk"]
+[ext_resource type="Script" path="res://src/data/patient_case.gd" id="2_bjcen"]
+
+[resource]
+script = ExtResource("2_bjcen")
+id = &"noor_bakker"
+patient_name = "Noor Bakker"
+birth_date = "17-04-2016"
+age = 10
+sex = "meisje"
+parent = "Moeder"
+parent_model = &"ouder_karin"
+occupation = "Groep 7"
+social = "Woont bij haar moeder en broertje"
+handedness = "rechts"
+mechanism = "Gevallen op de hand."
+model = &"patient_noor"
+fracture = ExtResource("1_yo5uk")
+dialogue_file = "res://data/dialogue/noor_bakker.json"
+default_seed = 7007
+planned_visits_days = PackedInt32Array(7, 14, 35)
+skin_fragility = 0.25
+bone_quality = 0.95
+anxiety = 0.62
+pain_sensitivity = 0.62
+conscientiousness = 0.72
+health_literacy = 0.68
+activity_drive = 0.75
+reduction_quality = 0.95

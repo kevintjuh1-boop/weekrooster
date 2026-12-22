@@ -203,5 +203,43 @@
   "bron": "Spelparameter",
   "gewoon": "Het aantal graden dat de enkel scheef staat, is een spelwaarde.",
   "bij": "leg"
+ },
+ "kind_deuk": {
+  "tekst": "Bij een deukbreuk (torusfractuur) van de pols bij kinderen van 4-15 jaar gaf een zwachtel evenveel pijn na 3 dagen als een hard verband; ook de functie na 6 weken verschilde niet.",
+  "status": "bron",
+  "bron": "FORCE-trial, Perry e.a., Lancet 2022 (via samenvatting)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9376802",
+  "gewoon": "Bij een deukbreuk bij een kind werkt een zwachtel in onderzoek even goed als een hard verband.",
+  "bij": "arm"
+ },
+ "kind_verplaatst": {
+  "tekst": "Sterk geknikte of verplaatste distale radiusfractuur bij een kind: reponeren, daarna vier weken onderarmgips; controle na 7 tot 10 dagen omdat het bot opnieuw kan verschuiven.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Fracturen bij kinderen, module Polsfracturen (2019, via samenvatting; actualiteit te controleren)",
+  "url": "https://richtlijnendatabase.nl/richtlijn/fracturen_bij_kinderen/polsfracturen/behandeling_polsfracturen.html",
+  "gewoon": "Staat het bot van een kind scheef? Dan zet de arts het recht en gaat er vier weken onderarmgips om. Na een week kijk je of het nog goed staat.",
+  "bij": "arm"
+ },
+ "kind_groei": {
+  "tekst": "Kinderbot geneest sneller en kan een scheefstand tijdens de groei deels corrigeren; de snelheid in het spel is een spelwaarde.",
+  "status": "vereenvoudigd",
+  "bron": "Kwalitatief principe (remodellering, FMS-richtlijn Fracturen bij kinderen); getallen fictief",
+  "url": "https://richtlijnendatabase.nl/richtlijn/fracturen_bij_kinderen/polsfracturen/behandeling_polsfracturen.html",
+  "gewoon": "Kinderbotten genezen sneller en groeien deels vanzelf weer recht. Hoe snel dat in het spel gaat, is bedacht.",
+  "bij": "arm"
+ },
+ "doorbloeding_breuk": {
+  "tekst": "Een sterk scheve, gezwollen breuk kan de doorbloeding of zenuwen in de knel brengen; dan is snel handelen nodig.",
+  "status": "vereenvoudigd",
+  "bron": "Algemeen principe; drempels fictief, te toetsen door expert",
+  "gewoon": "Staat een bot erg scheef en worden de vingers koud of bleek? Dan heeft het haast.",
+  "bij": ""
+ },
+ "volgorde_wachtkamer": {
+  "tekst": "Volgorde in de wachtkamer op basis van zichtbare klachten: koude, bleke of dove vingers eerst, dan scheefstand of veel pijn.",
+  "status": "vereenvoudigd",
+  "bron": "Spelregel; geen officieel triagesysteem, te toetsen aan lokaal protocol",
+  "gewoon": "Wie koude, bleke of dove vingers heeft gaat voor. Daarna wie een scheve pols of veel pijn heeft.",
+  "bij": ""
  }
 }

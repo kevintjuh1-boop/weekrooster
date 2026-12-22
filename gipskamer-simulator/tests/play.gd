@@ -190,3 +190,15 @@ func part_dichtbij() -> void:
 		if fase != last and not FileAccess.file_exists("%s/g_%s_%s.png" % [out, n, fase]): last = fase; await shot("%s_%s" % [n, fase], 0)
 		if FileAccess.file_exists("%s/g_%s_voor.png" % [out, n]) and FileAccess.file_exists("%s/g_%s_achter.png" % [out, n]) and FileAccess.file_exists("%s/g_%s_zij.png" % [out, n]): break
 	quit()
+
+func part_wachtkamer() -> void:
+	RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.CAREER); await frames(2); g._drop_actor(); g.session = Session.create(Session.Mode.CAREER, 41); g.session.fill_day(); g._clear_seats(); g._fill_seats(6); g.open_view("balie"); await shot("w_lijst", 0)
+	g.close_view(); g.player.active = false; g.hud.root.visible = false; var c: Vector3 = Vector3.ZERO
+	for i: int in g.seats: c += (g.seats[i]["who"] as Node3D).global_position / g.seats.size(); (g.seats[i]["who"] as Node3D).visible = true
+	print("MELD zitplaatsen ", c, g.seats.size()); g.player.cam.current = true; g.player.cam.global_position = Vector3(4.6, 1.55, 3.6); g.player.cam.look_at(Vector3(1.9, 0.75, 6.0)); await shot("w_kamer", 2); quit()
+
+func part_kind() -> void:
+	RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.TRAINING); await frames(2); g._drop_actor(); g.session = Session.create(Session.Mode.TRAINING, 5); g.session.add_patient(&"noor_bakker", 6, 0.0, true, "kind_deuk"); g.call_next(true); await frames(3); g.seat_now(); await frames(10); g.hud.root.visible = false; g.player.active = false
+	var p: Vector3 = g.actor.global_position; g.player.cam.current = true; g.player.cam.global_position = p + Vector3(0.7, 1.45, 2.0); g.player.cam.look_at(p + Vector3(-0.1, 0.8, 0.0)); await shot("k_stoel", 0)
+	g.open_bench(); g.bench.choose_plan(&"zwachtel"); var s: PatientState = g.state(); Trajectories.wind(s.cast, &"watten", 7.5, 0.07, s.profile.t_mcp - 0.03, 0.5, 0.25, s.hours); g.actor.sync_state(); await frames(24); await shot("k_arm", 0); g.close_bench(); s.cast.remove_all(); g.actor.sync_state()
+	await g.take_image("PA"); await g.take_image("LAT"); g.hud.root.visible = true; g.open_view("pacs"); await shot("k_foto", 2); quit()

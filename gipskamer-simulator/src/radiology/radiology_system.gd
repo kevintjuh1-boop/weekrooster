@@ -38,6 +38,18 @@ func _add(mesh: Mesh, t: Transform3D, m: Material, cap: Material = null) -> void
 		i.material_override = null; i.set_surface_override_material(0, m); i.set_surface_override_material(1, cap)
 	root.add_child(i)
 
+## Kinderpols: open groeischijf vlak voor het botuiteinde en, bij een deukbreuk, een uitpuilende botrand.
+func _child_bone(ms: Array[ShaderMaterial], mesh: Mesh, p: LimbProfile, n: String, f: FractureSystem) -> void:
+	var ax: Vector3 = p.fracture_axes["axis"]; var plate: float = p.growth_center.dot(ax)
+	if n == "ulna":
+		plate = -INF
+		for v: Vector3 in mesh.get_faces(): plate = maxf(plate, v.dot(ax))
+		plate -= 0.0075
+	var fr: float = p.fracture_center.dot(ax)
+	for m: ShaderMaterial in ms:
+		m.set_shader_parameter("plate", Vector4(ax.x, ax.y, ax.z, plate)); m.set_shader_parameter("plate_on", 0.8)
+		if f.dented() and n.begins_with("radius"): m.set_shader_parameter("dent", Vector4(ax.x, ax.y, ax.z, fr)); m.set_shader_parameter("dent_mm", 1.5)
+
 ## Bouwt de scene voor de huidige toestand.
 func _build(s: PatientState, view: String = "") -> void:
 	for c: Node in root.get_children():
@@ -52,8 +64,9 @@ func _build(s: PatientState, view: String = "") -> void:
 		var cortex: float = 0.0032 if n == "tibia" else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
 		var w: float = 0.22 if p.leg and view != "LAT" and (n.begins_with("teen") or n.begins_with("metatars") or n.begins_with("voetwortel")) else 0.55 if p.leg and view != "LAT" and n == "hielbeen" else 1.0
 		w *= expo   # voorvoet ligt van voren in elkaars verlengde: minder zwaar, zoals bij een gerichte opname
-		_add(src[n], t, _mat(Vector3(0, w, 0), 0.0, 0.0))
-		_add(src[n], t, _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), cortex * lerpf(0.8, 1.05, q), 0.13), _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), 0.0, 0.13))
+		var ms: Array[ShaderMaterial] = [_mat(Vector3(0, w, 0), 0.0, 0.0), _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), cortex * lerpf(0.8, 1.05, q), 0.13)]
+		if s.fracture.child() and (n.begins_with("radius") or n == "ulna"): _child_bone(ms, src[n], p, n, s.fracture)
+		_add(src[n], t, ms[0]); _add(src[n], t, ms[1], _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), 0.0, 0.13))
 	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
 	var sk: ShaderMaterial = _mat(Vector3(0.5 if p.leg and view != "LAT" else 1.0, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
 	_add(src["lichaam"], Transform3D.IDENTITY, sk)
