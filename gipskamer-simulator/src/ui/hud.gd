@@ -66,6 +66,7 @@ func _bench() -> void:
 	var r: PanelContainer = UiKit.panel(bench_ui, Rect2(1500, 70, 392, 700)); var w: VBoxContainer = UiKit.vbox(6); r.add_child(w); w.add_child(UiKit.label("Bevindingen", 22, UiKit.ACC)); log_box = UiKit.scroll(w); metrics = UiKit.label("", 16, UiKit.DIM, true); w.add_child(metrics)
 	var b2: PanelContainer = UiKit.panel(bench_ui, Rect2(400, 940, 1070, 80)); b2.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h: VBoxContainer = UiKit.vbox(4); b2.add_child(h); hint = UiKit.label("", 18, UiKit.TXT, true); h.add_child(hint)
 	var g: HBoxContainer = UiKit.hbox(14); h.add_child(g); tension_text = UiKit.label("Spanning", 16, UiKit.DIM); g.add_child(tension_text); tension_bar = UiKit.bar(0.3, 220); g.add_child(tension_bar); g.add_child(UiKit.label("Uitharding", 16, UiKit.DIM)); cure_bar = UiKit.bar(0.0, 220); g.add_child(cure_bar)
+	cover_box = UiKit.hbox(10); g.add_child(cover_box); cover_text = UiKit.label("Bedekt", 16, UiKit.DIM); cover_text.custom_minimum_size.x = 100; cover_box.add_child(cover_text); cover_bar = UiKit.bar(0.0, 220); cover_box.add_child(cover_bar)
 
 ## Stappenbalk van de gekozen behandeling; stappen zijn aanklikbaar en worden afgevinkt.
 func _steps() -> void:
@@ -79,7 +80,7 @@ func _steps() -> void:
 
 func bench_mode(on: bool) -> void:
 	bench_ui.visible = on; cross.visible = not on; prompt.visible = not on; goals_panel.visible = not on
-	if on: UiKit.clear(log_box); options()
+	if on: UiKit.clear(log_box); _metric_rev = -1; options()
 
 func options() -> void:
 	_steps()
@@ -159,6 +160,23 @@ func _process(d: float) -> void:
 	toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
 	if bench_ui.visible and game.state() != null:
 		var b: Workbench = game.bench; var show_t: float = b._tension_now if b._stroke != null else b.tension; tension_bar.value = show_t; tension_text.text = "Spanning %d%%" % int(show_t * 100); (tension_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UiKit.BAD if show_t > 0.7 else UiKit.WARN if show_t > 0.5 or show_t < 0.12 else UiKit.ACC
-		cure_bar.value = game.state().cast.state.cure if game.state().cast.rigid_mean() > 0.0 else 0.0
-		if b.training and Engine.get_process_frames() % 20 == 0:
-			var m: PressureSimulation.Summary = game.state().refresh_summary(); metrics.text = "Watten %.1f mm, dunst boven bot %.1f mm\nGips %.1f mm · aangedrukt %d%%\n%s" % [m.pad_mean, m.pad_min_prominence, m.rigid_mean, int(m.mold_index * 100), "Rand te ver: knokkels zitten vast!" if m.distal_limit > 0.002 and m.rigid_present else ""]
+		cure_bar.value = game.state().cast.state.cure if game.state().cast.has_rigid() else 0.0; cover_box.visible = b.tool == Workbench.Tool.WRAP; cover_bar.value = b.covered; cover_text.text = "Bedekt %d%%" % int(b.covered * 100)
+		if b.training and not b._down and game.state().cast.revision != _metric_rev and Engine.get_process_frames() % 20 == 0: _measure()
+
+var cover_box: HBoxContainer
+var cover_bar: ProgressBar
+var cover_text: Label
+var _metric_rev: int = -1
+var _metric_task: int = -1
+
+## De cijfers rechts kosten veel rekenwerk; dat gebeurt op een andere kern.
+func _measure() -> void:
+	if _metric_task >= 0: return
+	var s: PatientState = game.state(); _metric_rev = s.cast.revision; var cs: CastLayerSystem = CastLayerSystem.new(s.profile, s.cast.state.copy()); _metric_task = WorkerThreadPool.add_task(func() -> void: _show_metrics.call_deferred(PressureSimulation.summarize(cs.profile, cs)))
+
+func _exit_tree() -> void:
+	if _metric_task >= 0: WorkerThreadPool.wait_for_task_completion(_metric_task); _metric_task = -1
+
+func _show_metrics(m: PressureSimulation.Summary) -> void:
+	if _metric_task >= 0: WorkerThreadPool.wait_for_task_completion(_metric_task); _metric_task = -1
+	metrics.text = "Watten %.1f mm, dunst boven bot %.1f mm\nGips %.1f mm · aangedrukt %d%%\n%s" % [m.pad_mean, m.pad_min_prominence, m.rigid_mean, int(m.mold_index * 100), "Rand te ver: knokkels zitten vast!" if m.distal_limit > 0.002 and m.rigid_present else ""]

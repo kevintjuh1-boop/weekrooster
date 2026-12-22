@@ -18,8 +18,86 @@ var _lap: Array[PackedFloat32Array] = []
 var _skin: PackedFloat32Array
 var _span: PackedFloat32Array
 
+const BUDGET_US: int = 3500                       ## rekentijd per beeldje; de rest volgt in de volgende beeldjes
+const CHUNK: int = 5
+var _dirty: Array[Rect2i] = []                    ## per laag: x = eerste rij, y = eerste kolom, daarna aantallen
+var _fold_in: PackedFloat32Array
+var _fold_task: int = -1
+var _wet: float = -1.0
+var _skin_e: float = -1.0
+
 func setup(s: PatientState) -> void:
 	state = s
+
+func _edema() -> float:
+	return state.edema if state.cast.state.is_empty() or state.cast.state.applied_hour < 0.0 else maxf(state.cast.state.edema_at_application, state.edema)
+
+func _refresh_skin() -> void:
+	var e: float = _edema()
+	if _skin.is_empty() or absf(e - _skin_e) > 0.004: _skin_e = e; _skin = CastMeshGenerator.skin_radius(state.profile, e); _span = CastMeshGenerator.span_radius(state.profile, _skin)
+
+func _update_wet() -> void:
+	var w: float = 1.0 - state.cast.state.cure
+	if absf(w - _wet) < 0.004: return
+	_wet = w
+	for n: MeshInstance3D in nodes: (n.material_override as ShaderMaterial).set_shader_parameter("wetness", w)
+
+## Laat een laag (deels) opnieuw opbouwen, verdeeld over beeldjes zodat het spel vloeiend blijft.
+func queue_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
+	_ensure(i); var na: int = state.profile.na; r0 = clampi(r0, 0, state.profile.nt - 1); r1 = clampi(r1, 0, state.profile.nt - 1)
+	if c1 < c0 or c1 - c0 >= na - 1: c0 = 0; c1 = na - 1
+	var r: Rect2i = Rect2i(r0, c0, r1 - r0 + 1, c1 - c0 + 1)
+	while _dirty.size() <= i: _dirty.append(Rect2i())
+	if _dirty[i].size.x > 0:
+		r = _dirty[i].merge(r)
+		if r.size.y >= na: r.position.y = 0; r.size.y = na
+	_dirty[i] = r
+	if state.cast.state.layers[i].fold: _fold_in = PackedFloat32Array()
+
+## Lagen toegevoegd, verwijderd of overal veranderd: alles opnieuw, maar gespreid.
+func queue_all() -> void:
+	var ls: Array[CastState.Layer] = state.cast.state.layers; _refresh_skin()
+	for i: int in nodes.size():
+		if i >= ls.size() or not _same(i, ls[i]):
+			while nodes.size() > i: (nodes.pop_back() as MeshInstance3D).queue_free(); gen.pop_back()
+			_lap.resize(mini(_lap.size(), i)); _dirty.resize(mini(_dirty.size(), i)); break
+	for i: int in ls.size(): queue_layer(i, 0, state.profile.nt - 1)
+
+func _key(l: CastState.Layer) -> String: return "%s %d %.3f %s" % [l.material, l.color, l.lap_w, l.fold]
+func _same(i: int, l: CastState.Layer) -> bool: return String(nodes[i].get_meta("key", "")) == _key(l)
+
+func busy() -> bool:
+	return _dirty.any(func(r: Rect2i) -> bool: return r.size.x > 0)
+
+func flush() -> void:
+	while busy(): _work(1 << 30)
+
+func _process(_d: float) -> void:
+	if state == null: return
+	_update_wet(); _work(BUDGET_US)
+
+func _work(budget: int) -> void:
+	var t0: int = Time.get_ticks_usec(); var p: LimbProfile = state.profile
+	for i: int in mini(_dirty.size(), state.cast.state.layers.size()):
+		var from: int = _dirty[i].position.x; var r: Rect2i = _dirty[i]
+		if r.size.x <= 0: continue
+		var inner: PackedFloat32Array = _skin if i == 0 else gen[i - 1].outer; var fold: bool = state.cast.state.layers[i].fold
+		if fold and _fold_in.is_empty():   # zwaar rekenwerk op een andere kern
+			if budget > 1 << 20: _fold_in = CastMeshGenerator._smooth_inner(p, inner)
+			else:
+				if _fold_task < 0: var src: PackedFloat32Array = inner.duplicate(); _fold_out = []; var box: Array = _fold_out; _fold_task = WorkerThreadPool.add_task(func() -> void: box.append(CastMeshGenerator._smooth_inner(p, src)))
+				elif WorkerThreadPool.is_task_completed(_fold_task): WorkerThreadPool.wait_for_task_completion(_fold_task); _fold_task = -1; _fold_in = _fold_out[0]
+				if _fold_in.is_empty(): return
+		while r.size.x > 0 and Time.get_ticks_usec() - t0 < budget:
+			var n: int = mini(CHUNK, r.size.x); CastMeshGenerator.update(p, state.cast.state, i, _fold_in if fold else inner, gen[i], r.position.x, r.position.x + n - 1, r.position.y, r.end.y - 1, _span, fold); r.position.x += n; r.size.x -= n
+		_dirty[i] = r
+		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = i <= visible_upto
+		if r.size.x > 0: return
+
+func _exit_tree() -> void:
+	if _fold_task >= 0: WorkerThreadPool.wait_for_task_completion(_fold_task); _fold_task = -1
+
+var _fold_out: Array = []
 
 func skin_r() -> PackedFloat32Array:
 	return _skin
@@ -27,9 +105,7 @@ func skin_r() -> PackedFloat32Array:
 func rebuild_all() -> void:
 	for n: MeshInstance3D in nodes:
 		n.queue_free()
-	nodes.clear(); gen.clear(); _lap.clear()
-	var e: float = state.edema if state.cast.state.is_empty() or state.cast.state.applied_hour < 0.0 else maxf(state.cast.state.edema_at_application, state.edema)
-	_skin = CastMeshGenerator.skin_radius(state.profile, e); _span = CastMeshGenerator.span_radius(state.profile, _skin)
+	nodes.clear(); gen.clear(); _lap.clear(); _dirty.clear(); _fold_in = PackedFloat32Array(); _refresh_skin()
 	for i: int in state.cast.state.layers.size():
 		_ensure(i); refresh_layer(i, 0, state.profile.nt - 1)
 
@@ -40,7 +116,7 @@ func _ensure(i: int) -> void:
 		var l: CastState.Layer = state.cast.state.layers[k]; var sm: ShaderMaterial = layer_material(l)
 		var p: LimbProfile = state.profile; sm.set_shader_parameter("t_range", Vector2(p.t0, p.t1)); sm.set_shader_parameter("circ", p.mean_circumference())
 		m.mesh = g.mesh; m.material_override = sm; m.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; add_child(m)
-		nodes.append(m); gen.append(g)
+		m.set_meta("key", _key(l)); sm.set_shader_parameter("wetness", 1.0 - state.cast.state.cure); nodes.append(m); gen.append(g)
 
 static func layer_material(l: CastState.Layer) -> ShaderMaterial:
 	var d: MaterialDefinition = GameDatabase.material(l.material); var k: Array = LOOK[l.material]; var sm: ShaderMaterial = ShaderMaterial.new(); sm.shader = load("res://src/cast/bandage.gdshader")
@@ -73,8 +149,7 @@ func refresh_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
 
 func refresh_rigid() -> void:
 	for i: int in state.cast.state.layers.size():
-		if GameDatabase.material(state.cast.state.layers[i].material).stiffness > 0.0 or i > 0:
-			refresh_layer(i, 0, state.profile.nt - 1)
+		if GameDatabase.material(state.cast.state.layers[i].material).stiffness > 0.0 or state.cast.state.layers[i].fold: queue_layer(i, 0, state.profile.nt - 1)
 
 func outer_radius(t: float, theta: float) -> float:
 	var a: PackedFloat32Array = _skin if gen.is_empty() else gen[-1].outer

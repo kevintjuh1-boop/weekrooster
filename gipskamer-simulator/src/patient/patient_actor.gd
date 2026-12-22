@@ -41,7 +41,7 @@ func setup(s: PatientState) -> void:
 	_zone_img = Image.create(4, 5, false, Image.FORMAT_RGBAF); _zone_tex = ImageTexture.create_from_image(_zone_img); skin.set_shader_parameter("zone_tex", _zone_tex)
 	var hi: Image = Image.create(8, 8, false, Image.FORMAT_RF); skin.set_shader_parameter("heat_tex", ImageTexture.create_from_image(hi))
 	frag_shown = s.fracture.fragment_transform(p)
-	loan = p.leg and s.aid == &"" and s.pain > 0.5 and s.hours < 24.0
+	_bend_k = 0.55 if s.cast.state.is_empty() else 0.12; loan = p.leg and s.aid == &"" and s.pain > 0.5 and s.hours < 24.0
 	set_layers(0); sync_state(); update_crutches(); sit(); set_arm(ArmPose.SLING, true)
 
 ## Limb-ruimte -> skeletruimte, direct uit de pose (BoneAttachment loopt een frame achter).
@@ -79,6 +79,8 @@ func _setup_bones() -> void:
 		bones[n] = mi
 	var sp: String = "spieren_onderbeen" if state.profile.leg else "spieren_onderarm"; bones[sp] = meshes[sp]; (meshes[sp] as MeshInstance3D).material_override = mus
 	(meshes["skelet"] as MeshInstance3D).material_override = bm
+
+var _bend_k: float = 0.55              ## deel van de scheefstand dat in de huid zichtbaar is
 
 ## 0 = huid, 1 = spieren, 2 = botten (opleidingsmodus)
 func set_layers(level: int) -> void:
@@ -135,7 +137,7 @@ func _solve_arm() -> void:
 
 ## Pols of enkel volgt het losse botstuk: zo ontstaat de zichtbare standsafwijking in de huid.
 func _bend_joint(bone: String) -> void:
-	var w: int = pose.b(bone); var k: float = 0.55 if not state.summary.rigid_present else 0.15
+	var w: int = pose.b(bone); var k: float = _bend_k
 	var f: Transform3D = FractureSystem.partial(frag_shown, state.profile.fracture_center, k)
 	var rg: Transform3D = pose.rest_g[w]; var pg: Transform3D = pose.rest_g[skeleton.get_bone_parent(w)]
 	var local: Transform3D = pg.affine_inverse() * (f * rg)
@@ -149,6 +151,7 @@ func _process(delta: float) -> void:
 		_wrist_to = _target(arm_pose); _wrist_now = _wrist_to if _arm_t >= 1.0 else _wrist_now
 	if _arm_t < 1.0:
 		_arm_t = minf(1.0, _arm_t + delta / 1.1); _wrist_now = _wrist_from.lerp(_wrist_to, smoothstep(0.0, 1.0, _arm_t))
+	_bend_k = move_toward(_bend_k, 0.55 if state.cast.state.is_empty() else 0.12, delta * 0.7)   # zodra er verband omgaat houdt men de hand of voet recht
 	var target: Transform3D = state.fracture.fragment_transform(state.profile)
 	frag_shown = FractureSystem.blend(frag_shown, target, state.profile.fracture_center, 1.0 - exp(-delta * 2.0))
 	if state.profile.leg:
@@ -180,14 +183,16 @@ func mood(m: String) -> void:
 func react(p: float) -> void:
 	pain_flash = maxf(pain_flash, p)
 
-func sync_state() -> void:
+func sync_state(now: bool = true) -> void:
 	set_morph("zwelling", clampf(state.edema, 0.0, 1.3))
 	for z: int in LimbProfile.ZONE_COUNT:
 		var st: int = state.skin_stage[z]
 		_zone_img.set_pixel(z % 4, z / 4, Color(clampf(st * 0.33, 0.0, 1.0), 1.0 if st >= 3 else 0.0, clampf(state.macerat * 1.3, 0.0, 1.0), state.zone_pressure[z]))
 	_zone_tex.update(_zone_img)
 	skin.set_shader_parameter("hematoma", state.hematoma); skin.set_shader_parameter("pallor", 1.0 - state.perfusion)
-	cast_view.rebuild_all(); update_cover(); _update_walker()
+	if now: cast_view.rebuild_all()
+	else: cast_view.queue_all()
+	update_cover(); _update_walker()
 
 func set_heatmap(on: bool) -> void:
 	skin.set_shader_parameter("heat_on", 1.0 if on else 0.0)
@@ -199,18 +204,31 @@ func set_heatmap(on: bool) -> void:
 
 ## Huid onder dekkend verband wordt niet getekend: niets kan door het gips heen steken.
 func update_cover() -> void:
-	var p: LimbProfile = state.profile; var cs: CastState = state.cast.state
+	skin.set_shader_parameter("cover_on", 0.0 if state.cast.state.layers.is_empty() else 1.0)
+	if not is_inside_tree() or DisplayServer.get_name() == "headless": _show_cover(_cover_data(state.profile, state.cast.state)); return
+	_cover_again = _cover_task >= 0
+	if not _cover_again: var cs: CastState = state.cast.state.copy(); var p: LimbProfile = state.profile; _cover_task = WorkerThreadPool.add_task(func() -> void: _show_cover.call_deferred(_cover_data(p, cs)))
+
+var _cover_task: int = -1
+var _cover_again: bool = false
+
+## Huid mag alleen weg waar het verband haar ruim bedekt; bij randen en duim blijft een strook staan, anders lijkt ze afgescheurd.
+static func _cover_data(p: LimbProfile, cs: CastState) -> PackedByteArray:
 	var d: PackedByteArray = PackedByteArray(); d.resize(p.nt * p.na)
 	for l: CastState.Layer in cs.layers:
 		if GameDatabase.material(l.material).ply_mm < 0.5 and l.material == &"zwachtel":
 			continue
-		for i: int in range(1, p.nt - 1):
-			for j: int in p.na:
-				var c: int = i * p.na + j
-				if l.thickness[c] > 0.2 and l.thickness[c - p.na] > 0.2 and l.thickness[c + p.na] > 0.2 and cs.cut[c] == 0:
-					d[c] = 255
-	skin.set_shader_parameter("cover_tex", ImageTexture.create_from_image(Image.create_from_data(p.na, p.nt, false, Image.FORMAT_R8, d)))
-	skin.set_shader_parameter("cover_on", 0.0 if cs.layers.is_empty() else 1.0)
+		var k: int = 3 * p.na
+		for c: int in range(p.na, (p.nt - 3) * p.na):
+			if l.thickness[c] > 0.2 and l.thickness[c - p.na] > 0.2 and l.thickness[c + k] > 0.2 and cs.cut[c] == 0 and p.thumb_sd[c] > 0.0035 and p.row_t(c / p.na) < l.trim_b - 0.006:
+				d[c] = 255
+	return d
+
+func _show_cover(d: PackedByteArray) -> void:
+	if _cover_task >= 0: WorkerThreadPool.wait_for_task_completion(_cover_task); _cover_task = -1
+	skin.set_shader_parameter("cover_tex", ImageTexture.create_from_image(Image.create_from_data(state.profile.na, state.profile.nt, false, Image.FORMAT_R8, d)))
+	if _cover_again: update_cover()
+	else: skin.set_shader_parameter("pull", Vector2(9, 9))
 
 ## Vingertop (wereld) voor klik-onderzoek.
 func fingertip(f: int) -> Vector3:

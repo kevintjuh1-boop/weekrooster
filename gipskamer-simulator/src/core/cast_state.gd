@@ -17,6 +17,9 @@ class Layer extends RefCounted:
 	var fold: bool = false                 ## teruggeslagen kousrand
 	var color: int = 0
 
+	func copy() -> Layer:
+		var l: Layer = Layer.new(); l.material = material; l.thickness = thickness.duplicate(); l.tension = tension.duplicate(); l.applied_hour = applied_hour; l.lap_t = lap_t.duplicate(); l.lap_o = lap_o.duplicate(); l.lap_dir = lap_dir; l.wrapped = wrapped; l.lap_w = lap_w; l.trim_a = trim_a; l.trim_b = trim_b; l.fold = fold; l.color = color; return l
+
 	func to_dict() -> Dictionary:
 		return {"m": String(material), "th": SimUtil.pack_f32(thickness), "te": SimUtil.pack_f32(tension), "h": applied_hour, "lt": SimUtil.pack_f32(lap_t), "lo": SimUtil.pack_f32(lap_o), "ld": lap_dir, "wr": wrapped, "lw": lap_w, "f": fold, "c": color, "ta": trim_a, "tb": trim_b}
 
@@ -51,6 +54,12 @@ func add_layer(m: StringName, hour: float) -> Layer:
 
 func is_empty() -> bool:
 	return layers.is_empty()
+
+## Snelle kopie voor ongedaan maken en rekenwerk op een andere kern.
+func copy() -> CastState:
+	var c: CastState = CastState.new(cells)
+	for l: Layer in layers: c.layers.append(l.copy())
+	c.mold = mold.duplicate(); c.finger_dents = finger_dents.duplicate(); c.cut = cut.duplicate(); c.cure = cure; c.split_gap_mm = split_gap_mm; c.edema_at_application = edema_at_application; c.applied_hour = applied_hour; return c
 
 func to_dict() -> Dictionary:
 	var ls: Array = []

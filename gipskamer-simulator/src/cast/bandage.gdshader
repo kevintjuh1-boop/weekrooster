@@ -20,6 +20,7 @@ uniform float rough_wet = 0.3;
 uniform float relief = 1.0;
 uniform float gap = 0.0;           // spreidopening (m)
 uniform float mottling = 0.04;
+uniform float wetness = 1.0;       // 1 = net aangebracht, 0 = uitgehard
 varying float th;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -69,7 +70,7 @@ void fragment() {
 	vec3 c = base_color.rgb; float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(c, c * 0.62 + vec3(0.30) * (0.4 + lum), contrast * 0.30 * smoothstep(0.72, 1.0, w.b) * near);   // garentoppen vangen licht
 	c *= 1.0 - mottling + 2.0 * mottling * (0.65 * vn(vec2(u * circ, v) * 55.0) + 0.35 * vn(vec2(u * circ, UV.y) * 190.0));
-	float wet = COLOR.b; c = mix(c, c * 0.80, wet * step(alpha_cut, 0.41) * step(0.2, alpha_cut)); c *= 1.0 - COLOR.a * 0.25;
+	float wet = COLOR.b * wetness; c = mix(c, c * 0.80, wet * step(alpha_cut, 0.41) * step(0.2, alpha_cut)); c *= 1.0 - COLOR.a * 0.25;
 	ALBEDO = c * ao; AO = ao; AO_LIGHT_AFFECT = 0.25;
 	ROUGHNESS = clamp(mix(rough, rough_wet, wet) + (1.0 - hgt) * 0.18, 0.05, 1.0); SPECULAR = 0.42;
 	BACKLIGHT = alpha_cut < 0.1 ? vec3(0.10) : vec3(0.0);

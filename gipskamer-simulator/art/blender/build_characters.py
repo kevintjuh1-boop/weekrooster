@@ -133,14 +133,24 @@ def fit(meta, a, Q):
     return (Q[r] * w[..., None]).sum(1) + d * sc, r, w
 deleted = np.zeros(len(P), bool); parts = []
 if cfg.get("hands"):   # alleen gehandschoende handen + onderarm van de speler
-    for sd_ in "LR":
-        w_ = W[:, [i for n_, i in kidx.items() if n_.endswith("." + sd_) and n_.startswith(("wrist", "metacarpal", "finger", "lowerarm02"))]].sum(1)
+    for sd_ in "LR":   # hand met onderarm en een stuk bovenarm; de shader trekt de handschoen aan tot voorbij de pols
+        w_ = W[:, [i for n_, i in kidx.items() if n_.endswith("." + sd_) and n_.startswith(("wrist", "metacarpal", "finger", "lowerarm", "upperarm"))]].sum(1)
+        # arm strekken en verlengen: de speler ziet dan nooit waar het model ophoudt
+        eb_ = np.array(J[f"lowerarm01.{sd_}____head"]) / S; wb_ = np.array(J[f"wrist.{sd_}____head"]) / S; sb_ = np.array(J[f"upperarm01.{sd_}____head"]) / S; to_ = (eb_ - wb_) / np.linalg.norm(eb_ - wb_); fr_ = (sb_ - eb_) / np.linalg.norm(sb_ - eb_)
+        uw_ = W[:, [i for n_, i in kidx.items() if n_.endswith("." + sd_) and n_.startswith("upperarm")]].sum(1); al_ = np.clip((P - eb_) @ (to_ + fr_) / np.linalg.norm(to_ + fr_) / (.05 / S), 0, 1) * np.clip(uw_ * 1.0, 0, 1)
+        q_ = Vector(fr_).rotation_difference(Vector(to_)); P = P.copy()
+        for i_ in np.nonzero(uw_ > .02)[0]:
+            v_ = Vector(P[i_] - eb_); m_ = q_.copy(); m_ = Vector(fr_).rotation_difference(Vector(fr_).lerp(Vector(to_), float(al_[i_])).normalized()); r_ = np.array(m_ @ v_); d_ = max(0.0, float(r_ @ to_)); P[i_] = eb_ + r_ + to_ * d_ * 1.1 * float(al_[i_])
         kf_ = (w_[mh.faces] > .5).all(1); us = np.unique(mh.faces[kf_]); rm = -np.ones(len(P), int); rm[us] = np.arange(len(us))
-        ob_ = mesh_object("hand_" + sd_, P[us], rm[mh.faces[kf_]], mh.uv, mh.fuv[kf_], material("handschoen", None, False, .45, (.16, .30, .62)), W[us])
+        ob_ = mesh_object("hand_" + sd_, P[us], rm[mh.faces[kf_]], mh.uv, mh.fuv[kf_], material("handschoen", f"skin_{cfg['skin']}.jpg", False, .45), W[us])
         md_ = ob_.modifiers.new("s", "SUBSURF"); md_.levels = 1; bpy.context.view_layer.objects.active = ob_; bpy.ops.object.modifier_move_to_index(modifier="s", index=0); bpy.ops.object.modifier_apply(modifier="s")
+        wr_ = np.array(J[f"wrist.{sd_}____head"]); el_ = np.array(J[f"lowerarm01.{sd_}____head"]); wr_ = np.array(B(wr_)); el_ = np.array(B(el_)); ln_ = np.linalg.norm(el_ - wr_); ax_ = (el_ - wr_) / ln_
+        cl_ = np.zeros((len(ob_.data.vertices), 4), np.float32); cl_[:, 3] = 1
+        for i_, v_ in enumerate(ob_.data.vertices): cl_[i_, 0] = min(1.0, max(0.0, float((np.array(v_.co) - wr_) @ ax_) / .4))
+        ca_ = ob_.data.color_attributes.new("Limb", "FLOAT_COLOR", "POINT"); ca_.data.foreach_set("color", cl_.ravel()); print("ONDERARM", sd_, ln_, cl_[:, 0].max() * .4)
     for o in bpy.data.objects: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(out, name + ".glb"), export_skins=True, export_morph=False, export_animations=False, export_yup=True)
-    print("KLAAR", name); sys.exit(0)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, name + ".glb"), export_skins=True, export_morph=False, export_animations=False, export_yup=True, export_colors=True, export_attributes=False)
+    shutil.rmtree(os.path.join(out, "tex_" + name), ignore_errors=True); print("KLAAR", name); sys.exit(0)
 def add_proxy(file, nm, tex, alpha, rough, hide=False, keys=False, push=0.0, color=None):
     meta, a = load_pack(file); V, r, w = fit(meta, a, P); F, U = quads(a)
     ww = (W[r] * np.clip(w, 0, None)[..., None]).sum(1); ww /= np.maximum(ww.sum(1, keepdims=True), 1e-6)
@@ -181,7 +191,7 @@ if anat:
     else:
         t_ = ((P[:13380] - el) @ ax) * S; L_ = np.linalg.norm(wr - el) * S
         lat = (P[:13380, 0] * sg > el[0] * sg - .6)
-        def swell(t): return 0.007 * np.exp(-((t - L_ * .97) / .055) ** 2) + .0028 * (t > L_ * .9) * np.exp(-((t - L_ - .09) / .07) ** 2)
+        def swell(t, L_=L_): return 0.007 * np.exp(-((t - L_ * .97) / .055) ** 2) + .0028 * (t > L_ * .9) * np.exp(-((t - L_ - .09) / .07) ** 2)
     Q = P.copy(); Q[:13380] += N * (swell(t_) * lat)[:, None] / S; body_keys["zwelling"] = Q
 # huid die onder kleding ligt verwijderen (rand van 1 ring blijft staan), anders prikt die er bij bewegen doorheen
 bpy.context.view_layer.update(); _o = [np.array([v.co for v in outfit.data.vertices]), [tuple(p.vertices) for p in outfit.data.polygons]]

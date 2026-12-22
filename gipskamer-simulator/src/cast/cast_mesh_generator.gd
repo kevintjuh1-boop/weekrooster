@@ -33,7 +33,7 @@ static func create(p: LimbProfile) -> LayerMesh:
 	return m
 
 ## inner = buitenstraal van de laag eronder (of de huid). cs = lagensysteem, li = laagindex.
-static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32Array, m: LayerMesh, i0: int, i1: int, j0: int = 0, j1: int = -1, span: PackedFloat32Array = PackedFloat32Array()) -> void:
+static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32Array, m: LayerMesh, i0: int, i1: int, j0: int = 0, j1: int = -1, span: PackedFloat32Array = PackedFloat32Array(), smoothed: bool = false) -> void:
 	var l: CastState.Layer = cs.layers[li]
 	var d: MaterialDefinition = GameDatabase.material(l.material)
 	var rigid: bool = d.stiffness > 0.0
@@ -44,9 +44,9 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 	var cut_col: int = -1
 	if (rigid or l.fold) and cs.split_gap_mm > 0.0:
 		cut_col = main_cut_column(p, cs)
-	if l.fold: inner = _smooth_inner(p, inner)
+	if l.fold and not smoothed: inner = _smooth_inner(p, inner)
 	var ang: float = TAU / na
-	var wet: float = (1.0 - cs.cure) if d.cure_minutes > 0.0 else 0.0
+	var wet: float = 1.0 if d.cure_minutes > 0.0 else 0.0   # hoe nat het nu is, regelt de shader (uniform wetness)
 	for i: int in range(i0, i1 + 1):
 		var base: Vector3 = p.row_base(i)
 		for jj: int in range(j0, j1 + 1):

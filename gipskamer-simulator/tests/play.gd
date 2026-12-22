@@ -159,3 +159,34 @@ func part_been2() -> void:
 
 func part_been3() -> void:
 	var s: PatientState = await leg_begin(&"amir_rahimi"); await g.take_image("PA"); await g.take_image("LAT"); g.open_view("pacs"); await shot("been_pacs", 6); g.open_view("arts"); await shot("been_arts"); g.open_view("behandeling"); await shot("been_keuze"); Trajectories.apply_cast(s, "B"); s.aid = &"krukken"; TimeSimulation.advance(s, 48.0, false); g.open_view("debrief", g.session.close_patient(0)); await shot("been_na", 5); quit()
+
+## Beeldreeks van kous tot gips, om beweging en handen te beoordelen.  X2="klein henk_mulder"
+func part_film() -> void:
+	RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.TRAINING); await frames(2); g._drop_actor(); g.session = Session.create(Session.Mode.TRAINING, 5); var leg: bool = OS.get_cmdline_user_args().has("been"); g.session.add_patient(&"els_vermeer" if leg else &"henk_mulder", 5, 0.0, true); g.call_next(true); await frames(3); g.seat_now(); await frames(10)
+	var s: PatientState = g.state(); var p: LimbProfile = s.profile; g.open_bench(); g.bench.choose_plan(&"kunststof"); await frames(14); mouse(at(p.t_mcp - 0.01)); step(); mouse(at(p.t_mcp - 0.01), 1); var lo: float = 0.05
+	for i: int in 24:
+		mouse(at(lerpf(p.t_mcp, lo, i / 23.0))); step()
+		if i in [6, 14]: await shot("kous%d" % i, 0)
+	mouse(g.bench._mouse, 0); await shot("kous_af", 2)
+	for st: String in ["watten", "gips"]:
+		g.bench.go_step(st); await frames(3); mouse(at(p.t_mcp - 0.02)); step(); await shot(st + "_voor", 0); mouse(at(p.t_mcp - 0.02), 1)
+		for i: int in 90:
+			if g.bench._stroke == null: mouse(g.bench._mouse, 1)
+			mouse(at(lerpf(p.t_mcp - 0.02, lo, minf(1.0, i / 60.0)))); step()
+			if i in [16, 18, 20, 22, 24, 26]: await shot("%s%d" % [st, i], 0)
+		mouse(g.bench._mouse, 0); await shot(st + "_af", 2)
+	quit()
+
+## Enkele grote beelden tijdens het gipsen. X2="… been" voor een beenpatient
+func part_dichtbij() -> void:
+	RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.TRAINING); await frames(2); g._drop_actor(); g.session = Session.create(Session.Mode.TRAINING, 5); var leg: bool = OS.get_cmdline_user_args().has("been"); var n: String = "been" if leg else "arm"; g.session.add_patient(&"els_vermeer" if leg else &"henk_mulder", 5, 0.0, true); g.call_next(true); await frames(3); g.seat_now(); await frames(10)
+	var s: PatientState = g.state(); var p: LimbProfile = s.profile; g.hud.root.visible = false; g.open_bench(); g.bench.choose_plan(&"kunststof"); await frames(14); mouse(at(p.t_mcp - 0.01)); step(); mouse(at(p.t_mcp - 0.01), 1)
+	for i: int in 20: mouse(at(lerpf(p.t_mcp, 0.05, i / 34.0))); step(); g.actor._process(1.0 / 15.0)
+	g.actor.cast_view.flush(); await shot(n + "_kous", 0); mouse(g.bench._mouse, 0); s.cast.remove_all(); s.cast.pull_stockinette(&"tricot", 0.045 if not leg else p.t0 + 0.012, p.t_mcp - 0.002, s.hours); Trajectories.wind(s.cast, &"watten", 10.0 if leg else 7.5, 0.09, p.t_mcp - 0.03, 0.5, 0.25, s.hours); g.actor.sync_state(); g.bench.go_step("gips"); await frames(3)
+	mouse(at(p.t_mcp - 0.02)); step(); mouse(at(p.t_mcp - 0.02), 1); var last: String = ""
+	for i: int in 200:
+		mouse(at(lerpf(p.t_mcp - 0.02, 0.05, minf(1.0, i / 60.0)))); step(); if i < 24: continue
+		var b: Workbench = g.bench; var c: Vector3 = b._axis_world(b._stroke.t); var k: float = b._normal(b._stroke.theta, b._stroke.t).dot((b.cam.global_position - c).normalized()); var fase: String = "voor" if k > 0.75 else "achter" if k < -0.7 else "zij"
+		if fase != last and not FileAccess.file_exists("%s/g_%s_%s.png" % [out, n, fase]): last = fase; await shot("%s_%s" % [n, fase], 0)
+		if FileAccess.file_exists("%s/g_%s_voor.png" % [out, n]) and FileAccess.file_exists("%s/g_%s_achter.png" % [out, n]) and FileAccess.file_exists("%s/g_%s_zij.png" % [out, n]): break
+	quit()

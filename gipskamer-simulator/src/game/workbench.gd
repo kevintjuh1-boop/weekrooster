@@ -83,6 +83,13 @@ var _holder: String = "R"
 var _t_low: float = 0.0
 var _dirty: bool = false
 var _undo: Array[Dictionary] = []
+var roll_view: RollView
+var _roll_turn: float = 0.0             ## hoek van de rol om zijn eigen as
+var _run: float = 0.0                   ## afgerolde lengte (m), voor het weefsel
+var _grip_in: float = 0.0               ## 0..1: handen gaan van klaarstaan naar wikkelen
+var _shown_guides: String = ""
+var covered: float = 0.0                ## deel van het doelgebied dat dik genoeg bedekt is
+var _cover_clock: float = 0.0
 
 func setup(a: PatientActor, s: Session, fx: Sfx) -> void:
 	_seat_z = INF; _yaw = 0.25; _pitch = 0.62; _dist = 0.52; _focus = Vector3.ZERO; actor = a; state = a.state; session = s; sfx = fx; plan = &""; _undo.clear(); _dirty = false
@@ -99,7 +106,7 @@ func setup(a: PatientActor, s: Session, fx: Sfx) -> void:
 		for i: int in 2:
 			var ring: MeshInstance3D = MeshInstance3D.new(); var tm: TorusMesh = TorusMesh.new(); tm.inner_radius = 0.028; tm.outer_radius = 0.034; ring.mesh = tm
 			var rm: StandardMaterial3D = StandardMaterial3D.new(); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; rm.albedo_color = Color(0.2, 1.0, 0.7, 0.8); rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.no_depth_test = true; ring.material_override = rm; ring.visible = false; add_child(ring); _rings.append(ring)
-		_make_dust()
+		_make_dust(); roll_view = RollView.new(); add_child(roll_view)
 	sling = null
 	if state.aid != &"":
 		_make_sling(state.aid, true)
@@ -130,7 +137,7 @@ func close() -> void:
 
 func finish_cast() -> void:
 	if _new_rigid:
-		_new_rigid = false; state.cast.cure_step(60.0); state.finish_cast(); Trajectories.record_quality(state); _undo.clear(); actor.sync_state()
+		_new_rigid = false; state.cast.cure_step(60.0); state.finish_cast(); Trajectories.record_quality(state); _undo.clear(); actor.sync_state(false)
 	elif _dirty: state.finish_cast()
 	_dirty = false
 
@@ -154,7 +161,8 @@ func set_tool(t: Tool) -> void:
 func _hide_tools() -> void:
 	for k: String in _tools:
 		(_tools[k] as Node3D).visible = false
-	_roll = null; _tool_node = null
+	_roll = null; _tool_node = null; _shown_guides = ""
+	if roll_view != null: roll_view.hide_all()
 	for h: String in hands:
 		(hands[h] as HandRig).hide_hand()
 	for r: MeshInstance3D in _rings:
@@ -230,7 +238,7 @@ func _press() -> void:
 				h.x = _axis_t(_mouse); _snapshot(); _dirty = true
 				if h.x < state.profile.t_wrist and not assist:
 					message.emit("Begin bij de hand: trek de kous vanaf de knokkels richting de elleboog.")
-				_t_start = minf(h.x, state.profile.t_mcp - 0.002) if h.x < state.profile.t_wrist and not assist else state.profile.t_mcp - 0.002; state.cast.pull_stockinette(&"tricot", _t_start - 0.01, _t_start, state.hours); _t_low = _t_start - 0.01; actor.cast_view.refresh_layer(state.cast.state.layers.size() - 1, 0, state.profile.nt - 1); sfx.play("wikkel")
+				_t_start = minf(h.x, state.profile.t_mcp - 0.002) if h.x < state.profile.t_wrist and not assist else state.profile.t_mcp - 0.002; state.cast.pull_stockinette(&"tricot", _t_start - 0.01, _t_start, state.hours); _t_low = _t_start - 0.01; actor.cast_view.queue_all(); sfx.play("wikkel")
 			else: _down = false
 		Tool.WRAP: _start_roll()
 		Tool.SPLINT:
@@ -249,8 +257,7 @@ func _press() -> void:
 				_snapshot(); state.cast.trim(h.x, h.x > (state.profile.t0 + state.profile.t1) * 0.5); _rebuild(); sfx.play("wikkel"); message.emit("Rand ingekort.")
 		Tool.FOLD:
 			if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard: randen terugslaan kan alleen tijdens het aanleggen.")
-			elif _fold(): _rebuild(); sfx.play("wikkel"); message.emit("Randen afgewerkt met teruggeslagen kous.")
-			else: message.emit("Er is geen harde laag met kous eronder om af te werken.")
+			else: _fold()
 		Tool.REMOVE: _remove()
 		Tool.BRACE: _put_brace()
 		Tool.AID:
@@ -265,8 +272,8 @@ func _release() -> void:
 		Tool.WRAP:
 			if _stroke != null and _stroke.turns > 0.2:
 				actor.update_cover()
-			_stroke = null; changed.emit()
-		Tool.TRICOT, Tool.SPLINT: _rebuild()
+			_stroke = null; roll_view.strip.visible = false; covered = coverage(); changed.emit(); _advance_step()
+		Tool.TRICOT, Tool.SPLINT: _rebuild(); _advance_step(); roll_view.sock.visible = false
 		Tool.MOLD, Tool.SAW: actor.update_cover(); changed.emit()
 		Tool.AID:
 			if _drag_corner >= 0 and sling != null:
@@ -278,13 +285,25 @@ func _release() -> void:
 		var f: ClinicalAssessment.Finding = ClinicalAssessment.capillary_refill(state, _finger_name(_blanch_finger)); _blanch_time = f.value; _report(f)
 	sfx.loop("zaag", false); _dust.emitting = false
 
-func _fold() -> bool:
-	_snapshot()
-	if state.cast.fold_edges(state.hours): return true
-	_undo.pop_back(); return false
+var _fold_job: int = -1
+
+## Het uitrekenen van de boord duurt even en gebeurt daarom op een andere kern.
+func _fold() -> void:
+	if _fold_job >= 0: return
+	var cs: CastLayerSystem = CastLayerSystem.new(state.profile, state.cast.state.copy()); var at: float = state.hours; var rev: int = state.cast.revision
+	_fold_job = WorkerThreadPool.add_task(func() -> void: _folded.call_deferred(cs.fold_edges(at), cs.state, rev))
+
+func _folded(good: bool, made: CastState, rev: int) -> void:
+	WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
+	if state.cast.revision != rev: return   # intussen is er iets anders gebeurd
+	if not good: message.emit("Er is geen harde laag met kous eronder om af te werken."); return
+	_snapshot(); made.cure = state.cast.state.cure; state.cast.state = made; state.cast.revision += 1; _dirty = true; _rebuild(); sfx.play("wikkel"); message.emit("Randen afgewerkt met teruggeslagen kous.")
+
+func _exit_tree() -> void:
+	if _fold_job >= 0: WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
 
 func _rebuild() -> void:
-	actor.cast_view.rebuild_all(); actor.update_cover(); actor._update_walker(); changed.emit()
+	actor.cast_view.queue_all(); actor.update_cover(); actor._update_walker(); changed.emit()
 
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
@@ -293,9 +312,7 @@ func _process(delta: float) -> void:
 	minutes += delta / 60.0
 	_camera(delta)
 	if _new_rigid and state.cast.state.cure < 1.0:
-		var before: int = int(state.cast.state.cure * 12.0); state.cast.cure_step(delta * 0.1)
-		if int(state.cast.state.cure * 12.0) != before and not _down:
-			_rebuild()
+		state.cast.cure_step(delta * 0.1)   # het uitharden is alleen een kleurverandering in de shader
 	pointer = _hit(_mouse)
 	match tool:
 		Tool.WRAP: _wrap(delta)
@@ -342,7 +359,7 @@ func _start_roll() -> void:
 		else: sfx.play("pakken")
 	_snapshot(); var lim: Vector2 = _wrap_limits(); _stroke = state.cast.begin_stroke(material, width, clampf(h.x, lim.x, lim.y) if assist else h.x, h.y, state.hours, color); _front = true; _edge = false; _dir = 0.0; _still = 0.0; _spin = 0.0; _slide = 0.0
 	if m.stiffness > 0.0: _new_rigid = true
-	_dirty = true; actor.cast_view._ensure(state.cast.state.layers.size() - 1)
+	_grip_in = 0.0; _dirty = true; actor.cast_view.queue_all() if actor.cast_view.nodes.size() > state.cast.state.layers.size() else actor.cast_view._ensure(state.cast.state.layers.size() - 1); roll_view.set_layer_look(material, color, width * 0.01)
 
 ## Bereik van de hartlijn van de rol. De hulp houdt hard materiaal achter de knokkels en polstering net daarbuiten.
 func _wrap_limits() -> Vector2:
@@ -353,8 +370,9 @@ func _near_arm(m: Vector2) -> bool:
 	var q: Array[Vector3] = _local_ray(m); var c: Vector3 = state.profile.axis_point(_axis_t(m)); var w: Vector3 = c - q[0]; return (w - q[1] * w.dot(q[1])).length() < (0.13 if state.profile.leg else 0.11)
 
 func _wrap(delta: float) -> void:
-	var p: LimbProfile = state.profile
+	var p: LimbProfile = state.profile; _guides(delta)
 	if _stroke == null:
+		roll_view.strip.visible = false
 		if _roll != null:
 			var show: bool = pointer.z >= 0.0 or (assist and _near_arm(_mouse)); _roll.visible = show
 			if show: _hold_roll(clampf(_axis_t(_mouse), _wrap_limits().x, _wrap_limits().y) if assist else pointer.x, pointer.y if pointer.z >= 0.0 else 0.0, delta)
@@ -363,12 +381,14 @@ func _wrap(delta: float) -> void:
 	var step: Vector2 = _guided(delta) if assist else _free(delta); var moved: float = absf(step.x)
 	if moved > 0.0:
 		var rad: float = actor.cast_view.outer_radius(_stroke.t, _stroke.theta) + 0.004
-		state.cast.advance(_stroke, step.x, step.y, _tension_now); roll_left -= moved * rad
-		var li: int = state.cast.state.layers.size() - 1; var j1: int = int(_stroke.theta / TAU * p.na); var n: int = int(ceilf(moved / TAU * p.na)) + 2
+		state.cast.advance(_stroke, step.x, step.y, _tension_now); roll_left -= moved * rad; _run += moved * rad; _roll_turn += moved * rad / _roll_r()
+		var li: int = state.cast.state.layers.size() - 1; var j1: int = int(_stroke.theta / TAU * p.na); var n: int = int(ceilf(moved / TAU * p.na)) + 3
 		actor.cast_view.refresh_layer(li, _stroke.dirty_min - 1, _stroke.dirty_max + 1, j1 - n, j1 + n); _stroke.dirty_min = 9999; _stroke.dirty_max = -1
 		if _tension_now > 0.85 and state.pain > 0.3 and randf() < delta * 0.5: actor.react(0.35); speech.emit("Au, dat zit wel erg strak...", 1.6)
 		if roll_left <= 0.0:
-			message.emit("De rol is op. Klik opnieuw om een nieuwe rol te pakken."); _release(); return
+			if assist and session.use_stock(material):   # met hulp wordt een nieuwe rol vanzelf aangereikt
+				roll_left = 2.7 if GameDatabase.material(material).kind == MaterialDefinition.Kind.PADDING else 3.6; minutes += 0.4; sfx.play("pakken"); message.emit("Nieuwe rol gepakt.")
+			else: message.emit("De rol is op. Klik opnieuw om een nieuwe rol te pakken."); _release(); return
 	sfx.loop("wikkel", moved > 0.0, -11.0, 0.88 + _tension_now * 0.2 + clampf(_spin / 8.0, 0.0, 1.0) * 0.12)
 	_hold_roll(_stroke.t, _stroke.theta, delta)
 
@@ -377,10 +397,10 @@ func _wrap(delta: float) -> void:
 func _guided(delta: float) -> Vector2:
 	var lim: Vector2 = _wrap_limits(); var gap: float = clampf(_axis_t(_mouse), lim.x, lim.y) - _stroke.t; var want: float = 0.0
 	if absf(gap) > 0.004: want = signf(gap) * minf(1.0, absf(gap) / 0.018); _still = 0.0
-	_slide = lerpf(_slide, want, 1.0 - exp(-delta * 7.0))
+	_slide = lerpf(_slide, want, 1.0 - exp(-delta * 12.0))
 	if _dir == 0.0: _dir = 1.0
 	var go: bool = _still < TAU * 1.15          # aan het begin en eind een volle extra slag, daarna wachten op de speler
-	_spin = move_toward(_spin, 6.2 * pace if go else 0.0, delta * (16.0 if go else 26.0)); var dth: float = _spin * delta
+	_spin = move_toward(_spin, lerpf(6.5, 11.5, clampf(absf(gap) / 0.07, 0.0, 1.0)) * pace if go else 0.0, delta * (34.0 if go else 40.0)); var dth: float = _spin * delta
 	if want == 0.0: _still += dth
 	_tension_now = lerpf(_tension_now, tension, 1.0 - exp(-delta * 6.0)); return Vector2(dth * _dir, clampf(_slide * dth / TAU * width * 0.005, -absf(gap), absf(gap)))
 
@@ -401,45 +421,120 @@ func _free(delta: float) -> Vector2:
 	var moved: float = minf(absf(dt), 11.0 * delta); var lim: float = moved / TAU * width * 0.013
 	_tension_now = clampf(tension + clampf(moved / maxf(delta, 0.001) / 11.0 - 0.5, 0.0, 0.5) * 0.24, 0.0, 1.0); return Vector2(moved * _dir, clampf(clampf(t_goal - _stroke.t, -1.0, 1.0) * minf(1.0, moved * 1.2), -lim, lim))
 
-## De rol gaat van hand tot hand: rechts aan de kant van de speler, links neemt hem achter de arm over.
-func _hold_roll(t: float, th: float, _delta: float) -> void:
-	var n: Vector3 = _normal(th, t); var ax: Vector3 = _axis(t); var k: float = clampf(roll_left / 3.6, 0.0, 1.0) if roll_left > 0.0 else 1.0; var rr: float = lerpf(0.012, 0.027, sqrt(k)); var at: Vector3 = _surface(t, th, rr); var way: float = _dir if _dir != 0.0 else 1.0
+func _roll_r() -> float: return lerpf(0.012, 0.027, sqrt(clampf(roll_left / 3.6, 0.0, 1.0) if roll_left > 0.0 else 1.0))
+
+## De rol draait om het ledemaat. Rechts brengt hem voorlangs, links neemt hem achterlangs over; wie vrij is gaat alvast terug.
+## Alle posities volgen vloeiend uit de hoek van de rol, zodat er niets verspringt.
+func _hold_roll(t: float, th: float, delta: float) -> void:
+	var ax: Vector3 = _axis(t); var n: Vector3 = _normal(th, t); var way: float = _dir if _dir != 0.0 else 1.0; var m: Vector3 = _normal(th + PI * 0.5 * way, t); var rr: float = _roll_r(); var lead: float = 0.030 if _stroke != null else 0.0
+	var on: Vector3 = _surface(t, th, 0.0008); var at: Vector3 = on + m * lead + n * rr
 	if _roll != null:
 		var ab: AABB = (_roll as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var side: float = ab.size[(long + 1) % 3]
-		var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0; var b: Basis = Basis(Quaternion(ln, ax)); var sc: Vector3 = Vector3.ONE * (rr * 2.0 / maxf(side, 0.01)); sc[long] = width * 0.01 / maxf(ab.size[long], 0.01)
-		b = Basis(ax, th * way * 1.3) * b * Basis.from_scale(sc)
+		var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0; var sc: Vector3 = Vector3.ONE * (rr * 2.0 / maxf(side, 0.01)); sc[long] = width * 0.01 / maxf(ab.size[long], 0.01)
+		var b: Basis = Basis(ax, _roll_turn * signf(m.cross(n).dot(ax))) * Basis(Quaternion(ln, ax)) * Basis.from_scale(sc)
 		_roll.visible = true; _roll.global_transform = Transform3D(b, at - b * ab.get_center())
-	var to_cam: Vector3 = (cam.global_position - at).normalized(); var facing: float = n.dot(to_cam)
-	if _stroke == null: _holder = "R"
-	elif _holder == "R" and facing < -0.25: _holder = "L"
-	elif _holder == "L" and facing > 0.15: _holder = "R"
-	var h: HandRig = hands[_holder]; var tang: Vector3 = ax.cross(n).normalized(); var reach: Vector3 = _reach(_holder, n); var f: Vector3 = tang * (1.0 if tang.dot(reach) >= 0.0 else -1.0)
-	h.curl_goal = 0.85; h.thumb_goal = 0.5; h.place(at + n * (rr + 0.004) - f * 0.004, (f * 0.8 + reach * 0.5).normalized(), -n, "palm")
-	h.follow = 60.0
-	if _holder == "L":   # rechts wacht laag naast de arm tot de rol weer tevoorschijn komt
-		var o: HandRig = hands["R"]; o.follow = 9.0; var side_dir: Vector3 = (cam.global_basis.x - ax * cam.global_basis.x.dot(ax)).normalized(); o.curl_goal = 0.55; o.thumb_goal = 0.3
-		o.place(_axis_world(t) + side_dir * 0.105 - Vector3(0, 0.02, 0), (-cam.global_basis.z * 0.8 - side_dir * 0.35 + Vector3(0, 0.25, 0)).normalized(), (-side_dir + Vector3(0, 0.25, 0)).normalized(), "palm")
+	if _stroke != null: roll_view.show_strip(on, m, n, ax, lead, width * 0.01, _run)
+	var c: Vector3 = _axis_world(t); var to_cam: Vector3 = cam.global_position - c; to_cam = (to_cam - ax * to_cam.dot(ax)).normalized(); var up: Vector3 = _screen_up(ax, to_cam)
+	var o: Vector3 = at - c; var dist: float = (o - ax * o.dot(ax)).length(); var phi: float = rad_to_deg(atan2(o.dot(up), o.dot(to_cam)))   # 0 = voor, 90 = boven, 180 = achter
+	if phi < -75.0: phi += 360.0
+	_grip_in = minf(1.0, _grip_in + delta / 0.35) if _stroke != null else 0.0; var speed: float = lerpf(9.0, 55.0, _grip_in * _grip_in)
+	var front: bool = phi <= 100.0; var pr: float = phi; var pl: float = phi; var lift_r: float = 0.0; var lift_l: float = 0.0
+	if front: var u: float = smoothstep(0.0, 1.0, (phi + 75.0) / 175.0); pl = lerpf(285.0, 100.0, u); lift_l = sin(u * PI) * 0.045
+	else: var u: float = smoothstep(0.0, 1.0, (phi - 100.0) / 185.0); pr = lerpf(100.0, -75.0, u); lift_r = sin(u * PI) * 0.035
+	_place_grip("R", c, ax, to_cam, up, pr, clampf(pr, -12.0, 52.0), dist + lift_r, rr, 0.85 if front else 0.5, speed)
+	if _stroke != null: _place_grip("L", c, ax, to_cam, up, pl, clampf(pl, 150.0, 222.0), dist + lift_l, rr, 0.5 if front else 0.85, speed)
 	else: _support_hand()
+
+func _place_grip(h: String, c: Vector3, ax: Vector3, to_cam: Vector3, up: Vector3, phi: float, wrist: float, dist: float, rr: float, curl: float, speed: float) -> void:
+	var a: float = deg_to_rad(phi); var w: float = deg_to_rad(wrist); var n: Vector3 = to_cam * cos(w) + up * sin(w); var f: Vector3 = (-to_cam * sin(w) + up * cos(w)) * (1.0 if h == "R" else -1.0)
+	var rig: HandRig = hands[h]; rig.follow = speed; rig.elbow = _elbow(h); rig.curl_goal = curl; rig.thumb_goal = curl * 0.6; rig.place(c + (to_cam * cos(a) + up * sin(a)) * dist + n * (rr + 0.004) - f * 0.004, f, -n, "palm")
+
+## Groene lijnen: tot waar deze laag hoort te lopen. Alleen met wikkelhulp.
+func _guides(delta: float) -> void:
+	_cover_clock -= delta
+	if _cover_clock <= 0.0:
+		_cover_clock = 0.3; covered = coverage()
+		if _stroke != null: actor.update_cover()
+	var k: String = "%s%.1f" % [material, width] if assist and covered < 0.97 else ""
+	if k == _shown_guides: return
+	_shown_guides = k
+	if k == "": roll_view.hide_guides()
+	else: var z: Vector2 = _target(); roll_view.show_guides(actor, z.x, z.y)
+
+func _target() -> Vector2:
+	var l: Vector2 = _wrap_limits(); return Vector2(l.x - width * 0.005, l.y + width * 0.005)
+
+## Deel (0..1) van het gebied tussen de lijnen waar genoeg materiaal zit.
+func coverage() -> float:
+	var ls: Array[CastState.Layer] = []; var d: MaterialDefinition = GameDatabase.material(material); var hard: bool = d.stiffness > 0.0
+	for l: CastState.Layer in state.cast.state.layers:
+		if not l.fold and (l.material == material or (hard and GameDatabase.material(l.material).stiffness > 0.0)): ls.append(l)
+	if ls.is_empty(): return 0.0
+	var p: LimbProfile = state.profile; var z: Vector2 = _target(); var need: float = d.ply_mm * (1.8 if hard else 1.4); var n: int = 0; var good: int = 0
+	for i: int in range(int(ceilf(p.t_row(z.x + 0.014))), int(p.t_row(z.y - 0.010)) + 1):
+		for j: int in range(0, p.na, 3):
+			var c: int = i * p.na + j
+			if p.thumb_sd[c] < 0.002: continue
+			var th: float = 0.0
+			for l: CastState.Layer in ls: th += l.thickness[c]
+			n += 1; good += 1 if th >= need else 0
+	return float(good) / maxi(1, n)
+
+## Met hulp gaat het spel vanzelf naar de volgende stap zodra een laag goed zit.
+func _advance_step() -> void:
+	if not assist or plan == &"": return
+	var next: String = ""
+	if tool == Tool.TRICOT and not state.cast.state.is_empty():
+		if _t_low < state.profile.t0 + 0.075: next = "De kous zit goed."
+	elif tool == Tool.WRAP and material == &"watten" and covered >= 0.97: next = "De watten zitten overal goed."
+	elif tool == Tool.WRAP and GameDatabase.material(material).stiffness > 0.0 and covered >= 0.97: message.emit("Het gips dekt overal. Nog een laag maakt het steviger; anders kun je het nu aandrukken."); return
+	if next == "": return
+	var st: String = TreatmentPlan.next_step(plan, state.cast)
+	if st != "": message.emit("%s Volgende stap: %s." % [next, String(TreatmentPlan.STEP_NAMES[st]).to_lower()]); go_step.call_deferred(st)
 
 ## Andere hand ondersteunt de vingers van de patient.
 func _support_hand() -> void:
-	var p: LimbProfile = state.profile; var h: HandRig = hands["L"]; h.follow = 10.0; h.curl_goal = 0.35; h.thumb_goal = 0.1
+	var p: LimbProfile = state.profile; var h: HandRig = hands["L"]; h.follow = 10.0; h.elbow = _elbow("L"); h.curl_goal = 0.35; h.thumb_goal = 0.1
 	var palm: Vector3 = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis * 0.118) + _normal(PI, p.t1) * 0.044
 	if p.leg: palm = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis_at(p.t1) * 0.035 - p.dorsal_at(p.t1) * 0.030)
 	h.place(palm, _reach("L", _normal(0.0, p.t1)), _normal(0.0, p.t1), "palm")
 
+## De opgerolde kous schuift met twee handen omhoog; hij volgt de muis vlot maar nooit met een sprong.
 func _tricot() -> void:
+	var p: LimbProfile = state.profile
 	if not _down:
+		roll_view.sock.visible = false
+		if pointer.z >= 0.0 or _near_arm(_mouse): _sock_hands(p.t_mcp + 0.012)
+		else: (hands["R"] as HandRig).hide_hand(); (hands["L"] as HandRig).hide_hand()
 		return
-	var x: float = maxf(_axis_t(_mouse), state.profile.t0 + 0.004)
-	if x < _t_low - 0.0015:   # de kous komt alleen verder omhoog, niet terug
-		_t_low = x; var l: CastState.Layer = state.cast.state.layers[-1]; var li: int = state.cast.state.layers.size() - 1; var p: LimbProfile = state.profile
-		for i: int in p.nt:
-			for j: int in p.na:
-				var c: int = i * p.na + j
-				if p.row_t(i) >= x and p.row_t(i) <= _t_start and p.thumb_sd[c] > -CastLayerSystem.HOLE_MARGIN: l.thickness[c] = GameDatabase.material(&"tricot").ply_mm; l.tension[c] = 0.12
-		state.cast.revision += 1; actor.cast_view.refresh_layer(li, 0, p.nt - 1); sfx.loop("wikkel", true, -15.0, 0.8)
-	var r: HandRig = hands["R"]; r.curl_goal = 0.75; r.thumb_goal = 0.4; r.place(_surface(_t_low, 0.0, 0.012), _reach("R", _normal(0.0, _t_low)), -_normal(0.0, _t_low), "palm"); _support_hand()
+	var goal: float = clampf(_axis_t(_mouse), p.t0 + 0.004, _t_low); var x: float = maxf(goal, lerpf(_t_low, goal, 1.0 - exp(-get_process_delta_time() * 14.0)) - 0.0006)
+	x = maxf(x, _t_low - 0.55 * get_process_delta_time())
+	if x < _t_low - 0.0002:
+		var l: CastState.Layer = state.cast.state.layers[-1]; var li: int = state.cast.state.layers.size() - 1; var ply: float = GameDatabase.material(&"tricot").ply_mm; var a: int = maxi(0, int(ceilf(p.t_row(x)))); var b: int = mini(p.nt - 1, int(p.t_row(_t_low)) + 1)
+		for i: int in range(a, b + 1):
+			if p.row_t(i) > _t_start: continue
+			for c: int in range(i * p.na, (i + 1) * p.na):
+				if l.thickness[c] <= 0.0 and p.thumb_sd[c] > -CastLayerSystem.HOLE_MARGIN: l.thickness[c] = ply; l.tension[c] = 0.12
+		_t_low = x; state.cast.revision += 1; actor.cast_view.queue_layer(li, a - 1, b); sfx.loop("wikkel", true, -15.0, 0.8)
+	else: sfx.loop("wikkel", false)
+	actor.skin.set_shader_parameter("cover_on", 1.0); actor.skin.set_shader_parameter("pull", Vector2(_t_low + 0.010, _t_start - 0.010))
+	roll_view.show_sock(actor, _t_low, clampf((_t_low - p.t0) / (p.t_mcp - p.t0), 0.0, 1.0) * 0.6 + 0.4); _sock_hands(_t_low)
+
+func _sock_hands(t: float) -> void:
+	var c: Vector3 = _axis_world(t); var ax: Vector3 = _axis(t); var to_cam: Vector3 = cam.global_position - c; to_cam = (to_cam - ax * to_cam.dot(ax)).normalized(); var up: Vector3 = _screen_up(ax, to_cam)
+	for h: String in ["R", "L"]:   # de een pakt de voorkant, de ander de achterkant
+		var ang: float = deg_to_rad(18.0 if h == "R" else 188.0); var n: Vector3 = to_cam * cos(ang) + up * sin(ang); var f: Vector3 = (-to_cam * sin(ang) + up * cos(ang)) * (1.0 if h == "R" else -1.0)
+		var rig: HandRig = hands[h]; rig.follow = 26.0; rig.elbow = _elbow(h); rig.curl_goal = 0.42; rig.thumb_goal = 0.45; rig.place(_along(c, n, t) + n * 0.010 - f * 0.03, f, -n, "palm")
+
+## Punt op het buitenoppervlak in wereldrichting n vanaf de hartlijn.
+func _along(c: Vector3, n: Vector3, t: float) -> Vector3:
+	var p: LimbProfile = state.profile; var d: Vector3 = (actor.limb.global_basis.inverse() * n).normalized(); return c + n * actor.cast_view.outer_radius(t, atan2(d.dot(p.radial), d.dot(p.dorsal_at(t))))
+
+func _screen_up(ax: Vector3, to_cam: Vector3) -> Vector3:
+	var up: Vector3 = ax.cross(to_cam).normalized(); return up if up.dot(cam.global_basis.y) >= 0.0 else -up
+
+## De speler staat achter de camera: zijn ellebogen zitten links en rechts onder in beeld.
+func _elbow(h: String) -> Vector3: return cam.global_transform * Vector3(0.27 if h == "R" else -0.14, -0.40, -_dist * 0.70)
 
 func _splint_w() -> float: return 0.13 if state.profile.leg else 0.08
 
@@ -448,7 +543,7 @@ func _splint() -> void:
 	if not _down: return
 	var lim: Vector2 = Vector2(state.profile.t0 + 0.012, state.profile.t_mcp - 0.008); var x: float = clampf(_axis_t(_mouse), lim.x, lim.y) if assist else _axis_t(_mouse)
 	if absf(x - _last_t) >= 0.004:
-		_last_t = x; state.cast.state.layers.pop_back(); state.cast.place_splint(&"spalk", _th_start, _splint_w(), minf(_t_start, _last_t), maxf(_t_start, _last_t), state.hours); actor.cast_view.rebuild_all()
+		_last_t = x; state.cast.state.layers.pop_back(); state.cast.place_splint(&"spalk", _th_start, _splint_w(), minf(_t_start, _last_t), maxf(_t_start, _last_t), state.hours); actor.cast_view.queue_layer(state.cast.state.layers.size() - 1, 0, state.profile.nt - 1)
 	(hands["R"] as HandRig).curl_goal = 0.1; (hands["R"] as HandRig).place(_surface(_last_t, _th_start, 0.006), _reach("R", _normal(_th_start, _last_t)), -_normal(_th_start, _last_t), "palm"); _support_hand()
 
 ## Afneembare polsbrace: in een keer om de pols, met de duim vrij.
@@ -485,7 +580,7 @@ func _wide(m: StringName) -> float:
 	var w: Array = Array(GameDatabase.material(m).widths_cm); var goal: float = 10.0 if state.profile.leg else 7.5; w.sort_custom(func(a: float, b: float) -> bool: return absf(a - goal) < absf(b - goal)); return w[0]
 
 func _snapshot() -> void:
-	_undo.append({"cast": state.cast.state.to_dict(), "rigid": _new_rigid})
+	_undo.append({"cast": state.cast.state.copy(), "rigid": _new_rigid})
 	if _undo.size() > 8: _undo.pop_front()
 
 func can_undo() -> bool:
@@ -493,7 +588,7 @@ func can_undo() -> bool:
 
 func undo() -> void:
 	if _undo.is_empty() or _down: return
-	var u: Dictionary = _undo.pop_back(); state.cast.state = CastState.from_dict(u["cast"]); state.cast.revision += 1; _new_rigid = u["rigid"]; roll_left = 0.0; _rebuild(); sfx.play("pakken"); message.emit("Laatste handeling teruggedraaid.")
+	var u: Dictionary = _undo.pop_back(); state.cast.state = u["cast"]; state.cast.revision += 1; _new_rigid = u["rigid"]; roll_left = 0.0; _rebuild(); sfx.play("pakken"); message.emit("Laatste handeling teruggedraaid.")
 
 func _mold(delta: float) -> void:
 	var tip: bool = Input.is_key_pressed(KEY_SHIFT); var h: HandRig = hands["R"]
@@ -505,9 +600,8 @@ func _mold(delta: float) -> void:
 	_mold_clock += delta
 	if _mold_clock > 0.07:
 		if state.cast.mold(pointer.x, pointer.y, _mold_clock * 1.4, tip):
-			var r: int = int(state.profile.t_row(pointer.x))
-			for li: int in range(1, state.cast.state.layers.size()):
-				actor.cast_view.refresh_layer(li, r - 22, r + 22)
+			var r: int = int(state.profile.t_row(pointer.x)); var j: int = int(roundf(pointer.y / TAU * state.profile.na)); var wd: float = 0.022 if tip else 0.06; var dr: int = int(ceilf(wd / (state.profile.t1 - state.profile.t0) * state.profile.nt)); var dj: int = mini(state.profile.na / 2, int(ceilf(wd / 0.028 / TAU * state.profile.na)))
+			for li: int in range(1, state.cast.state.layers.size()): actor.cast_view.queue_layer(li, r - dr, r + dr, j - dj, j + dj)
 			if absf(pointer.x - state.profile.t_fracture) < 0.03: actor.react(state.pain * 0.4)
 		else: message.emit("Er is geen zacht gips om aan te drukken."); _down = false
 		_mold_clock = 0.0
@@ -518,7 +612,7 @@ func _saw(delta: float) -> void:
 	if pointer.z < 0.0 and not _down:
 		(hands["R"] as HandRig).hide_hand(); return
 	var tx: float = _axis_t(_mouse) if _down else pointer.x; var th: float = _th_start if _down else pointer.y; _tool_at(_last_t if _down else tx, th, 0.0 if _down else 0.012)
-	if _down and state.cast.rigid_mean() > 0.0:
+	if _down and state.cast.has_rigid():
 		var t: float = move_toward(_last_t, tx, 0.09 * delta)
 		if absf(t - _last_t) > 0.0004:
 			state.cast.saw(_last_t, t, th); var p: LimbProfile = state.profile; var a: int = int(p.t_row(minf(t, _last_t))) - 2; var b: int = int(p.t_row(maxf(t, _last_t))) + 2; var j: int = int(roundf(fposmod(th, TAU) / TAU * p.na))

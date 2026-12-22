@@ -154,19 +154,19 @@ func place_splint(material_id: StringName, theta: float, arc_m: float, t_from: f
 
 ## Modelleren. depth_mm per aanroep; vlakke hand = brede druk, vingertoppen = smalle, scherpe deuk.
 func mold(t: float, theta: float, depth_mm: float, fingertip: bool) -> bool:
-	if state.cure > 0.7 or rigid_mean() <= 0.0:
+	if state.cure > 0.7 or not has_rigid():
 		return false
 	var rad: float = 0.009 if fingertip else 0.026
 	var soft: float = 1.0 - state.cure / 0.7
 	var i_mid: int = int(roundf(profile.t_row(t)))
 	var span: int = int(ceilf(rad * 2.2 / ((profile.t1 - profile.t0) / profile.nt)))
 	for i: int in range(maxi(0, i_mid - span), mini(profile.nt, i_mid + span + 1)):
+		var di: float = pow(profile.row_t(i) - t, 2.0)
 		for j: int in profile.na:
-			var c: int = i * profile.na + j
-			if rigid_at(c) <= 0.0:
+			var c: int = i * profile.na + j; var arc: float = angle_difference(TAU * j / profile.na, theta) * maxf(profile.radius[c], 0.012)
+			if (di + arc * arc) > 5.0 * rad * rad or rigid_at(c) <= 0.0:
 				continue
-			var arc: float = angle_difference(TAU * j / profile.na, theta) * maxf(profile.radius[c], 0.012)
-			var d2: float = (pow(profile.row_t(i) - t, 2.0) + arc * arc) / (rad * rad)
+			var d2: float = (di + arc * arc) / (rad * rad)
 			if d2 > 5.0:
 				continue
 			var w: float = exp(-d2)
@@ -225,6 +225,9 @@ func rigid_mean() -> float:
 			for x: float in l.thickness:
 				s += x
 	return s / maxi(1, state.cells)
+
+func has_rigid() -> bool:
+	return state.layers.any(func(l: CastState.Layer) -> bool: return GameDatabase.material(l.material).stiffness > 0.0)
 
 func has_kind(k: MaterialDefinition.Kind) -> bool:
 	return state.layers.any(func(l: CastState.Layer) -> bool: return GameDatabase.material(l.material).kind == k)
