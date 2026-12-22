@@ -27,6 +27,9 @@ extends Resource
 @export_group("Botgenezing")
 @export var callus_midpoint_days: float = 19.0
 @export var child_healing: float = 0.62          ## fictief: kinderbot geneest sneller
+@export var shaft_healing: float = 1.4          ## onderarmschacht: zoveel keer langzamer dan de pols
+@export var shin_healing: float = 1.9           ## scheenbeen
+@export var shin_compartment: float = 0.88       ## bij een scheenbeenbreuk loopt de druk in de spieren eerder op
 @export var child_remodel_days: float = 240.0    ## fictief: hoe snel een scheef kinderbot rechtgroeit
 @export var fracture_kink: float = 0.36          ## fictief: hoeveel een sterk scheef bot de doorbloeding hindert
 @export var callus_slope_days: float = 5.0

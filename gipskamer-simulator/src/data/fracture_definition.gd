@@ -18,4 +18,14 @@ extends Resource
 @export var rotation: float = 2.0
 @export_range(0, 1) var instability: float = 0.55
 @export_range(0, 1) var soft_tissue: float = 0.35
+@export_group("Vorm van de breuk")
+@export var site: StringName = &""            ## leeg = bij pols of enkel, "schacht" = midden in onderarm of onderbeen
+@export var shape: String = ""                ## leeg = kant-en-klare breuk uit het model; anders dwars, schuin, spiraal, wig of twijg (zie BoneCutter)
+@export var level: float = 0.0                ## pols/enkel: mm hoger (-) of lager (+); schacht: deel van elleboog/knie (0) naar pols/enkel (1)
+@export var slope: float = 0.0                ## helling van het breukvlak in graden
+@export var slope_dir: float = 0.0            ## draairichting daarvan (rad)
+@export var both: bool = false                ## schacht: ook het tweede bot is gebroken
+@export var tip: bool = false                 ## puntje van ellepijp of binnenenkel mee afgescheurd
+@export var forward: bool = false             ## het uiteinde is naar de handpalm gezakt in plaats van naar de handrug
+@export var cut_seed: int = 0
 @export var age_group: String = "volwassen"   ## volwassen of kind; kinderbot buigt mee, heeft groeischijven en geneest sneller

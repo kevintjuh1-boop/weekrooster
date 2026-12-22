@@ -19,7 +19,7 @@ static func signs(s: PatientState) -> PackedStringArray:
 	var r: PackedStringArray = PackedStringArray(); var bare: bool = s.cast.state.is_empty()
 	if s.perfusion < 0.75: r.append("vingers zien bleek en voelen koud, zegt de patiënt")
 	if numb(s): r.append("zegt dat de vingers slapen")
-	if bare and s.fracture.is_fracture() and s.fracture.dorsal > 12.0: r.append("de pols ziet er krom uit")
+	if bare and s.fracture.is_fracture() and s.fracture.dorsal > 12.0: r.append("de onderarm ziet er krom uit" if s.profile.shaft else "de pols ziet er krom uit")
 	r.append("heeft veel pijn" if s.pain > 0.68 else "heeft pijn, maar houdt zich goed" if s.pain > 0.42 else "zit rustig, weinig pijn")
 	if s.case_def.parent != "": r.append("%s zit erbij" % s.case_def.parent.to_lower())
 	for i: int in r.size(): r[i] = Words.fit(r[i], s.profile.leg)

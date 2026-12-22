@@ -27,8 +27,8 @@ static func dossier(g: Game, close: Callable) -> Control:
 		r2.add_child(UiKit.label("Er is geen lopend consult.", 18, UiKit.DIM, true)); return u["root"]
 	var kind: OptionButton = OptionButton.new(); var kinds: Array[String] = ["gipscontrole", "gipswissel", "controlefoto", "verwijderen", "functie"]
 	for k: String in kinds: kind.add_item(Session.VISITS[k])
-	r2.add_child(kind); var hh: HBoxContainer = UiKit.hbox(); var days: SpinBox = SpinBox.new(); days.min_value = 1; days.max_value = 60; days.value = 7; days.suffix = "dagen"; days.custom_minimum_size.x = 180; hh.add_child(UiKit.label("Over", 20)); hh.add_child(days); r2.add_child(hh)
-	kind.item_selected.connect(func(i: int) -> void: days.value = [7, 14, 14, 35, 42][i])
+	r2.add_child(kind); var hh: HBoxContainer = UiKit.hbox(); var days: SpinBox = SpinBox.new(); days.min_value = 1; days.max_value = 120; days.value = 7; days.suffix = "dagen"; days.custom_minimum_size.x = 180; hh.add_child(UiKit.label("Over", 20)); hh.add_child(days); r2.add_child(hh)
+	kind.item_selected.connect(func(i: int) -> void: days.value = ([7, 14, 28, 84, 98] if g.state().profile.shaft_long else [7, 14, 14, 35, 42])[i])
 	var booked: VBoxContainer = UiKit.vbox(4)
 	var fill: Callable = func() -> void:
 		UiKit.clear(booked)
@@ -39,7 +39,7 @@ static func dossier(g: Game, close: Callable) -> Control:
 		var base: float = floorf((g.session.now + 8.0) / 24.0) * 24.0 - 8.0; g.session.book(g.session.current, base + days.value * 24.0 + hour, kinds[kind.selected]); s.log_event("afspraak", "%s gepland over %d dagen." % [Session.VISITS[kinds[kind.selected]], int(days.value)]); fill.call()))
 	r2.add_child(UiKit.label("Geplande afspraken (klik om te annuleren)", 16, UiKit.DIM)); r2.add_child(booked); fill.call()
 	var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; r2.add_child(sp)
-	r2.add_child(UiKit.label("Zonder vervolgafspraak gaat de patiënt naar huis. Loopt het goed, dan volgt de nabespreking na zes weken; bij klachten komt de patiënt terug.", 16, UiKit.DIM, true)); r2.add_child(UiKit.button("Consult afronden", g.finish_visit)); return u["root"]
+	r2.add_child(UiKit.label("Zonder vervolgafspraak gaat de patiënt naar huis. Loopt het goed, dan volgt de nabespreking als het bot de tijd heeft gehad om te genezen; bij klachten komt de patiënt terug.", 16, UiKit.DIM, true)); r2.add_child(UiKit.button("Consult afronden", g.finish_visit)); return u["root"]
 
 static func planning(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Dagplanning  ·  %s" % Session.clock_text(g.session.now), close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var v: VBoxContainer = UiKit.scroll(l)
@@ -95,6 +95,8 @@ static func consult(g: Game, close: Callable) -> Control:
 				elif right and s.fracture.dented(): out.text = "“Klopt: een deukbreuk. Het bot is alleen ingedeukt en blijft vanzelf staan. Veel steun is er niet voor nodig.”"
 				elif right and f.injury == &"kind_twijg": out.text = "“Mee eens. Kinderbot knikt als een jonge tak: aan één kant nog heel. Ik zet hem recht, jij houdt hem recht.”"
 				elif right and f.injury == &"kind_groeischijf": out.text = "“Mee eens. De breuk zit bij de groeischijf, het zachte laagje waar het bot groeit. Ik zet hem voorzichtig recht; daarna moet hij goed vastzitten.”"
+				if right and f.site == &"schacht": out.text = "“%s”" % Words.fit("Mee eens, midden in de onderarm. Bij volwassenen wordt dit meestal geopereerd. Hier gaan we uit van zetten en gips. Neem de elleboog mee, anders draait de breuk." if f.both and not s.fracture.child() else "Mee eens. Beide botten zijn geknikt. Ik zet ze recht, daarna een gips met de elleboog erin." if f.both else "Mee eens, het staat goed. Zolang de knie vrij is kan het bot draaien, dus begin met een lang gips. Later kan het korter." if s.profile.leg else "Mee eens. Alleen de ellepijp, en het spaakbeen is heel. De elleboog mag vrij blijven.", s.profile.leg)
+				elif right and f.intra_articular: out.text = out.text.trim_suffix("”") + " De breuk loopt door tot in het gewricht, dus daar letten we extra op bij de controlefoto.”"
 				s.log_event("overleg", "Overleg met arts: " + out.text)))
 	v.add_child(UiKit.button("Bevindingen en foto bespreken", func() -> void:
 		var t: String
@@ -109,7 +111,9 @@ static func consult(g: Game, close: Callable) -> Control:
 		elif not s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "conclusie") and g.session.visit != null and g.session.visit.kind == "intake": t = "“Ik heb de foto voor me. Wat is jouw conclusie?”"
 		elif not s.fracture.is_fracture(): t = "“Geen breuk. Kijk hoe de pijn en de beweging zich ontwikkelen, en laat de pols niet langer vastzitten dan nodig.”"
 		else: t = "“Het bot staat goed genoeg. Zorg dat hij goed vast blijft staan en laat over ongeveer een week terugkomen voor controle.”"
-		out.text = t; s.log_event("overleg", "Overleg met arts: " + t)))
+		if s.fracture.is_fracture() and s.profile.shaft_long and s.summary.hard and not s.summary.joint_fixed and s.fracture.callus < 0.5 and s.compartment <= 0.45: t = Words.fit("“Dit gips is te kort voor een breuk midden in de onderarm. Neem de elleboog mee, tot halverwege de bovenarm.”", s.profile.leg)
+		elif s.profile.shaft_long and s.summary.joint_fixed and s.fracture.callus > 0.45 and s.fracture.callus <= 0.8: t = Words.fit("“Er zit al wat nieuw bot omheen. Je mag wisselen naar een korter gips, dan kan de elleboog weer bewegen.”", s.profile.leg)
+		t = Words.place(t, s.profile); out.text = t; s.log_event("overleg", "Overleg met arts: " + t)))
 	if not s.summary.rigid_present and s.fracture.callus < 0.35 and not s.fracture.reduced or s.fracture.dorsal > 10.0 and not s.summary.rigid_present:
 		v.add_child(UiKit.button("Vraag de arts het bot recht te zetten (met verdoving)", func() -> void:
 			if fresh.is_empty(): out.text = "“Zonder actuele foto ga ik niet zetten.”"; return

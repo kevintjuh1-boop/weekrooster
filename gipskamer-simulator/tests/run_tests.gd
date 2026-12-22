@@ -183,8 +183,8 @@ func suite_letsel() -> void:
 	for i: int in 400:
 		var c: PatientCase = CaseGenerator.generate(ria, 5000 + i); n[c.fracture.injury] = int(n.get(c.fracture.injury, 0)) + 1; stories[c.mechanism] = true
 		if i < 20: ok(CaseGenerator.generate(ria, 5000 + i).fracture.injury == c.fracture.injury and not c.mechanism.contains("{"), "letsel reproduceerbaar")
-	print("    ", n); ok(n.size() == 5 and stories.size() == InjuryLibrary.STORIES.size(), "alle letsels en verhalen komen voor")
-	for k: Variant in n: ok(int(n[k]) > 25, "letsel %s komt geregeld voor" % k)
+	print("    ", n); ok(n.size() == InjuryLibrary.TYPES.size() and stories.size() == InjuryLibrary.STORIES.size(), "alle letsels en verhalen komen voor")
+	for k: Variant in n: ok(int(n[k]) > 15, "letsel %s komt geregeld voor" % k)
 	var r: Dictionary = {}
 	for x: Array in [["kneuzing_licht", "zwachtel", 5.0], ["kneuzing_licht", "kunststof", 28.0], ["kneuzing_ernstig", "spalk", 7.0], ["kneuzing_ernstig", "kunststof", 7.0], ["kneuzing_ernstig", "kunststof", 35.0], ["breuk_stabiel", "kunststof", 28.0], ["breuk_verplaatst", "kunststof", 35.0], ["breuk_verplaatst", "zwachtel", 14.0]]:
 		var s: PatientState = _heal(x[0], x[1], x[2]); var j: Dictionary = InjuryLibrary.judge(s); r["%s/%s/%d" % x] = s; print("    %-18s %-10s %2d dgn  herstel %.2f pols %.2f atrofie %.2f dorsaal %.1f oordeel %.2f" % [x[0], x[1], int(x[2]), s.functional_recovery, s.wrist_mobility, s.atrophy, s.fracture.dorsal, j["score"]])
@@ -321,3 +321,43 @@ func suite_gesprek() -> void:
 	print("    %d antwoorden bekeken" % n)
 	var lie: PatientState = PatientState.create(ria, 5); lie.log_event("gesprek", "x", {"id": "antwoord_x", "later": "U zei dat het zo over zou zijn."}); var b: PatientDialogue = PatientDialogue.new(lie); b.visit = "controle"
 	ok(b.opening().get("reply", "") != "" and b.opening().is_empty(), "patient komt een keer terug op een verkeerde uitspraak")
+
+func _meshes(m: StringName) -> Dictionary:
+	var r: Dictionary = {}; var n: Node = (load("res://assets/models/%s.glb" % m) as PackedScene).instantiate()
+	for x: Node in n.find_children("*", "MeshInstance3D", true, false): r[String(x.name)] = (x as MeshInstance3D).mesh
+	n.free(); return r
+
+## Botten breken in het spel: gesloten stukken, veel variatie, en breuken midden in onderarm en scheenbeen.
+func suite_breuk() -> void:
+	var shapes: Dictionary = {}
+	for x: Array in [[&"ria_van_dijk", "breuk_verplaatst"], [&"ria_van_dijk", "schacht_verplaatst"], [&"ria_van_dijk", "schacht_stabiel"], [&"daan_visser", "breuk_verplaatst"], [&"els_vermeer", "breuk_stabiel"], [&"amir_rahimi", "schacht_verplaatst"], [&"els_vermeer", "schacht_stabiel"], [&"noor_bakker", "kind_schacht"], [&"sem_jansen", "kind_twijg"]]:
+		var c0: PatientCase = GameDatabase.patient_case(x[0]); var ms: Dictionary = _meshes(c0.model)
+		for i: int in 5:
+			var c: PatientCase = CaseGenerator.generate(c0, 300 + i * 7, x[1]); var s: PatientState = PatientState.create(c, 300 + i * 7); shapes[c.fracture.pattern] = true; var cut: Dictionary = BoneCutter.pieces(c.model, ms, s.profile, c.fracture)
+			ok(not cut.is_empty() and cut.values().any(func(q: Array) -> bool: return q.any(func(z: BoneCutter.Piece) -> bool: return z.moves)), "%s heeft een los stuk" % x[1])
+			for k: String in cut:
+				var sum: float = 0.0
+				for q: BoneCutter.Piece in cut[k]:
+					var f: PackedVector3Array = q.mesh.get_faces(); var a: Vector3 = Vector3.ZERO; sum += BoneCutter.volume(q.mesh)
+					for j: int in range(0, f.size(), 3): a += (f[j + 1] - f[j]).cross(f[j + 2] - f[j])
+					if a.length() > 2e-7: ok(false, "%s %s: breukvlak niet gesloten" % [x[1], k])
+				ok(absf(sum / BoneCutter.volume(ms[k]) - 1.0) < 0.02, "%s %s: stukken samen zijn het hele bot (%.3f)" % [x[1], k, sum / BoneCutter.volume(ms[k])])
+				ok(s.fracture.shows_bone(k), "gaaf bot is de bron van de stukken")
+			var o: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(_gen(s).to_dict()))); ok(o.case_def.fracture.cut_seed == c.fracture.cut_seed and is_equal_approx(o.profile.t_fracture, s.profile.t_fracture) and o.case_def.fracture.shape == c.fracture.shape, "zelfde breuk na laden")
+	print("    ", shapes.size(), " verschillende breukvormen: ", shapes.keys()); ok(shapes.size() >= 9, "veel variatie")
+	# lang gips houdt een schachtbreuk stil, een kort gips niet; de ellepijp alleen redt het wel met kort
+	for y: Array in [[ria, "schacht_verplaatst", 70.0], [GameDatabase.patient_case(&"daan_visser"), "schacht_verplaatst", 98.0], [GameDatabase.patient_case(&"noor_bakker"), "kind_schacht", 42.0]]:
+		var res: Array[PatientState] = []
+		for long: bool in [true, false]:
+			var s: PatientState = _gen(PatientState.create(CaseGenerator.generate(y[0], 77, y[1]), 77)); s.fracture.reduce(0.9, s.hours); s.set_long(long); Trajectories.apply_cast(s, "A"); s.log_event("verband", "", {"keuze": "kunststof"}); Trajectories.instruct(s, ["vingers_bewegen", "hooghouden", "niet_belasten", "alarmsignalen"], 0.9)
+			var half: float = y[2] * 0.45; TimeSimulation.advance(s, half * 24.0, false)
+			if long: s.cast.remove_all(); s.finish_cast(); s.set_long(false); Trajectories.apply_cast(s, "A"); ok(s.fracture.callus > 0.25, "al wat nieuw bot bij de wissel (%.2f)" % s.fracture.callus)
+			TimeSimulation.advance(s, (y[2] - half) * 24.0, false); res.append(s); var j: Dictionary = InjuryLibrary.judge(s); print("    %s %s %s: scheef %.1f genezing %.2f steun %.2f oordeel %.2f %s | %s" % [y[1], s.case_def.id, "lang-kort" if long else "kort", s.fracture.dorsal, s.fracture.callus, s.support, j["score"], s.complications.keys(), j["text"]])
+		ok(res[0].fracture.dorsal < res[1].fracture.dorsal - 1.5, "lang gips houdt beter recht"); ok(InjuryLibrary.judge(res[0])["score"] > InjuryLibrary.judge(res[1])["score"] + 0.3, "oordeel volgt"); ok(res[0].fracture.callus > 0.8, "genezen aan het eind")
+	var u: PatientState = _gen(PatientState.create(CaseGenerator.generate(ria, 77, "schacht_stabiel"), 77)); Trajectories.apply_cast(u, "A"); u.log_event("verband", "", {"keuze": "kunststof"}); TimeSimulation.advance(u, 42.0 * 24.0, false); print("    ellepijp kort gips: scheef %.1f oordeel %.2f" % [u.fracture.dorsal, InjuryLibrary.judge(u)["score"]]); ok(u.fracture.dorsal < 9.0 and InjuryLibrary.judge(u)["score"] > 0.9, "ellepijp: kort gips volstaat")
+	ok(u.fracture.fragment_transform(u.profile) == Transform3D.IDENTITY and u.fracture.bone_transform(u.profile) != Transform3D.IDENTITY, "hand blijft staan als alleen de ellepijp breekt")
+	var w: PatientDialogue = PatientDialogue.new(u)
+	for t: Dictionary in w.data["topics"]: ok(not String(w.ask(t)["reply"]).contains("bij mijn pols"), "plek klopt in het gesprek")
+
+func _gen(s: PatientState) -> PatientState:
+	s.generated = true; return s

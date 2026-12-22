@@ -45,6 +45,8 @@ var leg: bool = false
 var theta0: float = 0.0               ## richting waarin de breuk wegzakt (arm: bovenkant, been: buitenkant)
 var tilt_scale: float = 1.0           ## hoeveel graden het bot zichtbaar kantelt per graad in het model
 var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_proximaal_groei", "radius_gaaf", "ulna"]   ## botten aan de knie-/elleboogkant van de breuk
+var shaft: bool = false                ## breuk midden in onderarm of onderbeen
+var shaft_long: bool = false           ## en dan alleen stil met elleboog of knie erbij in het gips
 var seg_t: PackedFloat32Array = PackedFloat32Array()   ## grenzen tussen de vijf segmenten
 var bend_t: float = -1.0              ## begin van de enkelbocht (<0 = recht ledemaat)
 var bend_r: float = 0.06
@@ -100,6 +102,29 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 		var t: float = p.row_t(i); p._fo.append(p._path(t)); p._fx.append(p.axis_at(t)); p._fd.append(p.dorsal_at(t)); p._fr.append(p.radial_at(t))
 	p._smooth_thumb(); p._build_zones()
 	return p
+
+## Past plek en richting van de breuk aan op dit letsel.
+func set_break(d: FractureDefinition) -> void:
+	if d.injury == &"kind_groeischijf": _move_break(t_fracture + (growth_center - fracture_center).dot(axis), growth_center)
+	if d.site == &"schacht":
+		shaft = true; shaft_long = d.both or leg; tilt_scale = 0.55 if leg else 0.7
+		fracture_axes = {"axis": axis, "dorsal": radial if leg else dorsal, "radial": dorsal if leg else radial}
+		var t: float = lerpf(t_base, t_wrist, d.level); _move_break(t, axis_point(t)); fixed_bones = PackedStringArray(["tibia", "fibula_gaaf", "radius_gaaf", "ulna"])
+		for i: int in nt:   # de zwelling zit rond de breuk, niet bij pols of enkel
+			var k: float = exp(-pow((row_t(i) - t) / (0.06 if leg else 0.035), 2.0)) * (0.0075 if leg else 0.0048)
+			swell[i] = swell[i] * 0.3 + k
+	elif d.shape != "" and d.level != 0.0: _move_break(t_fracture + d.level * 0.001, fracture_center + (fracture_axes["axis"] as Vector3) * d.level * 0.001)
+	if d.forward: theta0 += PI
+
+func _move_break(t: float, c: Vector3) -> void:
+	t_fracture = t; fracture_center = c; var k: String = "plek van de breuk" if leg else "fractuurzone radius"
+	if landmarks.has(k): landmarks[k] = {"pos": [c.x, c.y, c.z], "t_theta": [t, (-0.35 if leg else 0.0) if shaft else float(landmarks[k]["t_theta"][1])]}
+
+## Segment (0..4) waarin de breuk zit.
+func break_seg() -> int:
+	var s: int = 0
+	for lim: float in seg_t: s += 1 if t_fracture > lim else 0
+	return s
 
 ## De gemeten duimopening is rafelig (celraster). Een gips heeft daar een vloeiend ovaal gat; dat wordt hier op de meting gepast.
 func _smooth_thumb() -> void:

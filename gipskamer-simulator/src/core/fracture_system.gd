@@ -32,8 +32,16 @@ func dented() -> bool:
 func shows_bone(n: String) -> bool:
 	if not (n.begins_with("radius") or n.begins_with("fibula")): return true
 	var whole: bool = not is_fracture() or dented()
+	if definition.shape != "": whole = true      # breukstukken worden in het spel uit het gave bot gesneden
 	if n.ends_with("_gaaf"): return whole
 	return not whole and n.ends_with("_groei") == (definition.injury == &"kind_groeischijf")
+
+func shaft() -> bool:
+	return definition.site == &"schacht"
+
+## Beweegt de hand of voet mee met het losse stuk? Niet als het andere bot in de schacht nog heel is.
+func carries() -> bool:
+	return not shaft() or definition.both
 
 ## Zichtbare scheefstand in graden.
 func tilt(p: LimbProfile) -> float:
@@ -52,6 +60,7 @@ func step(dt: float, day: float, support: float, stress: float, bone_quality: fl
 		var m: float = lerpf(4.0, 13.0, definition.soft_tissue) * (1.0 + 0.3 * (1.0 - support) * stress); callus = maxf(callus, minf(1.0 / (1.0 + exp(-(day - m) / (m * 0.32))), callus + dt * 0.02)); return
 	var mid: float = prm.callus_midpoint_days * (1.18 - 0.36 * bone_quality) * (1.0 + 0.25 * (1.0 - support) * stress)
 	if child(): mid *= prm.child_healing
+	if shaft(): mid *= prm.shin_healing if definition.bone == &"tibia" else prm.shaft_healing   # hard bot midden in arm of been geneest langzamer
 	var target: float = 1.0 / (1.0 + exp(-(day - mid) / (prm.callus_slope_days * (prm.child_healing if child() else 1.0))))
 	callus = maxf(callus, minf(target, callus + dt * (0.02 if child() else 0.012)))
 	var free: float = definition.instability * (1.0 - support) * pow(1.0 - callus, 2.0) * (0.55 + 0.9 * stress) * (1.0 + 0.25 * load_noise)
@@ -62,13 +71,21 @@ func step(dt: float, day: float, support: float, stress: float, bone_quality: fl
 	dorsal += prm.drift_deg_per_day * d * room; radial_dev += prm.drift_deg_per_day * 0.22 * d * room
 	shortening = minf(shortening + prm.drift_mm_per_day * d * room, definition.shortening * 1.5); shift = minf(shift + 0.3 * d * room, definition.dorsal_shift * 1.2)
 
-## Transformatie van het distale fragment in rustpose-ruimte.
+## Wat hand of voet (en de huid) meemaakt van de breuk.
 func fragment_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3D:
+	return bone_transform(p, scale_factor) if carries() else Transform3D.IDENTITY
+
+## Transformatie van het losse botstuk in rustpose-ruimte.
+func bone_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3D:
 	var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
+	if definition.forward: dv = -dv
+	if not carries():   # het hele bot ernaast houdt de lengte: het stuk draait een beetje om het gewricht
+		var e: Vector3 = p.axis_point(p.t_wrist); var h: Basis = Basis(ax.cross(dv).normalized(), -deg_to_rad(tilt(p) * 0.4 * scale_factor)); return Transform3D(h, e - h * e)
 	# dorsale kanteling: distale fragment draait om de radio-ulnaire as naar dorsaal
 	var tilt_axis: Vector3 = ax.cross(dv).normalized()
 	var b: Basis = Basis(tilt_axis, deg_to_rad(tilt(p) * scale_factor)) * Basis(ax.cross(rv).normalized(), deg_to_rad(radial_dev * p.tilt_scale * scale_factor)) * Basis(ax, deg_to_rad(rotation * scale_factor))
 	var c: Vector3 = p.fracture_center
+	if definition.shape == "twijg": c += dv * 0.0045   # scharnier aan de kant die nog heel is
 	return Transform3D(b, c - b * c + (dv * shift * (1.7 if p.leg else 1.0) - ax * shortening * (0.4 if p.leg else 1.0)) * 0.001 * scale_factor)
 
 ## Deel k van een standsafwijking, gedraaid om de breuk zelf (niet om de oorsprong van het lichaam).

@@ -153,11 +153,11 @@
   "bij": "leg"
  },
  "enkel_stabiel": {
-  "tekst": "Bij een stabiele enkelbreuk (Weber B) was 3 weken gips of brace niet slechter dan 6 weken gips.",
+  "tekst": "Enkelbreuk: stabiel (zonder operatie) zijn een losse breuk van de binnenenkel, een lage buitenenkelbreuk zonder letsel aan de binnenkant, en een breuk op gewrichtshoogte met hele binnenband. Hoge breuken of met binnenenkelbreuk gelden als instabiel.",
   "status": "bron",
-  "bron": "Kortekangas e.a., BMJ 2019 (via samenvatting)",
-  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342249",
-  "gewoon": "Staat het gebroken bot goed? Dan was 3 weken gips of een brace in onderzoek net zo goed als 6 weken gips.",
+  "bron": "FMS-richtlijn Enkelfracturen bij volwassenen (2017), stroomdiagram; geldigheid niet nagekeken",
+  "url": "https://richtlijnendatabase.nl/richtlijn/enkelfracturen/conservatieve_behandeling_bij_enkelfracturen.html",
+  "gewoon": "Zit de breuk hoog in het kuitbeen, of is de binnenenkel ook gebroken, dan is de enkel wankel en wordt er in het echt meestal geopereerd.",
   "bij": "leg"
  },
  "enkel_verzwikt": {
@@ -251,7 +251,7 @@
   "bij": "arm"
  },
  "vorm_bovenarm_schacht": {
-  "tekst": "Breuk midden in de onderarm bij kinderen: drie weken bovenarmgips gevolgd door onderarmgips. Deze breuk zit nog niet in het spel.",
+  "tekst": "Breuk midden in de onderarm bij kinderen: drie weken bovenarmgips gevolgd door onderarmgips.",
   "status": "bron",
   "bron": "FMS-richtlijn Fracturen bij kinderen (2019), module Behandeling onderarm - midschachtfractuur",
   "url": "https://richtlijnendatabase.nl/richtlijn/fracturen_bij_kinderen/onderarmfractuur/behandeling_onderarm_-_midschachtfractuur.html",
@@ -296,6 +296,62 @@
   "bron": "Gangbaar gipsadvies",
   "url": "",
   "gewoon": "Jeuk onder gips is gewoon. Steek er niets in om te krabben.",
+  "bij": ""
+ },
+ "schacht_onderarm_volwassen": {
+  "tekst": "Breuk van beide onderarmbotten bij volwassenen: vastzetten met platen is de gangbare voorkeur; behandeling zonder operatie is zelden aangewezen.",
+  "status": "bron",
+  "bron": "Systematisch overzicht JBJS Open Access 2024; StatPearls NBK557681 (via samenvatting gelezen)",
+  "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11584216/",
+  "gewoon": "Zijn bij een volwassene beide onderarmbotten gebroken, dan wordt er in het echt meestal geopereerd. In het spel kun je hem toch met gips behandelen, om te leren wat dat doet.",
+  "bij": "arm"
+ },
+ "schacht_ellepijp": {
+  "tekst": "Alleen de ellepijpschacht gebroken: onvoldoende bewijs welke behandeling het beste is; brace en onderarmsteun gaven goede uitkomsten, een brace meer tevredenheid.",
+  "status": "bron",
+  "bron": "Cochrane-review (PubMed 19588319); systematisch overzicht (PubMed 23814249)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/19588319/",
+  "gewoon": "Is alleen de ellepijp gebroken en staat die goed, dan hoeft de elleboog meestal niet mee in het gips. Een brace kan ook.",
+  "bij": "arm"
+ },
+ "schacht_scheenbeen": {
+  "tekst": "Scheenbeenschacht zonder operatie: eerst bovenbeengips, na ongeveer vier tot zes weken naar een korter gips of brace. Vooral bij niet of weinig verschoven breuken; in een serie van 334 volwassenen werd 70% alsnog geopereerd.",
+  "status": "bron",
+  "bron": "AO Surgery Reference (nonoperative casting); retrospectieve serie PMC7534823 (via samenvatting gelezen)",
+  "url": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/tibial-shaft/simple-fracture-spiral/nonoperative-casting",
+  "gewoon": "Een gebroken scheenbeen dat goed staat begint met een lang gips tot boven de knie. Na een week of vier tot zes kan het vaak korter. Veel mensen worden alsnog geopereerd.",
+  "bij": "leg"
+ },
+ "compartiment_scheenbeen": {
+  "tekst": "Compartimentsyndroom komt bij scheenbeenschachtbreuken voor in ongeveer 2 tot 11% van de onderzochte groepen, vaker bij jonge mensen. Pijn van de breuk kan het maskeren.",
+  "status": "bron",
+  "bron": "Overzichten PMC12740973 en EFORT Open Reviews 2023 (via samenvatting gelezen)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12740973",
+  "gewoon": "Bij een gebroken scheenbeen kan de druk in de spieren gevaarlijk oplopen. Steeds meer pijn, vooral als jij de tenen strekt, is een alarmsignaal.",
+  "bij": "leg"
+ },
+ "oefenen_na_gips": {
+  "tekst": "Na het gips dagelijks oefenen: pols of enkel buigen en strekken, vuist maken, niet door de pijngrens. Houdt de pijn na het oefenen lang aan, dan was het te veel. Herstel duurt vaak zes weken of langer.",
+  "status": "bron",
+  "bron": "Patiëntenfolders Jeroen Bosch Ziekenhuis, Amphia en ZGT (via samenvatting gelezen)",
+  "url": "https://www.jeroenboschziekenhuis.nl/behandelingen/oefeningen-voor-de-pols-hand-en-vingers-na-verwijderen-gips/pdf",
+  "gewoon": "Na het gips is alles stijf. Oefen elke dag rustig, tot je het voelt trekken maar niet erger. Dat het weken duurt is gewoon.",
+  "bij": ""
+ },
+ "schacht_genezing": {
+  "tekst": "Hoeveel langzamer een breuk midden in onderarm of scheenbeen geneest, hoe snel hij in een te kort gips verschuift en wat samen oefenen oplevert.",
+  "status": "fictief",
+  "bron": "Gameplayparameter",
+  "url": "",
+  "gewoon": "Hoe snel een lang bot in dit spel geneest is bedacht.",
+  "bij": ""
+ },
+ "breukvormen": {
+  "tekst": "De plek, richting en vorm van elke breuk (recht, schuin, gedraaid, met een los wigje) en hoe vaak ze voorkomen.",
+  "status": "fictief",
+  "bron": "Spelvariatie, geen voorkomenscijfers",
+  "url": "",
+  "gewoon": "Elke breuk in dit spel ziet er anders uit. Hoe vaak een soort voorkomt is bedacht.",
   "bij": ""
  }
 }

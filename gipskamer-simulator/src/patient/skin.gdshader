@@ -21,13 +21,15 @@ uniform float blanch = 0.0;
 uniform vec3 blanch_dir = vec3(0.0);
 uniform float heat_on = 0.0;
 uniform float ghost = 0.0;
+uniform float t_break = -1.0;          // breuk midden in onderarm of onderbeen: blauwe plek en zwelling zitten daar
+uniform float shaft_swell = 0.0;
 varying vec4 limb;
 varying vec3 opos;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-void vertex() { limb = COLOR; opos = vec3(UV * 40.0, 0.0); }
+void vertex() { limb = COLOR; if (shaft_swell > 0.0 && COLOR.a > 0.5 && COLOR.r > 0.001) { float k = (COLOR.r * limb_span - t_break) / mix(0.035, 0.06, leg); VERTEX += NORMAL * shaft_swell * exp(-k * k); } opos = vec3(UV * 40.0, 0.0); }
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb * tint.rgb;
 	float la = dot(a, vec3(0.33)); a = max(vec3(0.0), mix(vec3(la), a, 1.0 + 0.32 * smoothstep(0.12, 0.45, la))) * mix(vec3(1.0), vec3(0.93, 0.83, 0.76), smoothstep(0.12, 0.5, la));   // lichte huid warmer en minder krijtachtig
@@ -37,6 +39,7 @@ void fragment() {
 	vec3 np = vec3(t * 90.0, cos(th) * 2.4, sin(th) * 2.4);
 	float n = vnoise(np * 1.3) * 0.6 + vnoise(np * 3.1) * 0.4;
 	float wrist = exp(-pow((t - t_wrist + 0.012) / mix(0.045, 0.075, leg), 2.0)) * on;
+	if (t_break > 0.0) wrist = exp(-pow((t - t_break) / mix(0.040, 0.075, leg), 2.0)) * on;
 	float bruise = clamp(hematoma * wrist * smoothstep(0.25, 0.75, n + 0.25 * cos(th - mix(2.4, 1.6, leg))) * 1.7, 0.0, 1.0);
 	a = mix(a, a * mix(vec3(0.52, 0.36, 0.62), vec3(0.72, 0.70, 0.38), smoothstep(0.55, 0.9, n) * 0.6), bruise);
 	float seg = dot(step(seg_t, vec4(t)), vec4(1.0));

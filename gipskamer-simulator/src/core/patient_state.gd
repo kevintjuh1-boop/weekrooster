@@ -5,7 +5,7 @@ extends RefCounted
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
 	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
-	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "crutch_cm", "joint_mobility", "thumb_mobility"]
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "joint_hours", "crutch_cm", "joint_mobility", "thumb_mobility"]
 
 var case_def: PatientCase
 var seed_value: int = 0
@@ -47,6 +47,7 @@ var crutch_cm: float = 0.0            ## afwijking van de greephoogte t.o.v. de 
 var joint_mobility: float = 1.0      ## elleboog (arm) of knie (been); alleen een lang gips zet die vast
 var thumb_mobility: float = 1.0
 var fixed_hours: float = 0.0         ## uren met een hard verband om
+var joint_hours: float = 0.0            ## waarvan met elleboog of knie erbij
 
 var skin_dose: PackedFloat32Array = PackedFloat32Array()
 var zone_pressure: PackedFloat32Array = PackedFloat32Array()
@@ -81,7 +82,7 @@ static func create(c: PatientCase, s: int) -> PatientState:
 
 func _load_profile(extended: bool) -> void:
 	profile = LimbProfile.load_model(case_def.model, extended)
-	if case_def.fracture.injury == &"kind_groeischijf": profile.t_fracture += (profile.growth_center - profile.fracture_center).dot(profile.axis); profile.fracture_center = profile.growth_center
+	profile.set_break(case_def.fracture)
 
 ## Kort (onderarm/onderbeen) of lang (over elleboog/knie). Kan alleen zolang er niets om zit.
 func set_long(on: bool) -> bool:

@@ -29,6 +29,7 @@ class Summary extends RefCounted:
 	var length_score: float = 0.0
 	var wrist_support: float = 0.0
 	var joint_fixed: bool = false     ## elleboog of knie zit mee vast
+	var need_joint: bool = false      ## breuk in de schacht: zonder dat gewricht erbij houdt een gips hem niet stil
 
 static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 	var s: Summary = Summary.new()
@@ -146,7 +147,8 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 		var forearm: float = SimUtil.sat((p.t_fracture - s.proximal_limit) / (p.t_fracture * 0.72))
 		var hand: float = SimUtil.sat((p.row_t(last_row) - p.t_wrist) / ((p.t_mcp - p.t_wrist) * 0.62))
 		s.length_score = 0.5 * forearm + 0.5 * hand
-	s.joint_fixed = p.long and s.coverage[20] + s.coverage[22] > 0.9 and s.coverage[24] + s.coverage[26] > 0.4
+	s.joint_fixed = p.long and s.coverage[20] + s.coverage[22] > 0.9 and s.coverage[24] + s.coverage[26] > 0.3
+	s.need_joint = p.shaft_long
 	s.wrist_support = float(wrist_rig) / maxi(1, wrist_cells)
 	return s
 
@@ -175,11 +177,11 @@ static func looseness(s: Summary, edema: float, edema0: float, settle: float, ga
 	var gap: float = maxf(0.0, edema0 - edema) * s.swell_mm[wr] + settle * s.pad_mean * 0.55 + maxf(0.0, s.pad_mean - 3.2) * 0.55 + gap_mm * 0.12 - s.tension_mean * 0.9
 	return SimUtil.sat(gap / 5.0)
 
-static func support(s: Summary, loose: float, cure: float, wet: float) -> float:
+static func support(s: Summary, loose: float, cure: float, wet: float, callus: float = 0.0) -> float:
 	if not s.rigid_present:
 		return 0.0
 	var strength: float = SimUtil.sat(s.rigid_mean / 2.1) * cure * (1.0 - wet * 0.45)
-	return SimUtil.sat((0.42 * s.wrist_support + 0.30 * s.mold_index + 0.28 * s.length_score) * strength * (1.0 - 0.75 * loose) * 1.06)
+	return SimUtil.sat((0.42 * s.wrist_support + 0.30 * s.mold_index + 0.28 * s.length_score) * strength * (1.0 - 0.75 * loose) * 1.06 * (1.0 if s.joint_fixed or not s.need_joint else lerpf(0.42, 1.0, SimUtil.sat(callus / 0.5))))
 
 ## Celkaart voor de opleidings-heatmap.
 static func cell_map(p: LimbProfile, cs: CastLayerSystem, s: Summary, edema: float, settle: float) -> PackedFloat32Array:

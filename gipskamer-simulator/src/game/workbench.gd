@@ -726,7 +726,7 @@ func _do_exam(h: Vector3) -> void:
 			elif f > 0: _report(ClinicalAssessment.temperature(state, _finger_name(f)))
 		"Palpatie":
 			if z >= 0:
-				var near: bool = absf(h.x - p.t_fracture) < 0.018 if not p.leg else absf(h.x - p.t_fracture) < 0.028 and absf(angle_difference(h.y, float(p.landmarks["plek van de breuk"]["t_theta"][1]))) < 0.9; var name_l: String = ""
+				var near: bool = absf(h.x - p.t_fracture) < (0.05 if p.leg else 0.025) if p.shaft else absf(h.x - p.t_fracture) < 0.018 if not p.leg else absf(h.x - p.t_fracture) < 0.028 and absf(angle_difference(h.y, float(p.landmarks["plek van de breuk"]["t_theta"][1]))) < 0.9; var name_l: String = ""
 				for k: String in p.landmarks:
 					var q: Array = p.landmarks[k]["t_theta"]; var d: float = Vector2(h.x - float(q[0]), angle_difference(h.y, float(q[1])) * 0.028).length()
 					if d < 0.012: name_l = k

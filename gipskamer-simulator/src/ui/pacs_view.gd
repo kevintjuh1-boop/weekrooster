@@ -29,7 +29,7 @@ class Pane extends ColorRect:
 	func to_uv(p: Vector2) -> Vector2: return (p / size - Vector2(0.5, 0.5)) / zoom + Vector2(0.5, 0.5) - pan
 	func to_px(u: Vector2) -> Vector2: return ((u + pan - Vector2(0.5, 0.5)) * zoom + Vector2(0.5, 0.5)) * size
 	func mm(a: Vector2, b: Vector2) -> float:
-		var d: Vector2 = (b - a) * Vector2(RadiologySystem.HEIGHT_M * float(RadiologySystem.SIZE.x) / float(RadiologySystem.SIZE.y), RadiologySystem.HEIGHT_M); return d.length() * 1000.0
+		var d: Vector2 = (b - a) * Vector2(float(RadiologySystem.SIZE.x) / float(RadiologySystem.SIZE.y), 1.0) * RadiologySystem.height(owner_view.state.profile); return d.length() * 1000.0
 	func _gui_input(e: InputEvent) -> void:
 		if rec.is_empty(): return
 		if e is InputEventMouseButton:
@@ -68,7 +68,7 @@ class Overlay extends Control:
 			else:
 				draw_line(pane.to_px(p[0]), pane.to_px(p[1]), c, 2.0, true); draw_line(pane.to_px(p[2]), pane.to_px(p[3]), c, 2.0, true); draw_string(f, pane.to_px(p[3]) + Vector2(8, -6), "%.0f°" % pane.angle_of(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
 		if pane.owner_view.show_where:
-			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile)); var rad: float = 0.021 / RadiologySystem.HEIGHT_M * size.y * pane.zoom
+			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile)); var rad: float = (0.036 if pane.owner_view.state.profile.shaft else 0.021) / RadiologySystem.height(pane.owner_view.state.profile) * size.y * pane.zoom
 			draw_arc(q0, rad, 0.0, TAU, 64, UiKit.WARN, 2.5, true); draw_string(f, q0 + Vector2(rad + 10, 6), "Kijk hier", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.WARN)
 		for q: Vector2 in pane.pts: draw_circle(pane.to_px(q), 4.0, UiKit.WARN)
 
@@ -124,7 +124,7 @@ func expected() -> int:
 	return 4 if not state.fracture.is_fracture() else 3 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2
 
 func explain(r: Dictionary) -> void:
-	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg, state.fracture.child())
+	if _help != null and not r.is_empty(): _help.text = Words.xray_help(r["view"], state.profile.leg, state.fracture.child(), state.profile.shaft)
 
 func when(r: Dictionary) -> String:
 	return "dag %d%s" % [int(float(r["hour"]) / 24.0) + 1, ", in gips" if r["cast"] else ""]

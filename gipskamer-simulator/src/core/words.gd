@@ -24,8 +24,16 @@ static func fit(t: String, leg: bool) -> String:
 		if r[2] != null: t = (r[2] as RegEx).sub(t, r[3], true)
 	return t.replace("deze~", "dit ").replace("Deze~", "Dit ").replace("De~", "Het ").replace("Een~", "Een ").replace("Die~", "Dat ").replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
 
+## Zit het letsel midden in de onderarm of het onderbeen, dan heet de zere plek ook zo (na fit).
+static func place(t: String, p: LimbProfile) -> String:
+	if not p.shaft: return t
+	for x: Array in ([["aan de buitenkant van mijn enkel", "midden op mijn scheenbeen"], ["de enkel", "het onderbeen"], ["De enkel", "Het onderbeen"], ["mijn enkel", "mijn onderbeen"], ["enkelbreuk", "onderbeenbreuk"]] if p.leg else [["net boven mijn pols", "midden op mijn onderarm"], ["bij mijn pols", "midden op mijn onderarm"], ["bij de pols", "in mijn onderarm"], ["vlak boven de pols", "midden in de onderarm"], ["de pols", "de onderarm"], ["De pols", "De onderarm"], ["mijn pols", "mijn onderarm"]]): t = t.replace(x[0], x[1])
+	return t
+
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
-static func xray_help(view: String, leg: bool, child: bool = false) -> String:
+static func xray_help(view: String, leg: bool, child: bool = false, shaft: bool = false) -> String:
+	if shaft:
+		return {"PA": "Volg elk bot van boven naar beneden, een voor een. ", "LAT": "Van opzij. Hier zie je of een bot naar voren of naar achteren knikt. ", "OBL": "Schuin. Handig als twee botten op de andere foto over elkaar liggen. "}[view] + ("Je ziet het dikke scheenbeen en het smalle kuitbeen. Een breuk loopt recht, schuin of als een kurkentrekker. Kijk of het tweede bot ook gebroken is, vaak een stukje hoger of lager." if leg else "Je ziet twee botten naast elkaar: spaakbeen (duimkant) en ellepijp (pinkkant). Kijk of er één of allebei gebroken zijn, en of ze nog in één lijn staan.")
 	return _xray_help(view, leg) + (" Let op bij een kind: de dunne donkere streep dwars door het botuiteinde is de groeischijf. Die hoort er en is geen breuk." if child else "")
 
 static func _xray_help(view: String, leg: bool) -> String:

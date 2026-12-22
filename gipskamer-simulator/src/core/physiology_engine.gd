@@ -18,6 +18,7 @@ static func step(s: PatientState) -> void:
 	var st: CastState = s.cast.state
 	s.hours += dt
 	if sm.hard: s.fixed_hours += dt
+	if sm.hard and sm.joint_fixed: s.joint_hours += dt
 	var d: float = s.day()
 
 	# --- gips: uitharden, zetten van polstering, vocht
@@ -52,11 +53,11 @@ static func step(s: PatientState) -> void:
 		s.skin_stage[z] = 4 if x > 0.72 else 3 if x > 0.46 else 2 if x > 0.24 else 1 if x > 0.08 else 0
 	s.constriction = maxf(maxf(seg[2], seg[3]), seg[4])
 	s.looseness = PressureSimulation.looseness(sm, s.edema, st.edema_at_application, s.settle, st.split_gap_mm) if sm.present else 1.0
-	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness)
+	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness, s.fracture.callus)
 	s.macerat = SimUtil.sat(s.macerat + ((s.wetness * 0.022) if sm.present else -0.02) * dt - 0.0015 * dt)
 
 	# --- circulatie, compartiment, zenuwen
-	var cdt: float = SimUtil.over(s.constriction + s.edema * 0.12, prm.compartment_tolerance)
+	var cdt: float = SimUtil.over(s.constriction + s.edema * 0.12, prm.compartment_tolerance * (prm.shin_compartment if s.profile.shaft and s.profile.leg else 1.0))
 	s.compartment = clampf(s.compartment + (cdt * prm.compartment_rate * 2.2 if cdt > 0.0 else -0.05) * dt, 0.0, 1.0)
 	s.perfusion = clampf(1.0 - s.kink() - 1.25 * SimUtil.over(s.constriction, prm.perfusion_tolerance) - 0.35 * SimUtil.over(s.compartment, 0.5), 0.1, 1.0)
 	var lg: bool = s.profile.leg   # been: voetzool, buitenrand en wreef; de zenuw onder de knie loopt vlak over het bot

@@ -34,7 +34,7 @@ static func apply_cast(s: PatientState, key: String) -> void:
 		"B":
 			wind(c, &"watten", 10.0, a + 0.05, b - 0.05, 0.05, 0.75, s.hours)
 			wind(c, &"kunststof", 7.5, a + 0.03, b - 0.02, 0.5, 0.88, s.hours, 0.1)
-			c.mold(p.t_fracture + 0.015, 0.2, 1.6, true)
+			c.mold(p.t_fracture + 0.015, p.theta0 + 0.2, 1.6, true)
 		"C":
 			for k: int in 3:
 				wind(c, &"watten", 10.0, a + 0.05, b - 0.05, 0.55, 0.12, s.hours)
@@ -44,7 +44,7 @@ static func apply_cast(s: PatientState, key: String) -> void:
 			wind(c, &"watten", 7.5, p.t_wrist - 0.01, p.t_wrist + 0.01, 0.3, 0.25, s.hours)
 			wind(c, &"kunststof", 7.5, a + 0.045, b - 0.03, 0.55, 0.33, s.hours, 0.04)
 			for i: int in 4:
-				c.mold(p.t_fracture + 0.018, 0.0, 0.5, false); c.mold(p.t_fracture - 0.03, PI, 0.5, false); c.mold(p.t_fracture - 0.09, 0.0, 0.45, false)
+				c.mold(p.t_fracture + 0.018, p.theta0, 0.5, false); c.mold(p.t_fracture - 0.03, p.theta0 + PI, 0.5, false); c.mold(p.t_fracture - (0.06 if p.shaft else 0.09), p.theta0, 0.45, false)
 	c.cure_step(30.0)
 	s.finish_cast(); record_quality(s)
 

@@ -46,13 +46,13 @@ func setup(s: PatientState) -> void:
 	thumb_view = ThumbView.new(); (_attach("finger1-2." + p.side, "Duim") if not p.leg else limb).add_child(thumb_view); thumb_view.setup(self)
 	_zone_img = Image.create(4, 5, false, Image.FORMAT_RGBAF); _zone_tex = ImageTexture.create_from_image(_zone_img); skin.set_shader_parameter("zone_tex", _zone_tex)
 	var hi: Image = Image.create(8, 8, false, Image.FORMAT_RF); skin.set_shader_parameter("heat_tex", ImageTexture.create_from_image(hi))
-	frag_shown = s.fracture.fragment_transform(p)
-	_bend_k = 0.55 if s.cast.state.is_empty() else 0.12; loan = p.leg and s.aid == &"" and s.pain > 0.5 and s.hours < 24.0
+	frag_shown = s.fracture.fragment_transform(p); bone_shown = s.fracture.bone_transform(p)
+	_bend_k = _bend_free() if s.cast.state.is_empty() else 0.12; loan = p.leg and s.aid == &"" and s.pain > 0.5 and s.hours < 24.0
 	set_layers(0); sync_state(); update_crutches(); sit(); set_arm(ArmPose.SLING, true)
 
 func _skin_ranges() -> void:
 	var p: LimbProfile = state.profile
-	for kv: Array in [["limb_span", p.limb_span], ["t_wrist", p.t_wrist], ["t_end", p.t_mcp], ["t0", p.t0], ["leg", 1.0 if p.leg else 0.0], ["seg_t", Vector4(p.seg_t[0], p.seg_t[1], p.seg_t[2], p.seg_t[3])]]:
+	for kv: Array in [["limb_span", p.limb_span], ["t_wrist", p.t_wrist], ["t_end", p.t_mcp], ["t0", p.t0], ["leg", 1.0 if p.leg else 0.0], ["t_break", p.t_fracture if p.shaft else -1.0], ["seg_t", Vector4(p.seg_t[0], p.seg_t[1], p.seg_t[2], p.seg_t[3])]]:
 		skin.set_shader_parameter(kv[0], kv[1])
 
 ## Na een wissel tussen kort en lang gips: andere maten en de vaste stand van elleboog of knie.
@@ -71,8 +71,17 @@ func _attach(bone: String, n: String) -> Node3D:
 	var r: Node3D = Node3D.new(); r.name = n; r.transform = skeleton.get_bone_global_rest(i).affine_inverse(); a.add_child(r)
 	return r
 
+var _broken: Array[Array] = []         ## [node, BoneCutter.Piece]
+var bone_shown: Transform3D = Transform3D.IDENTITY
+
+func _raw_meshes() -> Dictionary:
+	var r: Dictionary = {}
+	for n: String in ["radius_gaaf", "ulna", "tibia", "fibula_gaaf"]:
+		if meshes.has(n): r[n] = (meshes[n] as MeshInstance3D).mesh
+	return r
+
 func _setup_bones() -> void:
-	var holders: Dictionary = {}
+	var holders: Dictionary = {}; var cut: Dictionary = BoneCutter.pieces(state.case_def.model, _raw_meshes(), state.profile, state.case_def.fracture)
 	var bm: StandardMaterial3D = StandardMaterial3D.new(); bm.albedo_color = Color(0.86, 0.80, 0.68); bm.roughness = 0.6; bm.subsurf_scatter_enabled = true; bm.subsurf_scatter_strength = 0.15
 	var marrow: StandardMaterial3D = StandardMaterial3D.new(); marrow.albedo_color = Color(0.52, 0.16, 0.12); marrow.roughness = 0.8
 	var mus: StandardMaterial3D = StandardMaterial3D.new(); mus.albedo_color = Color(0.50, 0.10, 0.08); mus.roughness = 0.38; mus.metallic_specular = 0.6
@@ -82,6 +91,12 @@ func _setup_bones() -> void:
 			push_error("Botmodel ontbreekt: " + n); continue
 		if not state.fracture.shows_bone(n):
 			mi.visible = false; mi.queue_free(); continue
+		if cut.has(n):
+			for x: BoneCutter.Piece in cut[n]:
+				var pc: MeshInstance3D = MeshInstance3D.new(); pc.mesh = x.mesh; pc.visible = mi.visible; pc.set_surface_override_material(0, bm); limb.add_child(pc); bones["%s#%d" % [n, bones.size()]] = pc
+				if x.mesh.get_surface_count() > 1: pc.set_surface_override_material(1, marrow)
+				_broken.append([pc, x])
+			mi.visible = false; mi.queue_free(); meshes.erase(n); continue
 		var bn: String = state.profile.bone_map[n]
 		if not holders.has(bn):
 			holders[bn] = _attach(bn, "Bot_" + bn.replace(".", "_"))
@@ -96,6 +111,8 @@ func _setup_bones() -> void:
 	(meshes["skelet"] as MeshInstance3D).material_override = bm
 
 var _bend_k: float = 0.55              ## deel van de scheefstand dat in de huid zichtbaar is
+
+func _bend_free() -> float: return 0.85 if state.profile.shaft else 0.55
 
 ## 0 = huid, 1 = spieren, 2 = botten (opleidingsmodus)
 func set_layers(level: int) -> void:
@@ -188,6 +205,7 @@ func _long_seat(k: float) -> Vector3:
 
 ## Pols of enkel volgt het losse botstuk: zo ontstaat de zichtbare standsafwijking in de huid.
 func _bend_joint(bone: String) -> void:
+	if state.profile.shaft: bone = "lowerleg02." + state.profile.side if state.profile.leg else "lowerarm02." + state.profile.side
 	var w: int = pose.b(bone); var k: float = _bend_k
 	var f: Transform3D = FractureSystem.partial(frag_shown, state.profile.fracture_center, k)
 	var rg: Transform3D = pose.rest_g[w]; var pg: Transform3D = pose.rest_g[skeleton.get_bone_parent(w)]
@@ -202,7 +220,7 @@ func _process(delta: float) -> void:
 		_wrist_to = _target(arm_pose); _wrist_now = _wrist_to if _arm_t >= 1.0 else _wrist_now
 	if _arm_t < 1.0:
 		_arm_t = minf(1.0, _arm_t + delta / 1.1); _wrist_now = _wrist_from.lerp(_wrist_to, smoothstep(0.0, 1.0, _arm_t))
-	_bend_k = move_toward(_bend_k, 0.55 if state.cast.state.is_empty() else 0.12, delta * 0.7)   # zodra er verband omgaat houdt men de hand of voet recht
+	_bend_k = move_toward(_bend_k, _bend_free() if state.cast.state.is_empty() else 0.12, delta * 0.7)   # zodra er verband omgaat houdt men de hand of voet recht
 	var target: Transform3D = state.fracture.fragment_transform(state.profile)
 	frag_shown = FractureSystem.blend(frag_shown, target, state.profile.fracture_center, 1.0 - exp(-delta * 2.0))
 	if state.profile.leg:
@@ -220,6 +238,10 @@ func _process(delta: float) -> void:
 	else: relax_fingers(state.profile.side, _flex)
 	for n: String in ["radius_distaal", "radius_distaal_groei", "fibula_distaal"]:
 		if bones.has(n): (bones[n] as Node3D).transform = frag_shown
+	if not _broken.is_empty():
+		bone_shown = FractureSystem.blend(bone_shown, state.fracture.bone_transform(state.profile), state.profile.fracture_center, 1.0 - exp(-delta * 2.0))
+		var bx: Transform3D = FractureSystem.partial(bone_shown, state.profile.fracture_center, _bend_k) if state.profile.shaft and state.fracture.carries() else bone_shown
+		for x: Array in _broken: (x[0] as Node3D).transform = bx * (x[1] as BoneCutter.Piece).extra if (x[1] as BoneCutter.Piece).moves else (x[1] as BoneCutter.Piece).extra
 	# carpus volgt het radiusfragment; de polsdraaiing dekt een deel al
 	expression["pijn"] = clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0)
 	expression["zorgen"] = clampf(state.anxiety * 0.9 - 0.15 - pain_flash, 0.0, 1.0)
@@ -261,7 +283,7 @@ func react(p: float) -> void:
 	pain_flash = maxf(pain_flash, p)
 
 func sync_state(now: bool = true) -> void:
-	set_morph("zwelling", clampf(state.edema, 0.0, 1.3))
+	set_morph("zwelling", clampf(state.edema, 0.0, 1.3) * (0.3 if state.profile.shaft else 1.0)); skin.set_shader_parameter("shaft_swell", clampf(state.edema, 0.0, 1.3) * (0.0075 if state.profile.leg else 0.0048) if state.profile.shaft else 0.0)
 	for z: int in 20:   # de huidkaart in de shader kent alleen onderarm/onderbeen en hand/voet
 		var st: int = state.skin_stage[z]
 		_zone_img.set_pixel(z % 4, z / 4, Color(clampf(st * 0.33, 0.0, 1.0), 1.0 if st >= 3 else 0.0, clampf(state.macerat * 1.3, 0.0, 1.0), state.zone_pressure[z]))

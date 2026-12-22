@@ -45,6 +45,7 @@ func check(c: String) -> bool:
 		"vervolg": v = visit != "intake"
 		"vertrouwt": v = s.trust > 0.5
 		"uitleg_zaag": v = float(s.instructions.get("uitleg_zaag", 0.0)) > 0.0
+		"schacht": v = s.profile.shaft
 		"breuk": v = s.fracture.is_fracture()
 		"gips": v = s.summary.rigid_present
 		"hulpmiddel": v = s.aid != &""
@@ -91,7 +92,7 @@ func ask(t: Dictionary) -> Dictionary:
 	elif state.trust < 0.22 and not check("kind") and reply.length() > 40 and t["group"] == "Vragen": reply = reply.get_slice(".", 0) + "."   # wie je niet vertrouwt, vertelt minder
 	if confused: _offer("verward", t["instruct"])
 	elif not again: _offer(id, t.get("instruct", ""))
-	return {"reply": Words.fit(reply, state.profile.leg), "mood": t.get("mood", ""), "head": "nee" if confused else "ja" if t.has("instruct") else ""}
+	return {"reply": Words.place(Words.fit(reply, state.profile.leg), state.profile), "mood": t.get("mood", ""), "head": "nee" if confused else "ja" if t.has("instruct") else ""}
 
 # ------------------------------------------------------------------ doorpraten
 func _offer(topic: String, instruct: String) -> void:
@@ -112,7 +113,7 @@ func respond(i: int) -> Dictionary:
 	if o.has("later"): note["later"] = o["later"]
 	if wrong != "": note["fout"] = wrong
 	state.log_event("gesprek", "Jij: “%s” → “%s”" % [o["z"], o["a"]], note)
-	return {"reply": Words.fit(o["a"], state.profile.leg), "mood": o.get("mood", ""), "head": "" if float(o.get("t", 0.0)) < 0.0 else "ja", "doe": o.get("doe", ""), "minutes": float(o.get("min", 0.4))}
+	return {"reply": Words.place(Words.fit(o["a"], state.profile.leg), state.profile), "mood": o.get("mood", ""), "head": "" if float(o.get("t", 0.0)) < 0.0 else "ja", "doe": o.get("doe", ""), "minutes": float(o.get("min", 0.4))}
 
 func _logged(id: String) -> bool:
 	return state.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "gesprek" and (e["data"] as Dictionary).get("id", "") == id)
@@ -128,7 +129,7 @@ func opening() -> Dictionary:
 				{"z": "Vertel eens hoe het precies is gegaan.", "a": "Dat zal ik doen.", "t": 0.04},
 				{"z": "Dat heb ik zo niet gezegd.", "a": "Ik weet toch wat ik heb gehoord.", "t": -0.15, "mood": "zorgen"}]}
 			if check("kind"): pending["opties"][0]["a"] = "Oké. Dankjewel."; pending["opties"][2]["a"] = "Wel waar!"
-			return {"reply": Words.fit(d["later"], state.profile.leg), "mood": "zorgen", "head": ""}
+			return {"reply": Words.place(Words.fit(d["later"], state.profile.leg), state.profile), "mood": "zorgen", "head": ""}
 	return {}
 
 ## Na een paar onderwerpen vraagt de patient zelf iets.
@@ -137,7 +138,7 @@ func own_question(force: bool = false) -> Dictionary:
 	for q: Dictionary in talk()["vraag"]:
 		if asked.has("v_" + q["id"]) or _logged("antwoord_v_" + q["id"]) or not _all(q.get("if", [])): continue
 		_count = 0; asked["v_" + q["id"]] = true; pending = {"id": "v_" + q["id"], "opties": q["opties"], "vraag": true}
-		return {"reply": Words.fit(q["tekst"], state.profile.leg), "mood": "", "head": ""}
+		return {"reply": Words.place(Words.fit(q["tekst"], state.profile.leg), state.profile), "mood": "", "head": ""}
 	return {}
 
 ## Opmerking tijdens het aanleggen, passend bij de stap.
@@ -146,7 +147,7 @@ func bench_remark(step: String) -> Dictionary:
 	for q: Dictionary in talk()["bank"]:
 		if q["stap"] != step or asked.has(q["id"]): continue
 		asked[q["id"]] = true; pending = {"id": q["id"], "opties": q["opties"], "vraag": true}
-		return {"reply": Words.fit(q["tekst"], state.profile.leg), "mood": "", "head": ""}
+		return {"reply": Words.place(Words.fit(q["tekst"], state.profile.leg), state.profile), "mood": "", "head": ""}
 	return {}
 
 func small_talk() -> Array:

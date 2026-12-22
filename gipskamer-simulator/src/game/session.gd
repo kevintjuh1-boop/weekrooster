@@ -116,8 +116,8 @@ func end_visit(duration: float) -> void:
 	visit = null; current = -1
 
 ## Vertrek zonder vervolgafspraak: laat de weken daarna echt verlopen. Geeft de afspraak terug als de patient toch terugkomt, anders null.
-func leave_without_plan(i: int, until_day: float = 42.0) -> Appointment:
-	var s: PatientState = patients[i]; var end: float = maxf(s.hours + 24.0, until_day * 24.0); var hard: bool = s.summary.hard
+func leave_without_plan(i: int, until_day: float = 0.0) -> Appointment:
+	var s: PatientState = patients[i]; until_day = until_day if until_day > 0.0 else 98.0 if s.profile.shaft_long and s.profile.leg else 70.0 if s.profile.shaft_long else 42.0; var end: float = maxf(s.hours + 24.0, until_day * 24.0); var hard: bool = s.summary.hard
 	var wear: float = 14.0 * 24.0 if hard or s.summary.rigid_present else 7.0 * 24.0
 	var stop: float = minf(end, s.hours + wear); var trial: PatientState = PatientState.from_dict(s.to_dict())
 	var r: TimeSimulation.Result = TimeSimulation.advance(trial, stop - s.hours)
@@ -129,7 +129,7 @@ func leave_without_plan(i: int, until_day: float = 42.0) -> Appointment:
 		s.trust = SimUtil.sat(s.trust - 0.1); return book(i, offsets[i] + stop, "gipscontrole", "Meldt zich zelf: er was geen afspraak gemaakt om het gips eraf te halen.")
 	TimeSimulation.advance(s, stop - s.hours, false)
 	if not s.cast.state.is_empty(): s.cast.remove_all(); s.finish_cast(); s.log_event("thuis", "De patiënt heeft het verband zelf afgedaan.")
-	TimeSimulation.advance(s, end - s.hours, false); s.log_event("thuis", "Zes weken na het letsel: polsbeweging %d%%, pijn %d van 10." % [int(s.wrist_mobility * 100.0), int(roundf(s.pain * 10.0))])
+	TimeSimulation.advance(s, end - s.hours, false); s.log_event("thuis", "%d weken na het letsel: polsbeweging %d%%, pijn %d van 10." % [int(roundf(s.hours / 168.0)), int(s.wrist_mobility * 100.0), int(roundf(s.pain * 10.0))])
 	return null
 
 func close_patient(i: int) -> Dictionary:

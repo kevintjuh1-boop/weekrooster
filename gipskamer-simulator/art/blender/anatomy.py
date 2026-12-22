@@ -151,3 +151,8 @@ _md = sko.modifiers.new("d", "DECIMATE"); _md.ratio = .22; bpy.context.view_laye
 sko.parent = rig; sko.modifiers.new("Armature", "ARMATURE").object = rig
 
 exec(open(os.path.join(mhlib.HERE, "leg.py" if LEG else "arm.py")).read())
+# --- botten van het gewricht erboven: los, voor breuken bij elleboog en knie en voor de foto's daarvan
+for nm_ in (("femur", "patella") if LEG else ("humerus",)):
+    v, fc, bn = fitted[f"{nm_}_{side}"]; plain(nm_, v, fc, bone_mat, bn, .0011 if nm_ == "patella" else .0019); meta["bones"][nm_] = bn
+_pt = {"scaphoid": fitted[f"scaphoid_{side}"][0].mean(0), "duim": fitted[f"metacarpaal1_{side}"][0].mean(0), "olecranon": end(fitted[f"ulna_{side}"][0], fitted[f"ulna_{side}"][0].mean(0) * 0 + np.array(jt(f"lowerarm01.{side}____head") - jt(f"wrist.{side}____head")), .02), "radiuskop": end(fitted[f"radius_{side}"][0], np.array(jt(f"lowerarm01.{side}____head") - jt(f"wrist.{side}____head")), .04)} if not LEG else {"knieschijf": fitted[f"patella_{side}"][0].mean(0)}
+meta["points"] = {k_: G(v_) for k_, v_ in _pt.items()}; print("PUNTEN", meta["points"])

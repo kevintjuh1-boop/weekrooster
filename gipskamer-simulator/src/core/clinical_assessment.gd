@@ -31,12 +31,14 @@ static func inspect_skin(s: PatientState, z: int) -> Finding:
 		return _f(s, "Inspectie", place, "Bedekt door verband; de huid is hier niet te beoordelen." + extra, s.macerat > 0.35 or s.skin_stage[z] >= 3)
 	var parts: PackedStringArray = PackedStringArray()
 	var seg: int = z / 4
-	if seg >= 2:
+	if seg >= (1 if s.profile.shaft else 2) and seg < 5:
 		parts.append("forse zwelling" if s.edema > 0.62 else "matige zwelling" if s.edema > 0.33 else "geringe zwelling" if s.edema > 0.14 else "geen duidelijke zwelling")
 		if s.hematoma > 0.22:
 			parts.append("blauwe plek")
-		if s.fracture.dorsal > 12.0 and seg == 3:
-			parts.append(("de voet staat zichtbaar scheef naar buiten" if s.profile.leg else "de pols staat zichtbaar scheef, als een geknikte vork"))
+		if s.fracture.dorsal > 12.0 and s.profile.shaft and s.fracture.carries() and absi(seg - s.profile.break_seg()) <= 1:
+			parts.append("midden in de onderarm zit een zichtbare knik")
+		elif s.fracture.dorsal > 12.0 and seg == 3 and not s.profile.shaft:
+			parts.append(("de voet staat zichtbaar scheef naar buiten" if s.profile.leg else "de pols staat zichtbaar scheef, naar de handpalm toe gezakt" if s.fracture.definition.forward else "de pols staat zichtbaar scheef, als een geknikte vork"))
 	else:
 		parts.append("geen zwelling")
 	parts.append(["huid gaaf", "rode plek die wit wordt als je drukt", "geïrriteerde, rode huid", "blaar met helder vocht", "open drukplek"][s.skin_stage[z]])
