@@ -111,8 +111,8 @@ func _people() -> void:
 	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6); await loading.breathe(true)
 	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); await loading.breathe(true); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
 
-func _person(m: StringName, mk: String, sit_down: bool, outfit: Dictionary = {}) -> Character:
-	var c: Character = Character.new(); add_child(c); c.set_manner(hash([m, mk])); c.outfit = outfit; c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
+func _person(m: StringName, mk: String, sit_down: bool, outfit: Dictionary = {}, hair: Color = Color(0, 0, 0, 0)) -> Character:
+	var c: Character = Character.new(); add_child(c); c.set_manner(hash([m, mk])); c.outfit = outfit; c.hair_own = hair; c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
 	if sit_down: c.sit()
 	else: c.stand()
 	c.look_target = player.cam; return c
@@ -172,7 +172,7 @@ func _fill_seats(max_new: int = 1) -> void:
 		var used: Array = seats.values().map(func(d: Dictionary) -> int: return d["seat"]); var n: int = 0
 		while used.has(n): n += 1
 		if n >= SEATS.size(): return
-		max_new -= 1; var s: PatientState = session.patients[i]; var c: Character = _person(s.case_def.model, "mk_bezoeker%d" % int(SEATS[n][0]), true, Wardrobe.of(s)); c.position += SEATS[n][1] as Vector3
+		max_new -= 1; var s: PatientState = session.patients[i]; var c: Character = _person(s.case_def.model, "mk_bezoeker%d" % int(SEATS[n][0]), true, Wardrobe.of(s), Identity.hair(s.case_def, s.person_seed()) if s.generated else Color(0, 0, 0, 0)); c.position += SEATS[n][1] as Vector3
 		for m: String in c.meshes:
 			if m in ["skelet"] or s.profile.bone_map.has(m) or m.begins_with("spieren"): (c.meshes[m] as MeshInstance3D).visible = false
 		c.expression["pijn"] = clampf(s.pain - 0.25, 0.0, 0.9); c.expression["zorgen"] = clampf(s.anxiety - 0.1, 0.0, 0.8); _tag(c, "wacht_%d" % i, "Vraag hoe het gaat met %s" % s.case_def.patient_name.get_slice(" ", 0), 1.15); seats[i] = {"who": c, "seat": n}

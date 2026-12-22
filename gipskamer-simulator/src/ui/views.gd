@@ -65,8 +65,8 @@ static func planning(g: Game, close: Callable) -> Control:
 	if line.is_empty() and later.is_empty() and free: v.add_child(UiKit.label("Geen afspraken meer. Alle trajecten zijn afgerond.", 22, UiKit.DIM))
 	if g.session.mode == Session.Mode.SANDBOX or g.session.mode == Session.Mode.CAREER:
 		l.add_child(UiKit.label("Nieuwe patiënt aannemen", 20, UiKit.DIM)); var h2: HFlowContainer = HFlowContainer.new(); l.add_child(h2)
-		for id: StringName in Session.CASES: h2.add_child(UiKit.button(GameDatabase.patient_case(id).patient_name.get_slice(" ", 0), func() -> void: g.session.add_patient(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25, true); g.open_view("balie")))
-		for id: StringName in HeavyFall.PEOPLE: h2.add_child(UiKit.button("%s, zware val" % GameDatabase.patient_case(id).patient_name.get_slice(" ", 0), func() -> void: g.session.add_fall(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25); g.open_view("balie")))
+		for id: StringName in Session.CASES: h2.add_child(UiKit.button(Identity.look(id), func() -> void: g.session.add_patient(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25, true); g.open_view("balie")))
+		for id: StringName in HeavyFall.PEOPLE: h2.add_child(UiKit.button("%s, zware val" % Identity.look(id), func() -> void: g.session.add_fall(id, 100 + g.session.patients.size() * 37 + g.session.seed_value, g.session.now + 0.25); g.open_view("balie")))
 	return u["root"]
 
 static func stock(g: Game, close: Callable) -> Control:

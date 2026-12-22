@@ -14,4 +14,5 @@ static func generate(base: PatientCase, s: int, injury: String = "") -> PatientC
 	if injury != "oud": InjuryLibrary.apply(c, s, injury)
 	for k: String in ["skin_fragility", "bone_quality", "anxiety", "pain_sensitivity", "conscientiousness", "health_literacy", "activity_drive"]:
 		c.set(k, clampf(float(c.get(k)) + n.call(k) * 0.25, 0.05, 0.95))
+	Identity.apply(c, s)
 	return c

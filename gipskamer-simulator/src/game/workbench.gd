@@ -857,7 +857,7 @@ func start_aid(id: StringName) -> void:
 			state.aid = id; state.crutch_cm = [-10.0, -7.5, 7.5, 10.0][state.seed_value % 4]; state.log_event("hulpmiddel", "Krukken gepakt.")
 		_crutch_raw = state.crutch_cm; actor.loan = false; actor.update_crutches(); set_tool(Tool.AID); sfx.play("pakken"); message.emit("Zet de grijze greep op polshoogte, met de armen losjes omlaag. Sleep omhoog of omlaag."); return
 	if GameDatabase.aid(id).limb == "leg": return
-	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("De band hangt om de nek. Breng het ene uiteinde om de elleboogzijde en het andere om de pols." if id == &"draagband" else "%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
+	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("De band hangt over de andere schouder en schuin over de rug. Leg het ene uiteinde om de onderarm bij de elleboog en het andere om de pols." if id == &"draagband" else "%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
 
 func remove_aid() -> void:
 	if state.profile.leg:

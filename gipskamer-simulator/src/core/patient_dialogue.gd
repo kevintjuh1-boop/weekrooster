@@ -21,6 +21,7 @@ func _init(s: PatientState) -> void:
 	state = s
 	data = JSON.parse_string(FileAccess.get_file_as_string(s.case_def.dialogue_file))
 	if s.limb_key != "": _borrow(s.profile.leg)
+	Identity.speak(data["topics"], s.case_def)
 
 const OWN: PackedStringArray = ["wat_gebeurd", "medicatie", "thuis", "werk"]
 const NEUTRAL: Dictionary = {"hoe_gegaan": {"belast": "Eerlijk? Ik heb meer gedaan dan mocht. Stilzitten lukt me gewoon niet."}, "zorgen": {"": "Of ik straks alles weer kan. En hoelang het gaat duren.", "angstig": "Dat het verkeerd aan elkaar groeit, en dat ik er altijd last van houd."}}

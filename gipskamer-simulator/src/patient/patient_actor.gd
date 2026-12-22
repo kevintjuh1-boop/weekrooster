@@ -36,7 +36,7 @@ static func tint_of(m: StringName) -> Color:
 	return Color(0.34, 0.45, 0.55) if m == &"patient_ria" else Color(0.44, 0.30, 0.36) if m == &"patient_els" else Color.WHITE
 
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s); set_manner(absi(hash([s.person_seed(), "loop"])))
+	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s); hair_own = Identity.hair(s.case_def, s.person_seed()) if s.generated else Color(0, 0, 0, 0); set_manner(absi(hash([s.person_seed(), "loop"])))
 	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	_skin_ranges(); var p: LimbProfile = s.profile
@@ -134,12 +134,18 @@ func set_arm(p: ArmPose, instant: bool = false) -> void:
 	if instant:
 		_wrist_now = _wrist_to; _solve_arm()
 
+## Draaiing van de borst ten opzichte van rechtop. Een arm in een doek zit vast aan de romp en draait dus helemaal mee.
+func _torso() -> Basis:
+	var i: int = pose.b("spine01"); return skeleton.get_bone_global_pose(i).basis.orthonormalized() * pose.rest_g[i].basis.orthonormalized().inverse()
+
+var arm_out: float = 0.25          ## hoe ver de elleboog van de romp af staat in een doek
+
 func _target(p: ArmPose) -> Vector3:
 	var sh: Vector3 = pose.pos("upperarm01." + state.profile.side); var x: float = 1.0 if state.profile.side == "L" else -1.0
 	match p:
 		ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.23, 0.795, sh.z + 0.395)
 		ArmPose.RAISED: return Vector3(sh.x + x * 0.22, 0.955, sh.z + 0.40)
-		ArmPose.SLING: return Vector3(sh.x - x * 0.15, sh.y - 0.145, sh.z + 0.205)
+		ArmPose.SLING: return sh + _torso() * Vector3(-x * 0.15, -0.145, 0.205)
 	return pose.pos("lowerleg01." + state.profile.side) + Vector3(x * 0.015, 0.155, -0.13)   # onderarm plat op het bovenbeen, ook met gips
 
 func _leg_goal() -> float:
@@ -166,11 +172,11 @@ func _solve_arm() -> void:
 	_turn_set = false
 	var s: String = state.profile.side; var x: float = 1.0 if s == "L" else -1.0
 	var sh: Vector3 = pose.pos("upperarm01." + s)
-	var pole: Vector3 = sh + (Vector3(x * 0.35, -0.6, -0.1) if arm_pose != ArmPose.SLING else Vector3(x * 0.25, -0.8, -0.25))
+	var pole: Vector3 = sh + (Vector3(x * 0.35, -0.6, -0.1) if arm_pose != ArmPose.SLING else _torso() * Vector3(x * arm_out, -0.8, -0.25))
 	var i: int = pose.b("upperarm01." + s)
 	skeleton.set_bone_pose_rotation(i, skeleton.get_bone_rest(i).basis.get_rotation_quaternion()); i = pose.b("lowerarm01." + s); skeleton.set_bone_pose_rotation(i, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, _wrist_now, pole)
-	var want: Vector3 = Vector3(0, 1, 0) if arm_pose != ArmPose.SLING else Vector3(x * 0.25, 0.15, 1.0)
+	var want: Vector3 = Vector3(0, 1, 0) if arm_pose != ArmPose.SLING else _torso() * Vector3(x * 0.25, 0.15, 1.0)
 	_dorsal_now = _dorsal_now.lerp(want.normalized(), 0.12 if _arm_t < 1.0 else 1.0).normalized()
 	pose.twist("lowerarm01." + s, "wrist." + s, state.profile.dorsal, _dorsal_now)
 	_bend_joint("wrist." + s)
@@ -183,8 +189,8 @@ func _solve_fixed_arm() -> void:
 	up = up.normalized(); fwd = (fwd - up * fwd.dot(up)).normalized(); var f0: Vector3 = (p.fold - p.axis * p.fold.dot(p.axis)).normalized()
 	var goal: Quaternion = (Basis(fwd, up, fwd.cross(up)) * Basis(p.axis, f0, p.axis.cross(f0)).inverse()).get_rotation_quaternion()
 	_turn_now = _turn_now.slerp(goal, 1.0 - exp(-get_process_delta_time() * 4.0)) if _turn_set else goal; _turn_set = true
-	_set_global("upperarm01." + s, Basis(_turn_now) * p.upper); _set_global("lowerarm01." + s, Basis(_turn_now)); _bend_joint("wrist." + s)
-	_wrist_now = pose.pos("wrist." + s); _dorsal_now = _turn_now * p.dorsal
+	var tr: Basis = Basis.IDENTITY if on_table else _torso(); _set_global("upperarm01." + s, tr * Basis(_turn_now) * p.upper); _set_global("lowerarm01." + s, tr * Basis(_turn_now)); _bend_joint("wrist." + s)
+	_wrist_now = pose.pos("wrist." + s); _dorsal_now = tr * (_turn_now * p.dorsal)
 
 ## Zet een bot op een draaiing in skeletruimte ten opzichte van zijn rusthouding.
 func _set_global(n: String, b: Basis) -> void:
@@ -204,6 +210,8 @@ func sit() -> void:
 func stand() -> void:
 	super()
 	if state != null and state.profile.leg and state.profile.long: _fixed_knee(Vector3(0.05 if state.profile.side == "L" else -0.05, -1.0, 0.24))
+	elif not foot_lift.is_empty():   # de dikke zool staat op de vloer, dus de knie iets gebogen
+		var s: String = state.profile.side; var hip: Vector3 = pose.pos("upperleg01." + s); pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, pose.rest_pos("foot." + s) + Vector3(0, float(foot_lift[s]), 0.035), hip + Vector3(0, -0.4, 1.0)); pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
 
 func _long_seat(k: float) -> Vector3:
 	var x: float = 1.0 if state.profile.side == "L" else -1.0; return Vector3(x * lerpf(0.12, 0.20, k), lerpf(-0.22, 0.14, k), 1.0)
@@ -222,7 +230,7 @@ func _process(delta: float) -> void:
 	if state == null:
 		return
 	moves.pre(delta)
-	if arm_pose == ArmPose.SLING and (walking() or _trans < 1.0):
+	if arm_pose == ArmPose.SLING and not state.profile.leg:
 		_wrist_to = _target(arm_pose); _wrist_now = _wrist_to if _arm_t >= 1.0 else _wrist_now
 	if _arm_t < 1.0:
 		_arm_t = minf(1.0, _arm_t + delta / 1.1); _wrist_now = _wrist_from.lerp(_wrist_to, smoothstep(0.0, 1.0, _arm_t))
@@ -396,9 +404,11 @@ var _walker: WalkerView
 
 func _update_walker() -> void:
 	if _walker != null: _walker.queue_free(); _walker = null
+	foot_lift = {}
 	if state.profile.leg and state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"):
 		_walker = WalkerView.build(state.profile, cast_view); limb.add_child(_walker)
 	elif state.profile.leg and state.cast.state.sole: _walker = WalkerView.build(state.profile, cast_view, true); limb.add_child(_walker)
+	if _walker != null: foot_lift = {state.profile.side: clampf((meshes["schoenen"] as MeshInstance3D).mesh.get_aabb().position.y - _walker.lowest, 0.0, 0.06) if meshes.has("schoenen") else 0.03}
 
 ## Krukken tonen als de patient ze heeft (eigen of geleend).
 func update_crutches() -> void:
@@ -486,7 +496,7 @@ func _gait() -> void:
 			pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
 		elif load_foot:   # het zere been mag mee steunen: voet neerzetten tussen de krukken
 			var bf: Vector2 = st.call(fposmod(_phase + (0.5 if g["omenom"] else 0.47), 1.0), reach - 0.20, reach - 0.20 - L, 0.045)
-			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x, an.y + 0.012 + bf.y, an.z + bf.x), hip + Vector3(x * 0.05, -0.4, 1.0))
+			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x, an.y + maxf(0.012, float(foot_lift.get(s, 0.0))) + bf.y, an.z + bf.x), hip + Vector3(x * 0.05, -0.4, 1.0))
 			if state.profile.long: _fixed_knee(Vector3(x * 0.04, -1.0, bf.x * 0.8))
 			_bend_joint("foot." + s)
 		else:   # zere been blijft van de grond

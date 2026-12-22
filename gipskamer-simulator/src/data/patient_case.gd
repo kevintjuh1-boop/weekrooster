@@ -12,6 +12,7 @@ extends Resource
 @export var occupation: String
 @export var social: String
 @export var handedness: String
+@export var lines: Dictionary = {}               ## eigen antwoorden per gespreksonderwerp (Identity)
 @export_multiline var mechanism: String
 @export_multiline var story: String           ## eigen antwoord op "Wat is er gebeurd?"
 @export var history: PackedStringArray

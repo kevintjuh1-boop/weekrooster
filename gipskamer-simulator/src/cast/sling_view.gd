@@ -21,6 +21,8 @@ var strap: MeshInstance3D
 var _settle: float = 3.0
 var _elbow: Vector3
 var _hand: Vector3
+var _thick: PackedFloat32Array = PackedFloat32Array()   ## dikte van de onderarm met verband per strook, zodat de doek echt aansluit
+var _age: int = 0
 var _goal: PackedVector3Array = PackedVector3Array()
 var _tris: PackedInt32Array = PackedInt32Array()
 
@@ -54,6 +56,17 @@ func _side() -> float:
 func _measure() -> void:
 	var p: LimbProfile = actor.state.profile; var inv: Transform3D = actor.limb_xf()
 	_elbow = inv * p.joint_point(); _hand = inv * p.axis_point(p.t1)
+	_age += 1
+	if not _thick.is_empty() and _age % 40 != 0: return
+	_thick.resize(NU); var a0: Vector3 = p.joint_point(); var a1: Vector3 = p.axis_point(p.t1)
+	for i: int in NU:
+		var q: Vector3 = p.to_limb(a0.lerp(a1, _u(i))); var t: float = clampf(q.x, p.t0, p.t1); var r: float = 0.0
+		for k: int in 12:
+			var th: float = TAU * k / 12.0; r = maxf(r, (p.axis_point(t) + p.dir(th, t) * actor.cast_view.outer_radius(t, th) - (p.axis_point(t) + p.dir(q.y, t) * q.z)).length())
+		_thick[i] = clampf(r, 0.024, 0.075) + 0.004
+
+func _arm_r_at(s: float) -> float:
+	var f: float = clampf((s - _u(0)) / (_u(NU - 1) - _u(0)), 0.0, 1.0) * (NU - 1); var i: int = mini(int(f), NU - 2); return lerpf(_thick[i], _thick[i + 1], f - i)
 
 ## Plek naast de hals waar punt i hoort: 0 = borstzijde over de schouder van de aangedane zijde, 1 = voorzijde over de andere schouder.
 func neck_point(i: int) -> Vector3:
@@ -92,7 +105,7 @@ func _u(i: int) -> float:
 ## Doelvorm: van punt 0 langs de borstzijde omlaag, onder de onderarm door en aan de voorzijde omhoog naar punt 1.
 func _shape(i: int, j: int, f: Array[Vector3]) -> Vector3:
 	var uu: float = _u(i); var c: Vector3 = _elbow + (_hand - _elbow) * uu; var g: float = float(i) / (NU - 1) - 0.5; var v: float = float(j) / (NV - 1)
-	var r: float = lerpf(0.061, 0.053, clampf(uu, 0.0, 1.0)); var deep: float = r + 0.024 + 0.006 * sin(uu * 19.0)
+	var r: float = _thick[i]; var deep: float = r + 0.023 + 0.0015 * sin(uu * 19.0)
 	var a: Vector3 = c - f[1] * r + Vector3(0, 0.022, 0); var b: Vector3 = c + f[1] * r + Vector3(0, 0.022, 0)
 	if v < 0.38:
 		var k: float = v / 0.38; var p0: Vector3 = corner[0] + f[0] * g * lerpf(0.034, 0.05, k)
@@ -125,8 +138,8 @@ func _process(delta: float) -> void:
 	var c: Transform3D = _chest(); var w: Vector3 = c.affine_inverse() * (actor.limb_xf() * actor.state.profile.axis_point(actor.state.profile.t_wrist))
 	var worn: bool = attached[0] and attached[1]; var busy: bool = actor.walking() or actor._trans < 1.0
 	if worn and not busy and w.distance_to(_wrist0) > 0.008: _settle = maxf(_settle, 0.8)
-	if worn and (busy or _settle < 0.0) and _wrist0 != Vector3.ZERO:
-		transform = c * _chest0.affine_inverse(); return
+	if worn and (busy or _settle < 0.0) and w.distance_to(_wrist0) < 0.008:   # hangt de arm intussen anders, dan rekenen we door, ook onder het lopen
+		_settle = -1.0; transform = c * _chest0.affine_inverse(); return   # eenmaal omgehangen zit alles vast aan de borst
 	if not transform.is_equal_approx(Transform3D.IDENTITY): _rebase(transform)   # verder rekenen vanaf waar de doek nu echt hangt
 	_settle -= delta; transform = Transform3D.IDENTITY; _step(1.0 / 60.0); _chest0 = c; _wrist0 = w
 
@@ -179,7 +192,7 @@ func _simulate(delta: float) -> void:
 					var zmin: float = c.z + rz * sqrt(q)
 					if pts[k].z < zmin and pts[k].z > c.z - 0.02:
 						pts[k].z = zmin
-			var s: float = clampf((pts[k] - _elbow).dot(ax) / L2, -0.12, 1.02); var c: Vector3 = _elbow + ax * s; var d: Vector3 = pts[k] - c; var r: float = lerpf(0.055, 0.050, s)
+			var s: float = clampf((pts[k] - _elbow).dot(ax) / L2, -0.12, 1.02); var c: Vector3 = _elbow + ax * s; var d: Vector3 = pts[k] - c; var r: float = _arm_r_at(s) - 0.002
 			if d.length_squared() < r * r:
 				pts[k] = c + d.normalized() * r
 		_stack()

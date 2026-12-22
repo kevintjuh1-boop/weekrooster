@@ -17,6 +17,8 @@ var _head_q: Quaternion = Quaternion.IDENTITY
 var _head_base: Quaternion
 var _talk: float = 0.0
 var hair_tint: Color = Color.WHITE
+var foot_lift: Dictionary = {}           ## extra hoogte onder een voet ("L"/"R"), bijvoorbeeld door een dikke zool
+var hair_own: Color = Color(0, 0, 0, 0)  ## eigen haarkleur van deze persoon (Identity); doorzichtig = die van het model
 var cloth_tint: Color = Color.WHITE
 var outfit: Dictionary = {}            ## kleding uit Wardrobe; leeg = vast per model
 var sitting: bool = false
@@ -73,7 +75,7 @@ func _materials() -> void:
 		if src == null:
 			continue
 		if n == "haar":
-			var hm: ShaderMaterial = ShaderMaterial.new(); hm.shader = load("res://src/patient/hair.gdshader"); hm.set_shader_parameter("strands", load("res://assets/textures/haar_pluk.png")); hair_color = src.albedo_color * hair_tint; hm.set_shader_parameter("tint", hair_color); mi.material_override = hm; continue
+			var hm: ShaderMaterial = ShaderMaterial.new(); hm.shader = load("res://src/patient/hair.gdshader"); hm.set_shader_parameter("strands", load("res://assets/textures/haar_pluk.png")); hair_color = hair_own if hair_own.a > 0.0 else src.albedo_color * hair_tint; hm.set_shader_parameter("tint", hair_color); mi.material_override = hm; continue
 		if n == "ogen":
 			var em: ShaderMaterial = ShaderMaterial.new(); em.shader = load("res://src/patient/eye.gdshader"); em.set_shader_parameter("albedo_tex", _tex(mi)); mi.material_override = em; continue
 		var m: BaseMaterial3D = src.duplicate(); m.vertex_color_use_as_albedo = false
@@ -98,7 +100,7 @@ static var _brow_tex: Dictionary = {}
 
 ## Wenkbrauwen iets donkerder dan het haar, ook bij wit haar.
 func _brow_color() -> Color:
-	var h: MeshInstance3D = meshes.get("haar"); var c: Color = (h.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color * hair_tint if h != null else hair_color
+	var h: MeshInstance3D = meshes.get("haar"); var c: Color = hair_own if hair_own.a > 0.0 else (h.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color * hair_tint if h != null else hair_color
 	return Color(minf(c.r, 0.40), minf(c.g, 0.38), minf(c.b, 0.36)).darkened(0.42)
 
 ## De brontextuur is bijna zwart; alleen de vorm (dekking) gebruiken, de kleur komt van het haar.
@@ -224,7 +226,7 @@ func _gait() -> void:
 		else:
 			var k: float = (ph - 0.58) / 0.42; z = lerpf(-0.30, 0.29, smoothstep(0.0, 1.0, k)); up = 0.05 * (1.0 - k) + 0.075 * sin(k * PI); pitch = lerpf(0.55, -0.30, k)
 		var hip: Vector3 = pose.pos("upperleg01." + s)
-		pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * float(manner["breed"]), an.y + up, an.z + z), hip + Vector3(x * 0.05, -0.4, 1.0))
+		pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * float(manner["breed"]), an.y + up + float(foot_lift.get(s, 0.0)), an.z + z), hip + Vector3(x * 0.05, -0.4, 1.0))
 		var toe: Vector3 = (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized().rotated(Vector3.RIGHT, pitch)
 		pose.aim("foot." + s, "toe2-1." + s, toe)
 		var sw: float = -sin((_phase + (0.0 if s == "L" else 0.5)) * TAU + 1.3) * 0.32 * float(manner["zwaai"])

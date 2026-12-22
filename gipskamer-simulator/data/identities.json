@@ -1,0 +1,764 @@
+{
+ "namen": {
+  "nl_v_oud": [
+   "Ria",
+   "Els",
+   "Truus",
+   "Anneke",
+   "Joke",
+   "Marijke",
+   "Greet",
+   "Willy",
+   "Ineke",
+   "Hennie",
+   "Tineke",
+   "Corrie",
+   "Wilma",
+   "Ans",
+   "Gerda",
+   "Annie",
+   "Hanneke",
+   "Riet",
+   "Lenie",
+   "Marja",
+   "Nel",
+   "Yvonne",
+   "Trudy",
+   "Jannie"
+  ],
+  "nl_m_oud": [
+   "Henk",
+   "Jan",
+   "Kees",
+   "Piet",
+   "Gerrit",
+   "Wim",
+   "Theo",
+   "Cor",
+   "Ton",
+   "Jaap",
+   "Harrie",
+   "Dick",
+   "Joop",
+   "Bert",
+   "Hans",
+   "Rinus",
+   "Siem",
+   "Klaas",
+   "Frans",
+   "Leo",
+   "Arie",
+   "Sjaak",
+   "Nico",
+   "Fred"
+  ],
+  "nl_v": [
+   "Sanne",
+   "Lisa",
+   "Anouk",
+   "Femke",
+   "Lotte",
+   "Iris",
+   "Naomi",
+   "Joëlle",
+   "Eva",
+   "Romy",
+   "Maud",
+   "Britt",
+   "Demi",
+   "Kim"
+  ],
+  "nl_m": [
+   "Daan",
+   "Tim",
+   "Lars",
+   "Bram",
+   "Jesse",
+   "Niels",
+   "Ruben",
+   "Thijs",
+   "Stijn",
+   "Koen",
+   "Sven",
+   "Luuk",
+   "Rick",
+   "Joris",
+   "Mees",
+   "Wouter",
+   "Jelle",
+   "Floris",
+   "Teun",
+   "Bas"
+  ],
+  "nl_meisje": [
+   "Noor",
+   "Emma",
+   "Julia",
+   "Saar",
+   "Tess",
+   "Fenna",
+   "Lieke",
+   "Evi",
+   "Sophie",
+   "Roos",
+   "Yara",
+   "Liv",
+   "Olivia",
+   "Nina",
+   "Jasmijn",
+   "Isa",
+   "Zoë",
+   "Fleur"
+  ],
+  "nl_jongen": [
+   "Sem",
+   "Finn",
+   "Luca",
+   "Levi",
+   "Milan",
+   "Bram",
+   "Noah",
+   "Jens",
+   "Mats",
+   "Guus",
+   "Tijn",
+   "Siem",
+   "Boaz",
+   "Owen",
+   "Hugo",
+   "Jip",
+   "Morris",
+   "Dex"
+  ],
+  "carib_v": [
+   "Sanne",
+   "Naomi",
+   "Chantal",
+   "Shanice",
+   "Jaïra",
+   "Rochelle",
+   "Xaviera",
+   "Gwen",
+   "Denise",
+   "Melissa",
+   "Farah",
+   "Joy",
+   "Amara",
+   "Esther",
+   "Zoë",
+   "Priscilla"
+  ],
+  "oost_m": [
+   "Amir",
+   "Mehmet",
+   "Karim",
+   "Yusuf",
+   "Hassan",
+   "Reza",
+   "Said",
+   "Ibrahim",
+   "Mustafa",
+   "Omar",
+   "Bilal",
+   "Farid",
+   "Khalid",
+   "Emre",
+   "Nabil",
+   "Samir",
+   "Murat",
+   "Rachid"
+  ]
+ },
+ "achternamen": {
+  "nl": [
+   "de Vries",
+   "van Dijk",
+   "Bakker",
+   "Visser",
+   "Smit",
+   "Meijer",
+   "Mulder",
+   "Bos",
+   "Vos",
+   "Peters",
+   "Hendriks",
+   "Dekker",
+   "Brouwer",
+   "de Wit",
+   "Dijkstra",
+   "Smits",
+   "de Graaf",
+   "van der Meer",
+   "van Leeuwen",
+   "Kok",
+   "Jacobs",
+   "Vermeulen",
+   "van den Heuvel",
+   "van der Veen",
+   "Schouten",
+   "van Beek",
+   "Willems",
+   "Hoekstra",
+   "Koster",
+   "Prins",
+   "Postma",
+   "Verhoeven",
+   "Kuipers",
+   "Veenstra",
+   "Kramer",
+   "van Dam",
+   "Driessen",
+   "Timmermans",
+   "Hermans",
+   "Wolters"
+  ],
+  "carib": [
+   "de Wit",
+   "Pinas",
+   "Martina",
+   "Wijngaarde",
+   "Kartosen",
+   "Winter",
+   "Cairo",
+   "Rosalia",
+   "Blijd",
+   "Zeefuik",
+   "Amoah",
+   "Mensah",
+   "van Dijk",
+   "Maduro",
+   "Pengel",
+   "Codrington",
+   "Bakker"
+  ],
+  "oost": [
+   "Rahimi",
+   "Yilmaz",
+   "Demir",
+   "Kaya",
+   "El Amrani",
+   "Bouzid",
+   "Hosseini",
+   "Karimi",
+   "Aydin",
+   "Benali",
+   "Haddad",
+   "Özturk",
+   "Çelik",
+   "Azizi",
+   "Amrani",
+   "Şahin"
+  ]
+ },
+ "werk": {
+  "jong": [
+   [
+    "Pakketbezorger",
+    "Ik ben pakketbezorger. Als ik niet kan rijden en sjouwen, heb ik geen inkomen."
+   ],
+   [
+    "Grafisch ontwerper",
+    "Ik ben grafisch ontwerper. Ik heb over twee weken een deadline, dus typen moet echt kunnen."
+   ],
+   [
+    "Kok in een restaurant",
+    "Ik ben kok. Staan, tillen en snijden, de hele avond door."
+   ],
+   [
+    "Verpleegkundige",
+    "Ik ben zelf verpleegkundige. Nu lig ik eens aan de andere kant, dat is gek."
+   ],
+   [
+    "Student, bijbaan in de supermarkt",
+    "Ik studeer nog, en ik vul vakken in de supermarkt."
+   ],
+   [
+    "Kapper",
+    "Ik ben kapper. Ik sta de hele dag en ik heb allebei mijn handen nodig."
+   ],
+   [
+    "Leraar op een basisschool",
+    "Ik sta voor groep 4. Die kinderen vinden dit straks geweldig interessant."
+   ],
+   [
+    "Timmerman",
+    "Ik ben timmerman. Zonder goede handen en benen begin ik niks."
+   ],
+   [
+    "Barista",
+    "Ik werk in een koffietentje. De hele dag kopjes en melkkannetjes, dus dat wordt lastig."
+   ],
+   [
+    "Programmeur, werkt vaak thuis",
+    "Ik ben programmeur. Ik kan thuis werken, dat scheelt."
+   ],
+   [
+    "Sportinstructeur",
+    "Ik geef les in de sportschool. Dit is wel een beetje pijnlijk, in alle opzichten."
+   ],
+   [
+    "Conducteur bij het spoor",
+    "Ik ben conducteur. Een rijdende trein en één goede kant, dat wordt niks."
+   ]
+  ],
+  "midden": [
+   [
+    "Automonteur",
+    "Ik ben automonteur. Ik sta de hele dag, en we hebben het druk."
+   ],
+   [
+    "Buschauffeur",
+    "Ik rijd op de bus. Zo mag ik natuurlijk niet achter het stuur."
+   ],
+   [
+    "Eigenaar van een groentewinkel",
+    "Ik heb een eigen groentewinkel. Kratten sjouwen doet niemand anders."
+   ],
+   [
+    "Magazijnmedewerker",
+    "Ik werk in het magazijn. Tillen, lopen, orders verzamelen."
+   ],
+   [
+    "Boekhouder",
+    "Ik ben boekhouder. Zittend werk, dus daar heb ik geluk mee."
+   ],
+   [
+    "Schilder",
+    "Ik ben schilder. Ladder op, ladder af. Dat zie ik nu even niet gebeuren."
+   ],
+   [
+    "Docent wiskunde",
+    "Ik geef wiskunde. Dan maar een tijdje zittend achter het bord."
+   ],
+   [
+    "Schoonmaker, twee adressen",
+    "Ik maak schoon op twee kantoren. Als ik niet werk, verdien ik niets."
+   ],
+   [
+    "Taxichauffeur",
+    "Ik rijd taxi. Zonder rijden geen geld, zo simpel is het."
+   ],
+   [
+    "Elektricien",
+    "Ik ben elektricien. De ene dag in de kruipruimte, de andere op een ladder."
+   ]
+  ],
+  "ouder": [
+   [
+    "Bibliothecaresse (32 uur)",
+    "Ik werk in de bibliotheek. Boeken terugzetten kan toch wel rustig aan, dacht ik zo?"
+   ],
+   [
+    "Bloemist (16 uur)",
+    "Ik sta nog twee dagen in de bloemenwinkel. Zittend werk is daar niet."
+   ],
+   [
+    "Doktersassistente",
+    "Ik ben doktersassistente. Ik weet hoe het hoort, maar nu ik zelf aan de beurt ben..."
+   ],
+   [
+    "Medewerker in de thuiszorg",
+    "Ik werk in de thuiszorg. Nu heb ik straks zelf hulp nodig, stel je voor."
+   ],
+   [
+    "Administratief medewerker",
+    "Ik doe de administratie bij een transportbedrijf. Zittend, dus dat valt mee."
+   ],
+   [
+    "Conciërge op een school",
+    "Ik ben conciërge. Ik loop de hele dag trappen op en af."
+   ],
+   [
+    "Verkoopster in een kledingwinkel",
+    "Ik sta in een kledingwinkel. De hele dag op de been."
+   ],
+   [
+    "Kleuterjuf",
+    "Ik ben kleuterjuf. Stilzitten bestaat daar niet."
+   ]
+  ],
+  "pensioen_m": [
+   [
+    "Gepensioneerd bouwvakker",
+    "Vijfendertig jaar in de bouw gezeten. Nu met pensioen, maar stilzitten kan ik niet."
+   ],
+   [
+    "Gepensioneerd vrachtwagenchauffeur",
+    "Heel Europa door gereden. Nu ben ik met pensioen en val ik in mijn eigen huis."
+   ],
+   [
+    "Gepensioneerd leraar",
+    "Ik was leraar. Nu geef ik nog een beetje bijles aan de buurkinderen."
+   ],
+   [
+    "Gepensioneerd boer",
+    "Ik heb mijn leven lang koeien gemolken. Mijn zoon heeft het bedrijf nu, maar ik help elke dag."
+   ],
+   [
+    "Gepensioneerd postbode",
+    "Veertig jaar post bezorgd, nooit gevallen. En dan nu dit."
+   ],
+   [
+    "Gepensioneerd, vrijwilliger bij de voetbalclub",
+    "Ik ben met pensioen, maar ik kalk nog elke zaterdag de lijnen op het veld."
+   ]
+  ],
+  "pensioen_v": [
+   [
+    "Gepensioneerd verpleegkundige",
+    "Ik was verpleegkundige, nog van de oude stempel. Ik ken het klappen van de zweep."
+   ],
+   [
+    "Gepensioneerd, past op de kleinkinderen",
+    "Ik ben met pensioen, maar ik pas twee dagen op de kleinkinderen. Dat is topsport."
+   ],
+   [
+    "Gepensioneerd naaister",
+    "Ik was naaister. Ik doe nog altijd kleine reparaties voor de buurt."
+   ],
+   [
+    "Gepensioneerd, vrijwilliger in het buurthuis",
+    "Ik schenk koffie in het buurthuis. Ze missen me nu al, denk ik."
+   ],
+   [
+    "Gepensioneerd winkelier",
+    "Wij hadden een kaaswinkel. Veertig jaar op de been geweest."
+   ]
+  ]
+ },
+ "thuis": {
+  "jong": [
+   [
+    "Woont met twee huisgenoten, tweede verdieping zonder lift",
+    "Ik woon met twee huisgenoten op de tweede verdieping. Geen lift, dus die trap wordt wat.",
+    "Het went. Mijn huisgenoten doen de boodschappen, en ik kook met één oog op de klok."
+   ],
+   [
+    "Woont samen, derde verdieping zonder lift",
+    "Ik woon samen, dus er is hulp. Wel drie trappen op.",
+    "Het went. Ik krijg veel hulp thuis, en ik heb alle series nu wel gezien."
+   ],
+   [
+    "Woont alleen in een studio met lift",
+    "Ik woon alleen, in een studio. Er is gelukkig een lift.",
+    "Alleen is het soms lastig, maar mijn buurvrouw springt bij."
+   ],
+   [
+    "Woont nog bij zijn of haar ouders",
+    "Ik woon nog bij mijn ouders. Mijn moeder zit nu in de wachtkamer, denk ik.",
+    "Goed. Mijn moeder verwent me, dat zeg ik er eerlijk bij."
+   ],
+   [
+    "Woont samen, met een baby van acht maanden",
+    "Wij hebben een baby van acht maanden. Hoe ik die moet optillen, geen idee.",
+    "Zwaar. De baby optillen lukt bijna niet, dus dat doet mijn partner."
+   ]
+  ],
+  "midden": [
+   [
+    "Woont met partner en drie kinderen",
+    "Ik woon met mijn partner en drie kinderen. Rust is er bij ons niet zoveel.",
+    "Goed. De kinderen willen de hele tijd helpen, dat is lief en vermoeiend."
+   ],
+   [
+    "Gescheiden, om de week twee kinderen thuis",
+    "Ik ben gescheiden, en om de week zijn de kinderen bij mij. Dan moet er gewoon gekookt worden.",
+    "Het gaat. De oudste kan nu pannenkoeken bakken."
+   ],
+   [
+    "Woont alleen in een benedenwoning",
+    "Ik woon alleen, maar wel gelijkvloers. Dat is nu een voordeel.",
+    "Rustig. Mijn broer komt om de dag even langs."
+   ],
+   [
+    "Woont met partner, eengezinswoning met trap",
+    "We hebben een gewoon rijtjeshuis. De slaapkamer en de douche zijn boven.",
+    "Het went. We hebben beneden een bed gezet, dat scheelt."
+   ]
+  ],
+  "ouder": [
+   [
+    "Woont alleen, bovenwoning; dochter in de buurt",
+    "Ik woon alleen, op de eerste verdieping. Mijn dochter kan 's avonds koken, maar ik wil eigenlijk niemand tot last zijn.",
+    "Het went. Mijn dochter helpt met aankleden en koken."
+   ],
+   [
+    "Woont met partner, slaapkamer beneden",
+    "Mijn partner is er, maar die heeft een slecht hart en kan mij niet ondersteunen. De slaapkamer is wel beneden.",
+    "Het gaat. Ik zit veel, en er wordt voor me gekookt."
+   ],
+   [
+    "Woont met partner, die slecht ter been is",
+    "Mijn partner is zelf slecht ter been. Ik doe altijd de boodschappen en de tuin.",
+    "Best. We helpen elkaar, met zijn tweeën zijn we samen één heel mens."
+   ],
+   [
+    "Woont alleen in een aanleunwoning met alarmknop",
+    "Ik heb een aanleunwoning. Er zit een knop om hulp te roepen, dus dat zit wel goed.",
+    "Goed hoor. Beneden eten ze samen, dus ik kom niets tekort."
+   ],
+   [
+    "Woont alleen in een boerderij buiten het dorp",
+    "Ik woon alleen, een eind buiten het dorp. De buren zijn een kilometer verderop.",
+    "Het gaat. De buren brengen eten, die zijn goud waard."
+   ]
+  ]
+ },
+ "zorgen": {
+  "jong": [
+   [
+    "Hoelang ik niet kan werken. En of ik straks nog kan voetballen.",
+    "Dat ik er een beetje mee vooruit kan. Stilzitten is niks voor mij."
+   ],
+   [
+    "Mijn deadlines. En of ik weer kan klimmen.",
+    "Dat ik er zo min mogelijk last van heb met werken."
+   ],
+   [
+    "Ik heb over een maand een vakantie geboekt. Kan dat nog?",
+    "Dat ik snel weer mag bewegen. En dat ik mee op vakantie kan."
+   ],
+   [
+    "Dat ik mijn dansgroep in de steek laat. We hebben bijna een optreden.",
+    "Dat het goed geneest. Dan maar iets langer, als ik straks weer kan dansen."
+   ],
+   [
+    "Of ik mijn huur kan betalen als ik niet werk.",
+    "Dat ik zo snel mogelijk weer aan de slag kan, zonder het erger te maken."
+   ]
+  ],
+  "midden": [
+   [
+    "Mijn werk. Er is niemand die het zomaar overneemt.",
+    "Dat ik mezelf kan redden, en dat ik weet waar ik aan toe ben."
+   ],
+   [
+    "Dat ik de kinderen niet kan brengen en halen.",
+    "Dat het praktisch is. Ik moet door, met het gezin."
+   ],
+   [
+    "Dat ik er last van blijf houden, en dit werk niet kan volhouden tot mijn pensioen.",
+    "Dat het stevig zit. En dat u eerlijk zegt hoelang het duurt."
+   ]
+  ],
+  "ouder": [
+   [
+    "Of ik straks mezelf nog wel kan redden. Aankleden, de trap, koken...",
+    "Als het maar niet te veel in de weg zit bij het slapen. En ik moet mezelf kunnen aankleden."
+   ],
+   [
+    "Dat ik nog een keer val. Daar ben ik nu toch bang voor.",
+    "Dat het licht is. Zo sterk ben ik niet meer."
+   ],
+   [
+    "Mijn tuin. En wie er voor thuis zorgt als ik niks mag.",
+    "Doe maar wat het stevigst is. En dat ik er een jas overheen krijg."
+   ],
+   [
+    "Dat ik niet meer op de kleinkinderen kan passen.",
+    "Dat ik snel weer iets voor een ander kan doen. Stilzitten maakt me ongelukkig."
+   ]
+  ]
+ },
+ "extra": {
+  "jong": [
+   [
+    "",
+    "",
+    "Nee, niks. En ook geen allergieën voor zover ik weet."
+   ],
+   [
+    "Astma",
+    "Pufjes",
+    "Alleen pufjes voor mijn astma. Verder niks."
+   ],
+   [
+    "Hooikoorts",
+    "Hooikoortstabletten",
+    "Iets tegen hooikoorts, alleen in het voorjaar."
+   ],
+   [
+    "Schildklier werkt te traag",
+    "Schildkliertabletten",
+    "Elke ochtend een pilletje voor mijn schildklier."
+   ]
+  ],
+  "ouder": [
+   [
+    "Hoge bloeddruk",
+    "Bloeddrukpil",
+    "Een pilletje voor de bloeddruk."
+   ],
+   [
+    "Hoog cholesterol",
+    "Cholesterolverlager",
+    "Iets voor mijn cholesterol, 's avonds."
+   ],
+   [
+    "Maagklachten",
+    "Maagbeschermer",
+    "Een maagbeschermer. Van gewone pijnstillers krijg ik last."
+   ],
+   [
+    "Schildklier werkt te traag",
+    "Schildkliertabletten",
+    "Elke ochtend iets voor mijn schildklier."
+   ],
+   [
+    "Slijtage in de knieën",
+    "Pijnstiller zo nodig",
+    "Af en toe een pijnstiller voor mijn knieën."
+   ],
+   [
+    "",
+    "",
+    "Nee, ik slik helemaal niets. Daar ben ik best trots op."
+   ]
+  ]
+ },
+ "kind": [
+  [
+   "Ik zit op turnen, en ik kan bijna een salto.",
+   "Dat ik niet meer mag turnen."
+  ],
+  [
+   "Ik zit op voetbal. Ik ben keeper.",
+   "Dat ik zaterdag niet mag keepen."
+  ],
+  [
+   "Ik zit op zwemmen, voor mijn C-diploma.",
+   "Dat ik niet mag afzwemmen. Bijna had ik hem!"
+  ],
+  [
+   "Ik zit op judo. Ik heb de gele band.",
+   "Dat ik niet mee mag naar het toernooi."
+  ],
+  [
+   "Ik speel gitaar. Ik ken al drie liedjes.",
+   "Dat ik mijn gitaar niet kan spelen met optreden."
+  ],
+  [
+   "Ik teken heel veel. Vooral draken.",
+   "Of ik nog kan tekenen. Ik ben bezig met een heel groot kasteel."
+  ],
+  [
+   "Ik zit op scouting. We gaan op kamp!",
+   "Dat ik niet mee mag op kamp."
+  ],
+  [
+   "Ik zit op paardrijden. Mijn pony heet Flip.",
+   "Wie er nu voor mijn pony zorgt."
+  ]
+ ],
+ "personen": {
+  "ria_van_dijk": {
+   "kijk": "Vrouw, rond de 60",
+   "leeftijd": [
+    54,
+    70
+   ],
+   "voor": "nl_v_oud",
+   "achter": "nl",
+   "groep": "ouder",
+   "sekse": "v",
+   "vast": null
+  },
+  "henk_mulder": {
+   "kijk": "Oudere man",
+   "leeftijd": [
+    63,
+    80
+   ],
+   "voor": "nl_m_oud",
+   "achter": "nl",
+   "groep": "ouder",
+   "sekse": "m",
+   "vast": [
+    "Suikerziekte (type 2)",
+    "Metformine",
+    "Iets voor mijn bloedsuiker."
+   ]
+  },
+  "sanne_de_wit": {
+   "kijk": "Jonge vrouw",
+   "leeftijd": [
+    20,
+    36
+   ],
+   "voor": "carib_v",
+   "achter": "carib",
+   "groep": "jong",
+   "sekse": "v",
+   "vast": null
+  },
+  "daan_visser": {
+   "kijk": "Jonge man",
+   "leeftijd": [
+    18,
+    35
+   ],
+   "voor": "nl_m",
+   "achter": "nl",
+   "groep": "jong",
+   "sekse": "m",
+   "vast": null
+  },
+  "els_vermeer": {
+   "kijk": "Vrouw met broze botten",
+   "leeftijd": [
+    60,
+    76
+   ],
+   "voor": "nl_v_oud",
+   "achter": "nl",
+   "groep": "ouder",
+   "sekse": "v",
+   "vast": [
+    "Botontkalking",
+    "Tabletten tegen botontkalking",
+    "Iets voor mijn botten. En ik krijg snel blauwe plekken, moet u dat weten?"
+   ]
+  },
+  "amir_rahimi": {
+   "kijk": "Man, rond de 45",
+   "leeftijd": [
+    37,
+    56
+   ],
+   "voor": "oost_m",
+   "achter": "oost",
+   "groep": "midden",
+   "sekse": "m",
+   "vast": [
+    "Suikerziekte (type 2)",
+    "Metformine",
+    "Alleen iets voor suikerziekte."
+   ],
+   "zorgen": "Of ik mijn voet goed blijf voelen. Mijn suiker maakt mijn voeten al wat dof."
+  },
+  "noor_bakker": {
+   "kijk": "Meisje",
+   "leeftijd": [
+    8,
+    11
+   ],
+   "voor": "nl_meisje",
+   "achter": "nl",
+   "groep": "kind",
+   "sekse": "v",
+   "vast": null
+  },
+  "sem_jansen": {
+   "kijk": "Jongen",
+   "leeftijd": [
+    7,
+    10
+   ],
+   "voor": "nl_jongen",
+   "achter": "nl",
+   "groep": "kind",
+   "sekse": "m",
+   "vast": null
+  }
+ }
+}

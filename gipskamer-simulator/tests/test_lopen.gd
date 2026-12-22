@@ -1,13 +1,14 @@
 extends SceneTree
 ## Lopen zonder schokken: krukken, handen en draagdoek moeten ieder beeld vloeiend meebewegen. Headless.
 var bad: int = 0
+var who: String = ""
 func ok(c: bool, t: String) -> void:
 	print(("  ok   " if c else "  FOUT ") + t); bad += 0 if c else 1
 func _initialize() -> void:
 	await process_frame
-	var only: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
-	for k: Array in [[&"els_vermeer", &"krukken", 3], [&"daan_visser", &"krukken", 4, "geoefend"], [&"amir_rahimi", &"krukken", 5, "zool"], [&"daan_visser", &"krukken", 9, "zool"], [&"els_vermeer", &"krukken", 6, "geoefend"], [&"amir_rahimi", &"krukken", 7], [&"henk_mulder", &"mitella"], [&"henk_mulder", &"draagband"], [&"noor_bakker", &"mitella"]]:
-		if only != "" and only != String(k[1]): continue
+	var args: PackedStringArray = OS.get_cmdline_user_args(); var only: String = args[0] if not args.is_empty() else ""; who = args[1] if args.size() > 1 else ""   # hulpmiddel en eventueel een persoon, om delen naast elkaar te draaien
+	for k: Array in [[&"els_vermeer", &"krukken", 3], [&"daan_visser", &"krukken", 4, "geoefend"], [&"amir_rahimi", &"krukken", 5, "zool"], [&"daan_visser", &"krukken", 9, "zool"], [&"els_vermeer", &"krukken", 6, "geoefend"], [&"amir_rahimi", &"krukken", 7], [&"henk_mulder", &"mitella"], [&"henk_mulder", &"draagband"], [&"noor_bakker", &"mitella"], [&"ria_van_dijk", &"sling"], [&"sanne_de_wit", &"schouderimmobilizer"], [&"ria_van_dijk", &"draagband"], [&"sem_jansen", &"draagband"]]:
+		if only != "" and only != String(k[1]) or who != "" and who != String(k[0]): continue
 		var s: PatientState = PatientState.create(GameDatabase.patient_case(k[0]), k[2] if k.size() > 2 else 3); s.aid = k[1]; var a: PatientActor = PatientActor.new(); root.add_child(a); a.setup(s); a.stand(); a.set_process(false)
 		if k.size() > 3:
 			s.pain = 0.2; s.aid_hours = 200.0
@@ -47,4 +48,31 @@ func _initialize() -> void:
 		else:
 			print("       manier: %s%s, stap %.2f m, tempo %.2f m/s, %.1f s onderweg" % [a.gait["soort"], " om en om" if a.gait["omenom"] else "", a.gait["stap"], a.gait["tempo"], (there - 60) / 60.0]); ok(there > 0, "komt aan"); ok(hold < 0.06, "%s: handen blijven aan de greep (%.0f mm)" % [k[0], hold * 1000.0])
 		a.free()
+	if only != "krukken": worn(only)
 	print("lopen: %s" % ("GESLAAGD" if bad == 0 else "MISLUKT")); quit(mini(bad, 1))
+
+## Zoals in het spel: gips om, hulpmiddel om, opstaan, weglopen, bochten en weer zitten. De doek moet de arm blijven dragen.
+func worn(only: String) -> void:
+	for k: Array in [[&"ria_van_dijk", &"mitella"], [&"sem_jansen", &"mitella"], [&"henk_mulder", &"sling"], [&"sanne_de_wit", &"schouderimmobilizer"], [&"ria_van_dijk", &"collar_cuff"], [&"sanne_de_wit", &"draagband"], [&"henk_mulder", &"draagband"]]:
+		if only != "" and only != String(k[1]) or who != "" and who != String(k[0]): continue
+		var s: PatientState = PatientState.create(GameDatabase.patient_case(k[0]), 3); s.fracture.reduce(0.9, 2.0); Trajectories.apply_cast(s, "A"); s.finish_cast(); s.aid = k[1]
+		var a: PatientActor = PatientActor.new(); root.add_child(a); a.setup(s); a.set_process(false); var sl: SlingView = SlingView.create(k[1]); sl.attach(a, k[1], true); sl.set_process(false)
+		var foam: bool = sl is FoamSlingView; var p: LimbProfile = s.profile; var dt: float = 1.0 / 60.0; var first: PackedVector3Array = PackedVector3Array(); var drift: float = 0.0; var sag: float = -1.0; var into: float = 0.0; var there: int = -1; var at: int = 0
+		for f: int in 900:
+			if f == 90: a.transition(a.stand)
+			if f == 170: a.walk([Vector3(0, 0, 0.8), Vector3(0.9, 0, 1.2), Vector3(0.4, 0, 0.2)] as Array[Vector3])
+			if f > 171 and not a.walking() and there < 0: there = f; a.transition(a.sit)
+			if there > 0 and f > there + 110: break
+			a._process(dt); sl._process(dt)
+			if f < 80 or f % 3 != 0: continue
+			var inv: Transform3D = a.limb_xf().affine_inverse() * sl.transform; var now: PackedVector3Array = PackedVector3Array()
+			var src: PackedVector3Array = (sl as FoamSlingView).path if foam else sl.pts
+			for i: int in range(0, src.size(), 3 if foam else 7): now.append(inv * src[i])
+			if first.is_empty(): first = now
+			var low: float = INF   # afstand van de doek tot de onderkant van de onderarm
+			for i: int in now.size():
+				var l: Vector3 = p.to_limb(now[i])
+				if l.x > p.t_base + 0.01 and l.x < p.t_wrist: var g: float = l.z - a.cast_view.outer_radius(l.x, l.y); low = minf(low, g); into = maxf(into, -g)
+				if l.x > p.t0 - 0.02 and l.x < p.t1 and l.z < 0.12: var d: float = now[i].distance_to(first[i]); at = f if d > drift else at; drift = maxf(drift, d)
+			sag = maxf(sag, low)
+		ok(drift < 0.018, "%s met %s: bij de arm hoogstens %.1f mm verschoven (beeld %d)" % [k[0], k[1], drift * 1000.0, at]); ok(sag < 0.03, "       draagt de arm (ruimte %.1f mm)" % (sag * 1000.0)); ok(into < 0.004, "       steekt niet door het gips (%.1f mm)" % (into * 1000.0)); a.free()

@@ -297,6 +297,20 @@ func suite_vorm() -> void:
 		print("    ", id, " gewricht %.2f duim %.2f steun %.2f/%.2f" % [s.joint_mobility, s.thumb_mobility, s.support, k.support])
 
 ## Gesprekken: elk onderwerp en elke keuze geeft een geldig antwoord; waarden blijven binnen bereik.
+func suite_persoon() -> void:
+	for id: StringName in Session.CASES:
+		var names: Dictionary = {}; var ages: Dictionary = {}; var jobs: Dictionary = {}
+		for q: int in 60:
+			var c: PatientCase = CaseGenerator.generate(GameDatabase.patient_case(id), q * 13 + 5); var d: PatientCase = CaseGenerator.generate(GameDatabase.patient_case(id), q * 13 + 5)
+			names[c.patient_name] = true; ages[c.age] = true; jobs[c.occupation + str(c.lines.get("zorgen"))] = true
+			ok(c.patient_name == d.patient_name and c.age == d.age and c.lines == d.lines and c.birth_date == d.birth_date, "zelfde startgetal, zelfde persoon"); ok(c.age == 2026 - int(c.birth_date.right(4)), "geboortejaar past bij leeftijd")
+			if not String(c.id) in ["noor_bakker", "sem_jansen"]: ok(not (c.age >= 67 and not c.occupation.begins_with("Gepensioneerd")), "ouder dan 67 is met pensioen")
+		print("    %s: %d namen, %d leeftijden, %d achtergronden" % [id, names.size(), ages.size(), jobs.size()]); ok(names.size() > 45 and ages.size() >= 3 and jobs.size() >= 8, "genoeg verschillende mensen")
+		var p: PatientState = PatientState.create(CaseGenerator.generate(GameDatabase.patient_case(id), 91), 91); p.generated = true; var t: PatientDialogue = PatientDialogue.new(p); var hit: bool = false
+		for x: Dictionary in t.data["topics"]:
+			if x["id"] == "werk": hit = x["replies"][-1]["text"] == p.case_def.lines["werk"]
+		ok(hit, "patiënt vertelt over zijn eigen werk"); ok(PatientState.from_dict(JSON.parse_string(JSON.stringify(p.to_dict()))).case_def.patient_name == p.case_def.patient_name, "naam blijft na laden")
+
 func suite_gesprek() -> void:
 	var n: int = 0; var gaps: RegEx = RegEx.create_from_string("[%{}]|\\b(null|TODO)\\b")
 	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit", &"daan_visser", &"els_vermeer", &"amir_rahimi", &"noor_bakker", &"sem_jansen"]:
