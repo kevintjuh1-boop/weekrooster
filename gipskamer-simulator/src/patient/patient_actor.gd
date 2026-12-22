@@ -142,6 +142,11 @@ var arm_out: float = 0.25          ## hoe ver de elleboog van de romp af staat i
 
 func _target(p: ArmPose) -> Vector3:
 	var sh: Vector3 = pose.pos("upperarm01." + state.profile.side); var x: float = 1.0 if state.profile.side == "L" else -1.0
+	if lying and sitting:
+		match p:
+			ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.17, BED_HIP + 0.13, sh.z + 0.38)
+			ArmPose.RAISED: return Vector3(sh.x + x * 0.17, BED_HIP + 0.27, sh.z + 0.39)
+			ArmPose.LAP: return pose.pos("upperleg01." + state.profile.side) + Vector3(x * 0.055, 0.155, 0.13)
 	match p:
 		ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.23, 0.795, sh.z + 0.395)
 		ArmPose.RAISED: return Vector3(sh.x + x * 0.22, 0.955, sh.z + 0.40)
@@ -157,8 +162,11 @@ func _solve_leg() -> void:
 	var s: String = state.profile.side; var x: float = 1.0 if s == "L" else -1.0; var k: float = smoothstep(0.0, 1.0, _leg_k)
 	if sitting:
 		for n: String in ["upperleg01.", "lowerleg01."]: skeleton.set_bone_pose_rotation(pose.b(n + s), skeleton.get_bone_rest(pose.b(n + s)).basis.get_rotation_quaternion())
-		pose.aim("upperleg01." + s, "lowerleg01." + s, Vector3(x * 0.12, -0.03, 1.0).normalized().slerp(Vector3(x * 0.20, 0.05, 1.0).normalized(), k))
-		pose.aim("lowerleg01." + s, "foot." + s, Vector3(x * 0.01, -1.0, 0.06).normalized().slerp(Vector3(x * 0.14, -0.06, 1.0).normalized(), k))
+		if lying:   # knie op een kussen, onderbeen vrij boven het bed
+			pose.aim("upperleg01." + s, "lowerleg01." + s, Vector3(x * 0.10, -0.03, 1.0).normalized().slerp(Vector3(x * 0.15, 0.30, 1.0).normalized(), k))
+			pose.aim("lowerleg01." + s, "foot." + s, Vector3(x * 0.04, -0.07, 1.0).normalized().slerp(Vector3(x * 0.10, -0.02, 1.0).normalized(), k))
+		else: pose.aim("upperleg01." + s, "lowerleg01." + s, Vector3(x * 0.12, -0.03, 1.0).normalized().slerp(Vector3(x * 0.20, 0.05, 1.0).normalized(), k))
+		if not lying: pose.aim("lowerleg01." + s, "foot." + s, Vector3(x * 0.01, -1.0, 0.06).normalized().slerp(Vector3(x * 0.14, -0.06, 1.0).normalized(), k))
 		rest_arm(s)
 	if state.profile.long: _fixed_knee(_long_seat(k) if sitting else Vector3(x * 0.05, -1.0, 0.24))
 	_bend_joint("foot." + s)
@@ -214,6 +222,7 @@ func stand() -> void:
 		var s: String = state.profile.side; var hip: Vector3 = pose.pos("upperleg01." + s); pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, pose.rest_pos("foot." + s) + Vector3(0, float(foot_lift[s]), 0.035), hip + Vector3(0, -0.4, 1.0)); pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
 
 func _long_seat(k: float) -> Vector3:
+	if lying: return Vector3(0.10 if state.profile.side == "L" else -0.10, lerpf(0.06, 0.30, k), 1.0)
 	var x: float = 1.0 if state.profile.side == "L" else -1.0; return Vector3(x * lerpf(0.12, 0.20, k), lerpf(-0.22, 0.14, k), 1.0)
 
 ## Pols of enkel volgt het losse botstuk: zo ontstaat de zichtbare standsafwijking in de huid.
@@ -432,7 +441,8 @@ func _hold_crutches(delta: float) -> void:
 	crutches.mode("stoel" if sitting else "staan")
 	if sitting:   # tegen de stoel gezet, aan de vrije kant
 		var x: float = -1.0 if state.profile.side == "L" else 1.0
-		for i: int in 2: crutches.place(i, Vector3(x * (0.50 + 0.07 * i), 0.0, 0.10), Vector3(x * (0.40 + 0.07 * i), grip_height(), -0.22))
+		var o: float = 0.10 if lying else 0.0   # naast het bed staan ze rechter
+		for i: int in 2: crutches.place(i, Vector3(x * (0.50 + o + 0.07 * i), 0.0, 0.10), Vector3(x * (0.40 + o * 1.4 + 0.07 * i), grip_height(), -0.22))
 		return
 	grip = move_toward(grip, grip_goal, delta / 0.7); var k: float = smoothstep(0.0, 1.0, grip); var h: float = grip_height()
 	for i: int in 2:

@@ -94,6 +94,15 @@ func _work(budget: int) -> void:
 		_dirty[i] = r
 		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = i <= visible_upto
 		if r.size.x > 0: return
+		if fold: _rim(i, gen[i].outer)
+
+## Rol langs de duimopening; hangt onder de teruggeslagen kous en is dus samen zichtbaar.
+func _rim(i: int, outer: PackedFloat32Array) -> void:
+	var p: LimbProfile = state.profile
+	if p.leg: return
+	var m: MeshInstance3D = nodes[i].get_node_or_null("Rand") as MeshInstance3D
+	if m == null: m = RollView._node_plain(nodes[i]); m.name = "Rand"; m.material_override = RollView._look(&"tricot", 0, 1.0); (m.material_override as ShaderMaterial).set_shader_parameter("circ", 0.25)
+	m.visible = not state.cast.state.thumb_fixed() and ThumbRim.build(m, p, _skin, outer)
 
 func _exit_tree() -> void:
 	if _fold_task >= 0: WorkerThreadPool.wait_for_task_completion(_fold_task); _fold_task = -1
@@ -148,6 +157,7 @@ func refresh_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
 	CastMeshGenerator.update(state.profile, state.cast.state, i, inner, gen[i], r0, r1, c0, c1, _span)
 	CastMeshGenerator.commit(state.profile, gen[i])
 	_lap_texture(i, r0, r1); nodes[i].visible = i <= visible_upto
+	if state.cast.state.layers[i].fold: _rim(i, gen[i].outer)
 
 func refresh_rigid() -> void:
 	for i: int in state.cast.state.layers.size():

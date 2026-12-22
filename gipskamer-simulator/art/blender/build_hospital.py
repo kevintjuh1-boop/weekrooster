@@ -141,6 +141,15 @@ def bench(n, x, y, rz=0):
     for a in (-.26, .26):
         for b in (-.6, .6): g.cyl((a - .02, b, .05), (a + .02, b, .05), .05, "rubber")
     return g.done()
+def bed(n, x, y, a=50):   # behandelbed met de rugleuning omhoog en een kussen
+    q = math.radians(a); c, s = math.cos(q), math.sin(q); g = G(n, (x, y, 0)); at = lambda d, h: (0, .55 + d * c - h * s, .72 + d * s + h * c)
+    g.box((0, -.2, .72), (.70, 1.5, .1), "vinyl", .035); g.box(at(.33, 0), (.70, .68, .1), "vinyl", .035, ("X", a)); g.box((0, -.05, .635), (.62, 1.75, .07), "plastic_grey", .012)
+    g.box((0, -.2, .777), (.56, 1.48, .004), "paper", 0); g.box(at(.32, .057), (.56, .62, .004), "paper", 0, ("X", a)); g.box(at(.54, .085), (.50, .30, .09), "paper", .042, ("X", a))
+    g.box((0, 0, .33), (.30, .72, .52), "plastic_white", .03); g.box((0, 0, .08), (.62, 1.5, .08), "plastic_grey", .025)
+    for a_ in (-.36, .36): g.tube([(a_, -.62, .66), (a_, -.62, .74), (a_, -.12, .74), (a_, -.12, .66)], .011, "steel")
+    for a_ in (-.26, .26):
+        for b in (-.65, .65): g.cyl((a_ - .02, b, .05), (a_ + .02, b, .05), .05, "rubber")
+    return g.done()
 def monitor(g, x, y, z, w_=.54, rz=1, m="screen"):
     g.box((x, y, z + .25), (w_, .03, .33), "dark_metal", .006); g.box((x, y - rz * .0165, z + .25), (w_ - .02, .003, .31), m, 0); g.box((x, y + rz * .02, z + .08), (.05, .02, .16), "dark_metal"); g.box((x, y + rz * .03, z + .006), (.22, .17, .012), "dark_metal", .004)
 def desk(n, x, y, rz, wd=1.5, pc=True):
@@ -214,7 +223,7 @@ def gel(n, x, y, rz): g = G(n, (x, y, 1.15), rz); g.box((0, 0, 0), (.11, .09, .2
 def clock(x, y, rz): g = G("nc_klok", (x, y, 2.3), rz); g.cyl((0, 0, 0), (0, -.03, 0), .16, "dark_metal", seg=32); g.cyl((0, -.031, 0), (0, -.033, 0), .148, "paper", seg=32); g.done(); mark("mk_klok", (x, y, 2.3), rz)
 
 # --- gipskamer (0..8 x 1.3..7.3)
-bench("prop_onderzoeksbank", 1.15, 5.7, 0)
+bed("prop_onderzoeksbank", 1.95, 5.40); mark("mk_bed", (1.95, 5.76, 0), 0)
 chair("prop_patientstoel", 4.0, 4.75, 0, "vinyl")
 t = G("prop_gipstafel", (4.62, 4.12, 0)); t.box((0, 0, .70), (.62, .42, .03), "white_lam", .01); t.box((0, 0, .725), (.54, .30, .03), "vinyl", .014); t.cyl((0, 0, .08), (0, 0, .69), .035, "steel")
 for a in range(4): q = math.radians(45 + 90 * a); t.cyl((0, 0, .08), (.26 * math.cos(q), .26 * math.sin(q), .06), .02, "steel"); t.ball((.26 * math.cos(q), .26 * math.sin(q), .035), .034, "rubber", 10)

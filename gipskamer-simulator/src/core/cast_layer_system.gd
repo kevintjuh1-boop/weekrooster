@@ -97,8 +97,8 @@ func fold_edges(hour: float) -> bool:
 	if state.layers.is_empty() or not state.layers.any(func(x: CastState.Layer) -> bool: return x.material == &"tricot") or state.layers.any(func(x: CastState.Layer) -> bool: return x.fold):
 		return false
 	var hard: PackedByteArray = PackedByteArray(); hard.resize(state.cells); var n: int = 0
-	for c: int in state.cells:
-		if rigid_at(c) > 0.3 or state.cut[c]:
+	for c: int in state.cells:   # de duimopening telt als dicht: die krijgt een eigen rol (ThumbRim)
+		if rigid_at(c) > 0.3 or state.cut[c] or (n > 0 and p.thumb_sd[c] < 0.004):
 			hard[c] = 1; n += 1
 	if n < p.na * 6:
 		return false
@@ -111,10 +111,13 @@ func fold_edges(hour: float) -> bool:
 			for j: int in p.na:
 				d[i * p.na + j] = 0.34 * q[i * p.na + j] + 0.165 * (q[i * p.na + (j + 1) % p.na] + q[i * p.na + posmod(j - 1, p.na)] + q[mini(i + 1, p.nt - 1) * p.na + j] + q[maxi(i - 1, 0) * p.na + j])
 	for c: int in state.cells:
-		if absf(p.thumb_sd[c]) < 0.020: d[c] = p.thumb_sd[c] if d[c] > 0.015 or absf(p.thumb_sd[c]) < 0.004 else minf(d[c], p.thumb_sd[c])
 		if state.thumb_fixed() and p.thumb_sd[c] < 0.024: continue   # daar loopt het gips door in de duimkoker
+		if p.thumb_sd[c] < 0.0:
+			for q: CastState.Layer in state.layers:
+				if q != l and q.material in [&"tricot", &"watten"]: q.thickness[c] = 0.0
+			continue
 		var x: float = d[c] * 1000.0      # mm: + = op het gips, - = erbuiten
-		var out: float = 4.5 if absf(p.thumb_sd[c]) < 0.020 else ROLL_MM   # bij de duim is weinig ruimte; voorbij de rand loopt de dikte naar nul, zodat de zoom vloeiend is
+		var out: float = ROLL_MM   # voorbij de rand loopt de dikte naar nul, zodat de zoom vloeiend is
 		if x > -out - 5.0 and x < 5.0:   # half ovaal: bol tegen het gips aan, rond af naar de huid
 			l.thickness[c] = maxf(0.02, 3.4 * sqrt(maxf(0.0, 1.0 - pow(minf(0.0, x + 2.0) / (out - 2.0), 2.0)))); l.tension[c] = smoothstep(-2.5, 0.5, x)
 		if x <= -3.0:

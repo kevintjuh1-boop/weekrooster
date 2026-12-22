@@ -142,8 +142,14 @@ func gesture(g: String) -> void:
 func say(seconds: float) -> void:
 	_talk = seconds
 
+const BED_HIP: float = 0.880       ## heuphoogte op het behandelbed
+const RECLINE: float = 0.80        ## rugleuning (rad)
+var lying: bool = false            ## half rechtop op het bed in plaats van op de stoel
+var seat_h: float = 0.565
+
 func sit() -> void:
 	sitting = true; pose.reset()
+	if lying: _lie(); return
 	var down: Vector3 = Vector3(0, -1, 0); var fwd: Vector3 = Vector3(0, 0, 1)
 	for s: String in ["L", "R"]:
 		var x: float = 1.0 if s == "L" else -1.0
@@ -152,14 +158,24 @@ func sit() -> void:
 		pose.aim("foot." + s, "toe2-1." + s, Vector3(foot_rest.x, foot_rest.y, absf(foot_rest.z)))
 	# bekken laten zakken zodat het zitvlak op stoelhoogte komt
 	var hip: float = pose.rest_pos("upperleg01.L").y; var root_i: int = pose.b("root")
-	var g: Transform3D = skeleton.get_bone_global_rest(root_i); g.origin += Vector3(0, 0.565 - hip, 0)
-	skeleton.set_bone_pose_position(root_i, g.origin if skeleton.get_bone_parent(root_i) < 0 else skeleton.get_bone_rest(root_i).origin + Vector3(0, 0.565 - hip, 0))
+	var g: Transform3D = skeleton.get_bone_global_rest(root_i); g.origin += Vector3(0, seat_h - hip, 0)
+	skeleton.set_bone_pose_position(root_i, g.origin if skeleton.get_bone_parent(root_i) < 0 else skeleton.get_bone_rest(root_i).origin + Vector3(0, seat_h - hip, 0))
 	for s: String in ["L", "R"]:
 		rest_arm(s)
+
+## Rug tegen de schuine leuning, benen gestrekt op het bed.
+func _lie() -> void:
+	pose.rotate_global("root", Quaternion(Vector3.RIGHT, -RECLINE)); var ri: int = pose.b("root"); var hip: Vector3 = (pose.pos("upperleg01.L") + pose.pos("upperleg01.R")) * 0.5
+	skeleton.set_bone_pose_position(ri, skeleton.get_bone_pose_position(ri) + Vector3(0, BED_HIP - hip.y, -hip.z))
+	for s: String in ["L", "R"]:
+		var x: float = 1.0 if s == "L" else -1.0
+		pose.aim("upperleg01." + s, "lowerleg01." + s, Vector3(x * 0.10, -0.03, 1.0)); pose.aim("lowerleg01." + s, "foot." + s, Vector3(x * 0.04, -0.07, 1.0)); rest_arm(s)
 
 ## Hand op het bovenbeen.
 func rest_arm(s: String) -> void:
 	var x: float = 1.0 if s == "L" else -1.0
+	if lying:
+		pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, pose.pos("upperleg01." + s) + Vector3(x * 0.055, 0.125, 0.13), pose.pos("upperarm01." + s) + Vector3(x * 0.6, -0.4, -0.2)); relax_fingers(s, 0.25); return
 	var knee: Vector3 = pose.pos("lowerleg01." + s)
 	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, knee + Vector3(-x * 0.01, 0.105, -0.16), pose.pos("upperarm01." + s) + Vector3(x * 0.5, -0.4, -0.35))
 	relax_fingers(s, 0.25)
@@ -275,6 +291,7 @@ func _look(delta: float) -> void:
 		var yaw: float = clampf(atan2(d.x, d.z), -0.95, 0.95); var pitch: float = clampf(asin(clampf(d.y, -1, 1)), -0.6, 0.45)
 		if absf(atan2(d.x, d.z)) < 1.9:
 			want = Quaternion(Vector3.UP, yaw * 0.8) * Quaternion(Vector3.RIGHT, -pitch * 0.8)
+	if lying and sitting: want = Quaternion(Vector3.RIGHT, RECLINE * 0.8) * want   # kin naar de borst, om vooruit te kijken
 	if walking(): want = want.slerp(Quaternion(Vector3.RIGHT, 0.42), manner["kijk"])   # naar de grond kijken
 	want = want * Quaternion(Vector3.RIGHT, sin(_t * 0.6) * 0.012) * Quaternion(Vector3.UP, sin(_t * 0.37) * 0.02)
 	_head_q = _head_q.slerp(want, 1.0 - exp(-delta * 3.5)); var act: Quaternion = Quaternion.IDENTITY

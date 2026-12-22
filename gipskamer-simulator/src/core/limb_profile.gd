@@ -31,6 +31,7 @@ var radius: PackedFloat32Array       ## meters
 var bone_depth: PackedFloat32Array   ## meters weefsel tussen huid en bot
 var swell: PackedFloat32Array        ## radiale uitzetting (m) bij zwelling = 1
 var thumb_hole: PackedByteArray
+var thumb_oval: Vector4 = Vector4.ZERO ## duimopening: midden (t, hoek) en halve maten (t, hoek)
 var thumb_sd: PackedFloat32Array      ## meters tot de duimopening (negatief = in de opening); vloeiend ovaal
 var zone_of: PackedByteArray
 var zone_cells: PackedInt32Array
@@ -161,6 +162,7 @@ func _smooth_thumb() -> void:
 	for q: Vector2 in pts:
 		a = maxf(a, absf(q.x - m.x)); b += pow((q.y - m.y) * rr, 2.0)
 	a = maxf(a, 0.014) + 0.002; b = clampf(sqrt(b / pts.size()) * 2.0 + 0.002, 0.011, 0.019)
+	thumb_oval = Vector4(m.x, m.y, a, b / rr)
 	for c: int in thumb_hole.size():
 		var x: float = (row_t(c / na) - m.x) / a; var y: float = angle_difference(m.y, float(c % na) / na * TAU) * rr / b; var k: float = sqrt(x * x + y * y)
 		var g: float = sqrt(x * x / (a * a) + y * y / (b * b)); thumb_sd[c] = k * (k - 1.0) / maxf(g, 1e-3) if k > 0.05 else -minf(a, b)

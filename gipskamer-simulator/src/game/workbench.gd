@@ -827,15 +827,20 @@ func _side() -> float: return 1.0 if state.profile.side == "L" else -1.0
 
 # ------------------------------------------------------------------ krukken: de patient staat, jij zet de greep op polshoogte
 var _seat_z: float = INF
+var _off_bed: bool = false
 var _crutch_raw: float = 0.0
 const HOLE_CM: float = 2.5
 
 func _stand_up() -> void:
+	if actor.lying:   # van het bed af, ernaast staan
+		if _seat_z == INF: _seat_z = actor.position.x; _off_bed = true
+		actor.lying = false; actor.grip = 0.0; actor.grip_goal = 0.0; actor.rise(); create_tween().tween_property(actor, "position:x", _seat_z + 0.85, 1.0); return
 	if _seat_z == INF: _seat_z = actor.position.z
 	actor.grip = 0.0; actor.grip_goal = 0.0; actor.rise(); create_tween().tween_property(actor, "position:z", _seat_z + 0.42, 0.9)
 
 func _sit_again() -> void:
 	if _seat_z == INF: return
+	if _off_bed: _off_bed = false; actor.lying = true; create_tween().tween_property(actor, "position:x", _seat_z, 1.0); _seat_z = INF; actor.transition(actor.sit); return
 	create_tween().tween_property(actor, "position:z", _seat_z, 0.9); _seat_z = INF; actor.transition(actor.sit)
 
 func _slide_crutch(cm: float) -> void:
