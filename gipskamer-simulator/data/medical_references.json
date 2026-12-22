@@ -441,5 +441,13 @@
   "url": "",
   "gewoon": "Bedacht voor het spel. In het echt kijkt eerst een traumateam op de spoedeisende hulp de hele patiënt na, ook hoofd, nek, borst en buik. Dat doet het spel niet na.",
   "bij": ""
+ },
+ "kous_omslag": {
+  "tekst": "De buiskous steekt aan beide kanten uit en wordt over de rand teruggeslagen, zodat de rand van het gips zacht is. In het spel is de omslag 13 mm; dat is een vereenvoudiging.",
+  "status": "vereenvoudigd",
+  "bron": "AAFP, Splints and Casts: Indications and Methods; MSD Manual, How To Apply a Cast",
+  "url": "https://www.aafp.org/pubs/afp/issues/2009/0101/p16.html",
+  "gewoon": "Sla de kous om over de rand van het gips. Dan schuurt de harde rand niet over de huid.",
+  "bij": ""
  }
 }

@@ -218,8 +218,8 @@ func sit() -> void:
 func stand() -> void:
 	super()
 	if state != null and state.profile.leg and state.profile.long: _fixed_knee(Vector3(0.05 if state.profile.side == "L" else -0.05, -1.0, 0.24))
-	elif not foot_lift.is_empty():   # de dikke zool staat op de vloer, dus de knie iets gebogen
-		var s: String = state.profile.side; var hip: Vector3 = pose.pos("upperleg01." + s); pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, pose.rest_pos("foot." + s) + Vector3(0, float(foot_lift[s]), 0.035), hip + Vector3(0, -0.4, 1.0)); pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
+	elif not foot_lift.is_empty():   # de dikke zool staat op de vloer, dus de knie iets gebogen; de voet zo ver naar voren dat het onderbeen recht blijft
+		var s: String = state.profile.side; var hip: Vector3 = pose.pos("upperleg01." + s); pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, pose.rest_pos("foot." + s) + Vector3(0, float(foot_lift[s]), sqrt(2.0 * (pose.pos("lowerleg01." + s) - hip).length() * float(foot_lift[s]))), hip + Vector3(0, -0.4, 1.0)); pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
 
 func _long_seat(k: float) -> Vector3:
 	if lying: return Vector3(0.10 if state.profile.side == "L" else -0.10, lerpf(0.06, 0.30, k), 1.0)

@@ -23,6 +23,12 @@ Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op 
 - Gipszaag met trillend, getand blad.
 - Kamers: fotografisch uitzicht door de ramen, plafondplaten, muurverf, vloer en verzonken wasbak.
 
+## Af (mijlpaal 3, derde deel: versie 11)
+- Beenpatiënten en zware val liggen op het behandelbed; opstaan en weer gaan liggen.
+- Willekeurige namen, leeftijden, beroepen en stemmingen per patiënt.
+- Walker, gipsschoen en blauwe sling naar echte voorbeelden; doeken bewegen mee bij het lopen.
+- Buiskous rolt onder het gips vandaan, met een eigen rol langs de duimopening.
+
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.
 - Breuken van schouder, bovenarm, vingers, voet en heup.

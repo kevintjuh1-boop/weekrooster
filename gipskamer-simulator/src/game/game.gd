@@ -141,7 +141,7 @@ func topics() -> Array[Dictionary]:
 
 # ------------------------------------------------------------------ sessie
 func new_game(m: Session.Mode, fall: bool = false) -> void:
-	guard.mark("Nieuw spel: " + Session.MODE_NAMES[m]); _drop_actor(); session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
+	guard.mark("Nieuw spel: " + Session.MODE_NAMES[m]); _drop_actor(); busy = false; session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
 	match m:
 		Session.Mode.TRAINING:
 			if fall: session.add_fall(HeavyFall.PEOPLE[session.seed_value % HeavyFall.PEOPLE.size()], session.seed_value, 0.0)
@@ -194,14 +194,19 @@ func _spawn_parent(s: PatientState, seat: Vector3, sx: float) -> void:
 func call_next(skip: bool = false, chosen: Session.Appointment = null) -> void:
 	var a: Session.Appointment = chosen if chosen != null else session.next_appointment()
 	if a == null or busy: return
-	close_view(); busy = true
+	close_view(); busy = true; var mine: Session = session
 	if a.at > session.now + 0.02 and not skip:
 		var early: Session.Appointment = session.travel(a.at)
 		if early != null: a = early
 		await hud.blackout(("De telefoon gaat: %s heeft klachten.\n" % session.patients[a.patient].case_def.patient_name.get_slice(" ", 0) if early != null else "") + Session.clock_text(maxf(session.now, a.at)), func() -> void: if early != null: sfx.play("telefoon"))
+	if session != mine: return
 	session.start_visit(a)
 	if session.limbs(session.current).size() > 1 or state().limb_key != "":
-		await _load_limbs(); await hud.blackout("De ambulancedienst brengt %s binnen." % state().case_def.patient_name if a.kind == "intake" else "%s wordt met een rolstoel binnengebracht." % state().case_def.patient_name, func() -> void: _spawn_patient(); seat_now(), 1.4); hud.say(_greeting(), 3.5); actor.say(2.5)
+		await _load_limbs()
+		if session != mine: return
+		await hud.blackout("De ambulancedienst brengt %s binnen." % state().case_def.patient_name if a.kind == "intake" else "%s wordt met een rolstoel binnengebracht." % state().case_def.patient_name, func() -> void: if session == mine: _spawn_patient(); seat_now(), 1.4)
+		if session != mine: return
+		hud.say(_greeting(), 3.5); actor.say(2.5)
 	else: _spawn_patient()
 	busy = false; save_game(true)
 
@@ -302,16 +307,22 @@ func _drop_actor() -> void:
 
 func finish_visit() -> void:
 	if session.visit == null or busy: return
-	close_view(); bench.finish_cast(); busy = true; var i: int = session.current; var s: PatientState = state(); var followup: bool = session.open_appointments().any(func(a: Session.Appointment) -> bool: return session.same(a.patient, i) and a != session.visit); var dur: float = clampf(bench.minutes / 60.0, 0.25, 2.0)
+	var mine: Session = session; close_view(); bench.finish_cast(); busy = true; var i: int = session.current; var s: PatientState = state(); var followup: bool = session.open_appointments().any(func(a: Session.Appointment) -> bool: return session.same(a.patient, i) and a != session.visit); var dur: float = clampf(bench.minutes / 60.0, 0.25, 2.0)
 	actor.set_arm(PatientActor.ArmPose.SLING); actor.say(1.5); hud.say("“Dank je wel. %s”" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.moves.stop()
-	if s.limb_key != "": await get_tree().create_timer(1.6).timeout; await hud.blackout("%s wordt opgehaald." % s.case_def.patient_name, _drop_actor); _limb_models.clear(); _after_visit(i, followup); return
+	if s.limb_key != "":
+		await get_tree().create_timer(1.6).timeout; await hud.blackout("%s wordt opgehaald." % s.case_def.patient_name, func() -> void: if session == mine: _drop_actor())
+		if session != mine: return
+		_limb_models.clear(); _after_visit(i, followup); return
 	if actor.lying: await _from_bed()
 	else: actor.transition(actor.stand); await get_tree().create_timer(1.1).timeout
+	if session != mine: return
 	if is_instance_valid(actor) and actor.crutches == null and s.trust > 0.35: actor.moves.wave(); await get_tree().create_timer(1.9).timeout   # gedag zeggen
-	if not is_instance_valid(actor): return
+	if session != mine: return
+	if not is_instance_valid(actor): _after_visit(i, followup); return
 	actor.walk([Vector3(2.75, 0, -2.9) if _bed else Vector3(3.5, 0, -3.4), Vector3(4.2, 0, -2.0), Vector3(4.2, 0, 0.4)] as Array[Vector3]); var gone: PatientActor = actor
 	if parent != null: parent.walk([Vector3(3.9, 0, -3.0), Vector3(4.5, 0, -1.8), Vector3(4.4, 0, 0.8)] as Array[Vector3])
 	await get_tree().create_timer(3.5).timeout
+	if session != mine: return
 	if actor == gone: _drop_actor()
 	_after_visit(i, followup)
 
@@ -504,9 +515,12 @@ func save_game(silent: bool = false) -> void:
 func load_game() -> void:
 	var d: Dictionary = SaveSystem.restore("sessie")
 	if d.is_empty(): hud.notify_text("Het opgeslagen spel kon niet worden geladen."); return
-	_drop_actor(); _clear_seats(); session = Session.from_dict(d["session"]); playing = true; bench.training = session.mode in [Session.Mode.TRAINING, Session.Mode.SANDBOX]; var v: int = int(d["visit"]); close_view()
+	_drop_actor(); _clear_seats(); busy = false; session = Session.from_dict(d["session"]); playing = true; bench.training = session.mode in [Session.Mode.TRAINING, Session.Mode.SANDBOX]; var v: int = int(d["visit"]); close_view()
 	if v >= 0: session.visit = session.agenda[v]; session.current = int(d["current"])
-	if v >= 0 and state().limb_key != "": busy = true; await _load_limbs(); busy = false
+	if v >= 0 and state().limb_key != "":
+		busy = true; var mine: Session = session; await _load_limbs()
+		if session != mine: return   # intussen een ander spel begonnen
+		busy = false
 	if v >= 0: _spawn_patient(); seat_now()
 	else: open_view("balie")
 

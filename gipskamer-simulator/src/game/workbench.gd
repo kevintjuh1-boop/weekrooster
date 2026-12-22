@@ -152,6 +152,7 @@ func finish_cast() -> void:
 	_dirty = false
 
 func set_tool(t: Tool) -> void:
+	if not is_instance_valid(actor) or state == null: return   # patiënt is net vertrokken
 	if t == Tool.THUMB and state != null and state.profile.leg: return   # een been heeft geen duim
 	_release(); tool = t; _hide_tools(); _orbit = false
 	if t != Tool.EXAM and actor.moves.practising(): actor.moves.stop()
@@ -637,12 +638,13 @@ func plan_name() -> String:
 func next_step() -> String: return TreatmentPlan.next_step(plan, state.cast, with_thumb, with_water, with_sole)
 
 func go_step(step: String) -> void:
+	if not is_instance_valid(actor) or state == null: return   # patiënt is net vertrokken
 	match step:
 		"zool": set_tool(Tool.SOLE)
 		"duim": set_tool(Tool.THUMB)
 		"tricot": set_tool(Tool.TRICOT)
 		"watten": material = &"watten"; width = _wide(material); tension = 0.25; set_tool(Tool.WRAP)
-		"gips": material = plan; width = _wide(material); tension = 0.33; set_tool(Tool.WRAP)
+		"gips": material = plan if plan in [&"kunststof", &"kalkgips", &"softcast"] else &"kunststof"; width = _wide(material); tension = 0.33; set_tool(Tool.WRAP)
 		"zwachtel": material = &"zwachtel"; width = _wide(material); tension = 0.3; set_tool(Tool.WRAP)
 		"spalk": set_tool(Tool.SPLINT)
 		"modelleren": set_tool(Tool.MOLD)
