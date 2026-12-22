@@ -113,3 +113,12 @@ func part_hulp() -> void:   ## wikkelen met hulp en onrustige muis, via de keuze
 	await shot("hulp2", 0)
 	for i: int in 4: mouse(g.bench._mouse); step()
 	await shot("hulp3", 0); mouse(g.bench._mouse, 0); g.bench.go_step("randen"); await frames(2); g.hud.say("", 0.0); g.bench._fold(); g.bench._rebuild(); await shot("randen", 2); quit()
+
+func part_letsel() -> void:   ## onbekend letsel: kneuzing, foto, conclusie, zwachtel, zes weken later nabespreking
+	await begin(); var c: PatientCase = CaseGenerator.generate(GameDatabase.patient_case(g.state().case_def.id), 41, "kneuzing_licht"); var s: PatientState = PatientState.create(c, 41); s.generated = true; g.session.patients[0] = s; g._spawn_patient(); g.seat_now(); await frames(4)
+	await g.take_image("PA"); await g.take_image("LAT"); g.open_view("pacs"); await shot("l_pacs", 6); g.open_view("arts"); await frames(2)
+	for b: Node in g.view.find_children("*", "Button", true, false):
+		if (b as Button).text == "Kneuzing": (b as Button).pressed.emit()
+	await shot("l_arts"); g.open_view("epd"); await shot("l_epd"); g.finish_visit(); await create_timer(0.1).timeout
+	while g.busy: await process_frame
+	await shot("l_einde"); print("MELD einde ", g.view_name); quit()

@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+@export var kind: String = "breuk"            ## breuk, kneuzing of verstuiking
+@export var injury: StringName = &"breuk_verplaatst"   ## zie InjuryLibrary
 @export var bone: StringName = &"radius"
 @export var side: String = "L"
 @export var pattern: String = "dwars, metafysair"

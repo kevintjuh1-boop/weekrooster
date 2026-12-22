@@ -59,6 +59,8 @@ func _setup_bones() -> void:
 		var mi: MeshInstance3D = meshes.get(n)
 		if mi == null:
 			push_error("Botmodel ontbreekt: " + n); continue
+		if not state.fracture.shows_bone(n):
+			mi.visible = false; mi.queue_free(); continue
 		var bn: String = state.profile.bone_map[n]
 		if not holders.has(bn):
 			holders[bn] = _attach(bn, "Bot_" + bn.replace(".", "_"))
@@ -124,8 +126,8 @@ func _process(delta: float) -> void:
 	pain_flash = maxf(0.0, pain_flash - delta * 0.55)
 	_flex = lerpf(_flex, flex_target, 1.0 - exp(-delta * 4.0))
 	relax_fingers(state.profile.side, _flex)
-	for n: String in ["radius_distaal"]:
-		(bones[n] as Node3D).transform = frag_shown
+	if bones.has("radius_distaal"):
+		(bones["radius_distaal"] as Node3D).transform = frag_shown
 	# carpus volgt het radiusfragment; de polsdraaiing dekt een deel al
 	expression["pijn"] = clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0)
 	expression["zorgen"] = clampf(state.anxiety * 0.9 - 0.15 - pain_flash, 0.0, 1.0)

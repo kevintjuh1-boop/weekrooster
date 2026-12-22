@@ -162,7 +162,7 @@ for n_ in det:
             bmesh.ops.recalc_face_normals(b2, faces=b2.faces)
             m2 = bpy.data.meshes.new(tag); b2.to_mesh(m2); b2.free(); m2.materials.append(bone_mat); m2.materials.append(tendon)
             o2 = bpy.data.objects.new(tag, m2); bpy.context.scene.collection.objects.link(o2); bone_t[tag] = bn
-        bm.free(); bpy.data.objects.remove(ob); continue
+        bm.free(); ob.name = "radius_gaaf"; bone_t["radius_gaaf"] = bn; continue   # ongebroken variant, voor kneuzingen
     ob.name = n_.rsplit("_", 1)[0]; bone_t[ob.name] = bn
 meta["fracture_center"] = [float(x) for x in cen]; meta["bones"] = bone_t
 # spieren van onderarm + hand (opleidingslaag)

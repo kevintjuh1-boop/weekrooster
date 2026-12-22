@@ -83,13 +83,13 @@ func topics() -> Array[Dictionary]:
 
 # ------------------------------------------------------------------ sessie
 func new_game(m: Session.Mode) -> void:
-	_drop_actor(); session = Session.create(m, 1 if m == Session.Mode.TRAINING else int(Time.get_unix_time_from_system()) % 9973)
+	_drop_actor(); session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
 	match m:
-		Session.Mode.TRAINING: session.add_patient(&"ria_van_dijk", 1001, 0.0)
+		Session.Mode.TRAINING: session.add_patient(Session.CASES[session.seed_value % 3], session.seed_value, 0.0, true)
 		Session.Mode.CAREER:
-			session.add_patient(&"ria_van_dijk", session.seed_value, 0.0); session.add_patient(&"sanne_de_wit", session.seed_value + 1, 1.25); session.add_patient(&"henk_mulder", session.seed_value + 2, 2.5)
+			session.add_patient(&"ria_van_dijk", session.seed_value, 0.0, true); session.add_patient(&"sanne_de_wit", session.seed_value + 1, 1.25, true); session.add_patient(&"henk_mulder", session.seed_value + 2, 2.5, true)
 		Session.Mode.SANDBOX:
-			for i: int in 3: session.add_patient(Session.CASES[i], session.seed_value + i, 0.25 * i, i > 0)
+			for i: int in 3: session.add_patient(Session.CASES[i], session.seed_value + i, 0.25 * i, true)
 		Session.Mode.EXAM: session.add_patient(Session.CASES[session.seed_value % 3], session.seed_value, 0.0, true)
 	bench.training = m == Session.Mode.TRAINING or m == Session.Mode.SANDBOX; playing = true; close_view(); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(0.0, -0.12); call_next(true)
 
@@ -122,7 +122,7 @@ func seat_now() -> void:
 
 func _greeting() -> String:
 	var s: PatientState = state()
-	if session.visit.kind == "intake": return "“Goedemorgen. Ik ben bang dat er iets gebroken is.”"
+	if session.visit.kind == "intake": return ["“Goedemorgen. Ik hoop dat het meevalt.”", "“Hallo. Ik ben bang dat er iets gebroken is.”", "“Dag. Het doet flink zeer, maar misschien stel ik me aan.”", "“Goedendag. Ik weet niet of ik hier wel moet zijn.”"][s.seed_value % 4]
 	if s.contact_drive > 0.5: return "“Fijn dat ik zo snel mocht komen. Het gaat niet goed.”"
 	return "“Dag, daar ben ik weer.”" if s.trust > 0.4 else "“Hallo. Ik hoop dat het vandaag beter gaat.”"
 
@@ -140,16 +140,16 @@ func finish_visit() -> void:
 	actor.walk([Vector3(3.5, 0, -3.4), Vector3(4.2, 0, -2.0), Vector3(4.2, 0, 0.4)] as Array[Vector3]); var gone: PatientActor = actor
 	await get_tree().create_timer(3.5).timeout
 	if actor == gone: _drop_actor()
-	busy = false; save_game(true)
-	if not followup:
-		var d: Dictionary = session.close_patient(i); open_view("debrief", d)
-	else: open_view("balie")
+	busy = false
+	if not followup and session.leave_without_plan(i) == null:
+		var d: Dictionary = session.close_patient(i); save_game(true); open_view("debrief", d)
+	else: save_game(true); open_view("balie")
 
 func reduce_fracture() -> void:
 	var s: PatientState = state(); busy = true
 	await hud.blackout("Dokter Yilmaz verdooft de breuk en zet de pols.", func() -> void:
 		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.log_event("overleg", "Repositie uitgevoerd door de arts, onder lokale verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
-	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en leg het gips aan.")
+	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en kies hoe je hem vastzet.")
 
 func take_image(v: String) -> void:
 	if busy: return
@@ -228,7 +228,7 @@ func _goals() -> void:
 	var since: float = s.hours - 3.0; var has: Callable = func(k: String) -> bool: return s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == k and float(e["h"]) >= since)
 	var nm: String = "%s: %s" % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()]; var g: Array = [["Praat met de patiënt", has.call("gesprek")], ["Onderzoek de arm", has.call("onderzoek")]]
 	match session.visit.kind:
-		"intake": g.append_array([["Maak en beoordeel röntgenfoto's (PACS)", s.images.size() >= 2], ["Overleg met de arts", has.call("overleg")], ["Leg gips aan (tricot, watten, gips, modelleren)", s.summary.rigid_present], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
+		"intake": g.append_array([["Maak en beoordeel röntgenfoto's (PACS)", s.images.size() >= 2], ["Bespreek je conclusie met de arts", has.call("conclusie")], ["Kies en leg de behandeling aan die jij passend vindt", has.call("behandelkeuze")], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
 		"gipswissel": g.append_array([["Zaag en verwijder het oude gips", has.call("verwijderd")], ["Leg nieuw gips aan", has.call("gipskwaliteit")]])
 		"verwijderen": g.append_array([["Zaag en verwijder het gips", not s.summary.rigid_present], ["Test de beweeglijkheid", has.call("onderzoek")]])
 		"spoed": g.append_array([["Test doorbloeding, gevoel en beweging", has.call("onderzoek")], ["Overleg met de arts", has.call("overleg")], ["Neem de oorzaak weg", s.constriction < 0.4]])

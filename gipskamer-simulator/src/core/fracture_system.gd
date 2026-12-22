@@ -17,6 +17,13 @@ static func from_definition(d: FractureDefinition) -> FractureSystem:
 	f.definition = d; f.dorsal = d.dorsal_angulation; f.radial_dev = d.radial_deviation; f.shift = d.dorsal_shift; f.shortening = d.shortening; f.rotation = d.rotation
 	return f
 
+func is_fracture() -> bool:
+	return definition.kind == "breuk"
+
+## Het spaakbeen bestaat als gaaf bot en als twee breukdelen; maar een van beide hoort zichtbaar te zijn.
+func shows_bone(n: String) -> bool:
+	return n == "radius_gaaf" if not is_fracture() and n.begins_with("radius") else n != "radius_gaaf"
+
 ## Repositie door de arts. quality 0..1.
 func reduce(quality: float, hour: float) -> void:
 	var r: float = 1.0 - quality
@@ -26,12 +33,14 @@ func reduce(quality: float, hour: float) -> void:
 
 func step(dt: float, day: float, support: float, stress: float, bone_quality: float, load_noise: float) -> void:
 	var prm: SimParameters = GameDatabase.params()
+	if not is_fracture():   # weke delen: herstel zonder standsverandering; callus staat hier voor weefselherstel
+		var m: float = lerpf(4.0, 13.0, definition.soft_tissue) * (1.0 + 0.3 * (1.0 - support) * stress); callus = maxf(callus, minf(1.0 / (1.0 + exp(-(day - m) / (m * 0.32))), callus + dt * 0.02)); return
 	var mid: float = prm.callus_midpoint_days * (1.18 - 0.36 * bone_quality) * (1.0 + 0.25 * (1.0 - support) * stress)
 	var target: float = 1.0 / (1.0 + exp(-(day - mid) / prm.callus_slope_days))
 	callus = maxf(callus, minf(target, callus + dt * 0.012))
 	var free: float = definition.instability * (1.0 - support) * pow(1.0 - callus, 2.0) * (0.55 + 0.9 * stress) * (1.0 + 0.25 * load_noise)
 	free = maxf(0.0, free - 0.10)
-	var room: float = SimUtil.sat((definition.dorsal_angulation * 1.12 - dorsal) / definition.dorsal_angulation)
+	var room: float = SimUtil.sat((maxf(definition.dorsal_angulation * 1.12, 26.0 * definition.instability) - dorsal) / maxf(definition.dorsal_angulation, 1.0))
 	var d: float = free * dt / 24.0
 	dorsal += prm.drift_deg_per_day * d * room; radial_dev += prm.drift_deg_per_day * 0.22 * d * room
 	shortening = minf(shortening + prm.drift_mm_per_day * d * room, definition.shortening * 1.5); shift = minf(shift + 0.3 * d * room, definition.dorsal_shift * 1.2)

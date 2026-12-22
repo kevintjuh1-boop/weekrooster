@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Mode { CAREER, SANDBOX, TRAINING, EXAM }
 const MODE_NAMES: PackedStringArray = ["Carrière", "Vrije sandbox", "Opleiding", "Examen"]
-const VISITS: Dictionary = {"intake": "Eerste behandeling", "spoed": "Spoedcontrole", "gipscontrole": "Gipscontrole", "controlefoto": "Controlefoto en gipscontrole", "gipswissel": "Gipswissel", "verwijderen": "Gips verwijderen", "functie": "Functieonderzoek en revalidatie"}
+const VISITS: Dictionary = {"intake": "Eerste behandeling", "spoed": "Spoedcontrole", "gipscontrole": "Controle", "controlefoto": "Controle met foto", "gipswissel": "Gipswissel", "verwijderen": "Verband verwijderen", "functie": "Functieonderzoek en revalidatie"}
 const CASES: Array[StringName] = [&"ria_van_dijk", &"henk_mulder", &"sanne_de_wit"]
 
 class Appointment extends RefCounted:
@@ -89,10 +89,27 @@ func start_visit(a: Appointment) -> void:
 func end_visit(duration: float) -> void:
 	if visit == null:
 		return
-	visit.done = true
+	visit.done = true; var now_on: String = InjuryLibrary.treatment(patients[current].cast.state); patients[current].log_event("verband", "Patiënt vertrekt met: %s." % String(TreatmentPlan.PLANS[StringName(now_on)]["naam"]).to_lower(), {"keuze": now_on})
 	var s: PatientState = patients[current]; TimeSimulation.advance(s, maxf(0.25, duration), false); now = offsets[current] + s.hours
 	# kloktijd op kwartieren houden
 	visit = null; current = -1
+
+## Vertrek zonder vervolgafspraak: laat de weken daarna echt verlopen. Geeft de afspraak terug als de patient toch terugkomt, anders null.
+func leave_without_plan(i: int, until_day: float = 42.0) -> Appointment:
+	var s: PatientState = patients[i]; var end: float = maxf(s.hours + 24.0, until_day * 24.0); var hard: bool = s.summary.hard
+	var wear: float = 14.0 * 24.0 if hard or s.summary.rigid_present else 7.0 * 24.0
+	var stop: float = minf(end, s.hours + wear); var trial: PatientState = PatientState.from_dict(s.to_dict())
+	var r: TimeSimulation.Result = TimeSimulation.advance(trial, stop - s.hours)
+	if r.reason != TimeSimulation.Stop.CONTACT and not hard:
+		trial.cast.remove_all(); trial.finish_cast(); r = TimeSimulation.advance(trial, end - trial.hours)
+	if r.reason == TimeSimulation.Stop.CONTACT:
+		return book(i, offsets[i] + trial.hours, "spoed", "Belt met klachten; er was geen controle gepland.")
+	if hard:
+		s.trust = SimUtil.sat(s.trust - 0.1); return book(i, offsets[i] + stop, "gipscontrole", "Meldt zich zelf: er was geen afspraak gemaakt om het gips eraf te halen.")
+	TimeSimulation.advance(s, stop - s.hours, false)
+	if not s.cast.state.is_empty(): s.cast.remove_all(); s.finish_cast(); s.log_event("thuis", "De patiënt heeft het verband zelf afgedaan.")
+	TimeSimulation.advance(s, end - s.hours, false); s.log_event("thuis", "Zes weken na het letsel: polsbeweging %d%%, pijn %d van 10." % [int(s.wrist_mobility * 100.0), int(roundf(s.pain * 10.0))])
+	return null
 
 func close_patient(i: int) -> Dictionary:
 	closed[i] = 1

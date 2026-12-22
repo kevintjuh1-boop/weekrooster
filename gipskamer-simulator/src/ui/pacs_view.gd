@@ -105,14 +105,14 @@ func setup(s: PatientState, can_request: bool) -> void:
 		for p: Pane in panes:
 			p.marks.clear(); p.pts.clear(); p.push()))
 	l.add_child(UiKit.label("Classificatie", 18, UiKit.DIM)); var o2: OptionButton = OptionButton.new(); l.add_child(o2)
-	for t: String in ["Kies...", "Extra-articulair, niet verplaatst", "Extra-articulair, dorsaal gekanteld", "Extra-articulair, volair gekanteld", "Intra-articulair"]: o2.add_item(t)
+	for t: String in ["Kies...", "Extra-articulair, niet verplaatst", "Extra-articulair, dorsaal gekanteld", "Extra-articulair, volair gekanteld", "Intra-articulair", "Geen fractuur zichtbaar"]: o2.add_item(t)
 	o2.item_selected.connect(func(i: int) -> void:
 		if i > 0:
-			state.log_event("classificatie", "Fractuur geclassificeerd als: %s." % o2.get_item_text(i), {"keuze": i, "juist": i == expected()}); _note.text = "Classificatie vastgelegd in het dossier.")
+			state.log_event("classificatie", "Beeld beoordeeld als: %s." % o2.get_item_text(i), {"keuze": i, "juist": i == expected()}); _note.text = "Classificatie vastgelegd in het dossier.")
 	_note = UiKit.label("Wiel: zoom. Rechtermuisknop slepen: venster/contrast.", 16, UiKit.DIM, true); l.add_child(_note); refresh()
 
 func expected() -> int:
-	return 4 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2 if state.case_def.fracture.dorsal_angulation > 0.0 else 3
+	return 5 if not state.fracture.is_fracture() else 4 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2 if state.case_def.fracture.dorsal_angulation > 0.0 else 3
 
 func when(r: Dictionary) -> String:
 	return "dag %d%s" % [int(float(r["hour"]) / 24.0) + 1, ", in gips" if r["cast"] else ""]

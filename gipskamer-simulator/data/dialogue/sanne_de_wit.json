@@ -164,7 +164,7 @@
     "behandeling"
    ],
    "group": "Uitleg",
-   "say": "Ik leg uit wat we gaan doen, en waarom er gips omheen gaat.",
+   "say": "Ik leg uit wat er volgens mij aan de hand is en wat we gaan doen.",
    "trust": 0.12,
    "calm": 0.12,
    "mood": "glimlach",
@@ -266,7 +266,7 @@
    ],
    "group": "Instructies",
    "instruct": "droog_houden",
-   "say": "Het gips mag niet nat worden. Gebruik een hoes bij het douchen.",
+   "say": "Houd het verband droog. Gebruik een hoes bij het douchen.",
    "confused": "Een beetje spatwater kan vast geen kwaad.",
    "replies": [
     {

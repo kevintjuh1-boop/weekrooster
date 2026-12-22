@@ -55,11 +55,17 @@ static func palpate(s: PatientState, z: int, near_fracture: bool, near_snuffbox:
 		return _f(s, "Palpatie", place, t, s.looseness > 0.5 or s.constriction > 0.45, s.pain * 0.3)
 	var p: float = s.pain * 0.25
 	if near_fracture:
-		p = SimUtil.sat((1.0 - s.fracture.callus) * 0.85 + 0.1 + _n(s, "palp") * 0.06)
+		p = SimUtil.sat((1.0 - s.fracture.callus) * _tender(s) + 0.1 + _n(s, "palp") * 0.09)
+	elif not s.fracture.is_fracture() and z / 4 >= 2:   # diffuse gevoeligheid rond de kneuzing
+		p = SimUtil.sat((1.0 - s.fracture.callus) * _tender(s) * 0.8 + _n(s, "diffuus%d" % z) * 0.1)
 	elif near_snuffbox:
 		p = SimUtil.sat((1.0 - s.fracture.callus) * 0.32 + _n(s, "snuif") * 0.08)
 	var txt: String = "Hevige, scherpe drukpijn." if p > 0.65 else "Duidelijke drukpijn." if p > 0.38 else "Lichte gevoeligheid." if p > 0.16 else "Geen drukpijn."
 	return _f(s, "Palpatie", place, txt, p > 0.38, p)
+
+## Drukpijn op de breukplek; overlapt bewust tussen kneuzing en breuk, zodat onderzoek alleen niet beslist.
+static func _tender(s: PatientState) -> float:
+	return 0.85 if s.fracture.is_fracture() and s.fracture.definition.dorsal_angulation > 8.0 else 0.66 if s.fracture.is_fracture() else 0.18 + 0.55 * s.case_def.fracture.soft_tissue
 
 static func capillary_refill(s: PatientState, finger: String) -> Finding:
 	var sec: float = clampf(1.1 + (1.0 - s.perfusion) * 5.5 + _n(s, "crt" + finger) * 0.25, 0.7, 7.0)

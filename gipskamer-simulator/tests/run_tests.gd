@@ -162,3 +162,40 @@ func suite_sessie() -> void:
 	ok(s.cast.has_kind(MaterialDefinition.Kind.RIGID), "oud gips zit er nog om"); var union_before: float = s.fracture.callus; s.cast.remove_all(); s.refresh_summary(); ok(not s.summary.rigid_present, "oud gips is eraf")
 	Trajectories.apply_cast(s, "A"); ok(s.summary.rigid_present, "nieuw gips zit erom"); x.end_visit(0.75); g = x.next_appointment(); x.travel(g.at); x.start_visit(g); ok(s.fracture.callus > union_before, "bot geneest door na de gipswissel")
 	x.end_visit(0.5); var d: Dictionary = x.close_patient(0); ok(float(d["total"]) > 0.0 and x.open_appointments().all(func(q: Session.Appointment) -> bool: return q.patient != 0), "nabespreking sluit het traject")
+
+func _splint(s: PatientState) -> void:
+	var p: LimbProfile = s.profile; Trajectories.wind(s.cast, &"watten", 7.5, 0.08, p.t_mcp - 0.05, 0.5, 0.2, s.hours); s.cast.place_splint(&"spalk", 0.0, 0.08, 0.08, p.t_mcp - 0.03, s.hours); Trajectories.wind(s.cast, &"zwachtel", 8.0, 0.09, p.t_mcp - 0.05, 0.4, 0.2, s.hours); s.cast.cure_step(60.0); s.finish_cast()
+
+func _heal(injury: String, plan: String, days: float, total: float = 42.0) -> PatientState:
+	var s: PatientState = PatientState.create(CaseGenerator.generate(ria, 77, injury), 77); s.generated = true; var p: LimbProfile = s.profile
+	if injury == "breuk_verplaatst": s.fracture.reduce(0.88, s.hours)
+	match plan:
+		"kunststof": Trajectories.apply_cast(s, "A")
+		"spalk": _splint(s)
+		"zwachtel": Trajectories.wind(s.cast, &"watten", 7.5, 0.08, p.t_mcp - 0.04, 0.5, 0.2, s.hours); Trajectories.wind(s.cast, &"zwachtel", 8.0, 0.09, p.t_mcp - 0.05, 0.5, 0.25, s.hours); s.finish_cast()
+	s.log_event("verband", "", {"keuze": InjuryLibrary.treatment(s.cast.state)}); Trajectories.instruct(s, ["vingers_bewegen", "hooghouden", "niet_belasten"], 0.9)
+	TimeSimulation.advance(s, days * 24.0, false); s.cast.remove_all(); s.finish_cast(); TimeSimulation.advance(s, (total - days) * 24.0, false); return s
+
+## Willekeurige letsels: spreiding, reproduceerbaarheid en gevolgen van te veel of te weinig behandelen.
+func suite_letsel() -> void:
+	var n: Dictionary = {}; var stories: Dictionary = {}
+	for i: int in 400:
+		var c: PatientCase = CaseGenerator.generate(ria, 5000 + i); n[c.fracture.injury] = int(n.get(c.fracture.injury, 0)) + 1; stories[c.mechanism] = true
+		if i < 20: ok(CaseGenerator.generate(ria, 5000 + i).fracture.injury == c.fracture.injury and not c.mechanism.contains("{"), "letsel reproduceerbaar")
+	print("    ", n); ok(n.size() == 5 and stories.size() == InjuryLibrary.STORIES.size(), "alle letsels en verhalen komen voor")
+	for k: Variant in n: ok(int(n[k]) > 25, "letsel %s komt geregeld voor" % k)
+	var r: Dictionary = {}
+	for x: Array in [["kneuzing_licht", "zwachtel", 5.0], ["kneuzing_licht", "kunststof", 28.0], ["kneuzing_ernstig", "spalk", 7.0], ["kneuzing_ernstig", "kunststof", 7.0], ["kneuzing_ernstig", "kunststof", 35.0], ["breuk_stabiel", "kunststof", 28.0], ["breuk_verplaatst", "kunststof", 35.0], ["breuk_verplaatst", "zwachtel", 14.0]]:
+		var s: PatientState = _heal(x[0], x[1], x[2]); var j: Dictionary = InjuryLibrary.judge(s); r["%s/%s/%d" % x] = s; print("    %-18s %-10s %2d dgn  herstel %.2f pols %.2f atrofie %.2f dorsaal %.1f oordeel %.2f" % [x[0], x[1], int(x[2]), s.functional_recovery, s.wrist_mobility, s.atrophy, s.fracture.dorsal, j["score"]])
+	ok((r["kneuzing_licht/zwachtel/5"] as PatientState).wrist_mobility > (r["kneuzing_licht/kunststof/28"] as PatientState).wrist_mobility + 0.05, "onnodig gips maakt stijver")
+	ok((r["kneuzing_ernstig/kunststof/7"] as PatientState).functional_recovery > (r["kneuzing_ernstig/kunststof/35"] as PatientState).functional_recovery, "kort gips beter dan lang gips bij forse kneuzing")
+	ok((r["breuk_verplaatst/zwachtel/14"] as PatientState).fracture.dorsal > (r["breuk_verplaatst/kunststof/35"] as PatientState).fracture.dorsal + 3.0, "zwachtel houdt een breuk niet op zijn plek")
+	var a: PatientState = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_ernstig"), 77); var b: PatientState = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_ernstig"), 77); _splint(b); TimeSimulation.advance(a, 48.0, false); TimeSimulation.advance(b, 48.0, false)
+	print("    pijn na 2 dagen: zonder %.2f, met spalk %.2f" % [a.pain, b.pain]); ok(b.pain < a.pain - 0.03, "spalk verlicht pijn bij forse kneuzing")
+	var g: PatientState = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_ernstig"), 77); Trajectories.apply_cast(g, "A"); TimeSimulation.advance(g, 48.0, false); print("    druk na 2 dagen: gesloten gips %.2f, spalk %.2f" % [g.constriction, b.constriction]); ok(g.constriction > b.constriction + 0.1, "gesloten gips op verse zwelling knelt meer dan een spalk")
+	var x: Session = Session.create(Session.Mode.TRAINING, 3); x.add_patient(&"ria_van_dijk", 9, 0.0, true); x.patients[0] = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_licht"), 77); x.patients[0].generated = true; x.offsets[0] = -2.0; x.start_visit(x.next_appointment()); x.end_visit(0.5); var w: Session.Appointment = x.leave_without_plan(0)
+	print("    thuis: ", "geen afspraak" if w == null else w.kind, " dag %.1f pols %.2f pijn %.2f vinger %.2f" % [x.patients[0].day(), x.patients[0].wrist_mobility, x.patients[0].pain, x.patients[0].finger_mobility])
+	ok(w == null and x.patients[0].day() >= 41.9 and x.patients[0].wrist_mobility > 0.9, "lichte kneuzing zonder verband geneest thuis")
+	x = Session.create(Session.Mode.TRAINING, 3); x.add_patient(&"ria_van_dijk", 9, 0.0, true); x.patients[0] = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_licht"), 77); x.patients[0].generated = true; x.offsets[0] = -2.0; x.start_visit(x.next_appointment()); Trajectories.apply_cast(x.patients[0], "A"); x.end_visit(0.5); w = x.leave_without_plan(0); ok(w != null, "met gips om komt de patient terug"); print("    terug: ", w.kind, " op ", Session.clock_text(w.at))
+	ok(a.fracture.dorsal == 0.0 and ClinicalAssessment.palpate(a, 12, true, false).pain > 0.2, "kneuzing: geen standsafwijking, wel drukpijn")
+	var q: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(a.to_dict()))) if a.generated else a; a.generated = true; q = PatientState.from_dict(JSON.parse_string(JSON.stringify(a.to_dict()))); ok(q.case_def.fracture.injury == a.case_def.fracture.injury and not q.fracture.is_fracture(), "letsel blijft na laden gelijk")

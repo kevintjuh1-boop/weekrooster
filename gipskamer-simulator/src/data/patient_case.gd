@@ -11,6 +11,7 @@ extends Resource
 @export var social: String
 @export var handedness: String
 @export_multiline var mechanism: String
+@export_multiline var story: String           ## eigen antwoord op "Wat is er gebeurd?"
 @export var history: PackedStringArray
 @export var medication: PackedStringArray
 @export var allergies: String = "geen bekend"

@@ -17,6 +17,7 @@ static func step(s: PatientState) -> void:
 	var b: ImmobilizationSystem.Behaviour = ImmobilizationSystem.behaviour(s)
 	var st: CastState = s.cast.state
 	s.hours += dt
+	if sm.hard: s.fixed_hours += dt
 	var d: float = s.day()
 
 	# --- gips: uitharden, zetten van polstering, vocht
@@ -72,8 +73,8 @@ static func step(s: PatientState) -> void:
 	for x: float in s.skin_dose:
 		skin_max = maxf(skin_max, x)
 	s.analgesia = 0.30 * (0.45 + 0.55 * s.instruct("pijnstilling") * s.adherence)
-	var move_pain: float = (1.0 - s.fracture.callus) * (1.0 - 0.72 * s.support) * (0.42 + 0.4 * b.stress)
-	var raw: float = 0.17 * (1.0 - s.fracture.callus) + move_pain + s.edema * 0.22 + SimUtil.over(s.constriction, 0.22) * 0.75 + skin_max * 0.38 + s.compartment * 0.75 + (0.16 if not s.fracture.reduced and d < 2.0 else 0.0)
+	var move_pain: float = (1.0 if s.fracture.is_fracture() else 0.12 + 0.55 * s.case_def.fracture.soft_tissue) * (1.0 - s.fracture.callus) * (1.0 - 0.72 * s.support) * (0.42 + 0.4 * b.stress)
+	var raw: float = (0.17 if s.fracture.is_fracture() else 0.10) * (1.0 - s.fracture.callus) + move_pain + s.edema * 0.22 + SimUtil.over(s.constriction, 0.22) * 0.75 + skin_max * 0.38 + s.compartment * 0.75 + (0.16 if s.fracture.is_fracture() and not s.fracture.reduced and d < 2.0 else 0.0)
 	var pt: float = SimUtil.sat(raw * (0.68 + 0.6 * float(s.traits["pain_sensitivity"])) * (1.0 + 0.2 * s.anxiety) - s.analgesia * (1.0 - s.compartment * 0.8))
 	s.pain = lerpf(s.pain, pt, SimUtil.sat(dt / 1.5))
 	var a: AidDefinition = GameDatabase.aid(s.aid) if s.aid != &"" else null
@@ -90,12 +91,13 @@ static func step(s: PatientState) -> void:
 	# --- functie
 	var k: float = prm.stiffness_per_day * dt / 24.0
 	var block: float = 0.8 if sm.present and sm.distal_limit > 0.002 else 0.0
-	s.finger_mobility = clampf(s.finger_mobility + k * (b.exercise * 3.2 * (1.0 - block) - 1.0 - s.edema * 1.1 - s.pain * 0.7 - block * 1.4), 0.15, 1.0)
-	if sm.rigid_present:
+	var use: float = b.exercise if sm.hard else maxf(b.exercise, 0.5 * s.fracture.callus)   # zonder gips oefent gewoon gebruik de vingers
+	s.finger_mobility = clampf(s.finger_mobility + k * (use * 3.2 * (1.0 - block) - 1.0 - s.edema * 1.1 - s.pain * 0.7 - block * 1.4), 0.15, 1.0)
+	if sm.hard:
 		s.wrist_mobility = maxf(0.18, s.wrist_mobility - k * 0.9)
 		s.atrophy = SimUtil.sat(s.atrophy + prm.atrophy_per_day * dt / 24.0 * (1.2 - 0.6 * b.exercise))
 	else:
-		s.wrist_mobility = minf(1.0 - 0.35 * s.fracture.malalignment(), s.wrist_mobility + k * 1.5 * s.fracture.callus * (0.4 + b.exercise))
+		s.wrist_mobility = minf(1.0 - 0.35 * s.fracture.malalignment(), s.wrist_mobility + k * (0.9 if sm.rigid_present else 1.5) * s.fracture.callus * (0.4 + b.exercise))
 		s.atrophy = maxf(0.0, s.atrophy - prm.atrophy_per_day * 0.7 * dt / 24.0 * s.fracture.callus)
 	s.shoulder_mobility = clampf(s.shoulder_mobility + k * ((-1.5 * a.shoulder_restriction if a != null and b.aid_worn else 0.35) + b.shoulder_exercise * 1.5 * (0.4 if a != null and b.aid_worn else 1.0)), 0.3, 1.0)
 

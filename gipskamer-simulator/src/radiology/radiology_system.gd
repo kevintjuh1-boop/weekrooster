@@ -44,9 +44,9 @@ func _build(s: PatientState) -> void:
 		root.remove_child(c); c.free()
 	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var q: float = float(s.traits.get("bone_quality", 0.5))
 	for n: String in p.bone_map:
-		if n.begins_with("spieren") or not src.has(n):
+		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
 			continue
-		var t: Transform3D = Transform3D.IDENTITY if n in ["radius_proximaal", "ulna"] else f
+		var t: Transform3D = Transform3D.IDENTITY if n in ["radius_proximaal", "radius_gaaf", "ulna"] else f
 		var long: bool = n.begins_with("radius") or n == "ulna"; var small: bool = n.begins_with("falanx")
 		var cortex: float = 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") else 0.0007
 		_add(src[n], t, _mat(Vector3(0, 1.0, 0), 0.0, 0.0))
@@ -56,7 +56,7 @@ func _build(s: PatientState) -> void:
 	_add(src["lichaam"], Transform3D.IDENTITY, sk)
 	# callus: diffuse wolk rond de breuk, eerst toenemend, later compacter
 	var cal: float = s.fracture.callus
-	if cal > 0.12:
+	if cal > 0.12 and s.fracture.is_fracture():
 		for k: int in 5:
 			var sm: SphereMesh = SphereMesh.new(); sm.radius = 0.0095 - 0.0012 * k; sm.height = 0.013 - 0.0014 * k
 			var off: Vector3 = (Vector3(SimUtil.noise(s.seed_value, "cx%d" % k), SimUtil.noise(s.seed_value, "cy%d" % k), SimUtil.noise(s.seed_value, "cz%d" % k))) * 0.0035

@@ -1,0 +1,89 @@
+class_name InjuryLibrary
+extends RefCounted
+## Kiest per patient uit de seed een letsel en, los daarvan, het verhaal erachter. Het verhaal verraadt de diagnose dus niet.
+## Alle kansen en getallen zijn fictieve spelparameters, geen incidentiecijfers.
+
+## soort, kans, dorsaal [min,max], verkorting, instabiliteit, weke delen
+const TYPES: Array[Dictionary] = [
+	{"id": "breuk_verplaatst", "soort": "breuk", "naam": "Distale radiusfractuur, dorsaal verplaatst", "kans": 0.30, "d": [14.0, 32.0], "s": [1.5, 5.0], "i": [0.45, 0.85], "w": [0.3, 0.75]},
+	{"id": "breuk_stabiel", "soort": "breuk", "naam": "Distale radiusfractuur, nauwelijks verplaatst", "kans": 0.22, "d": [3.0, 6.5], "s": [0.3, 1.0], "i": [0.14, 0.30], "w": [0.2, 0.45]},
+	{"id": "kneuzing_licht", "soort": "kneuzing", "naam": "Lichte polskneuzing", "kans": 0.18, "d": [0.0, 0.0], "s": [0.0, 0.0], "i": [0.0, 0.0], "w": [0.08, 0.25]},
+	{"id": "kneuzing_ernstig", "soort": "kneuzing", "naam": "Forse polskneuzing", "kans": 0.16, "d": [0.0, 0.0], "s": [0.0, 0.0], "i": [0.0, 0.0], "w": [0.5, 0.75]},
+	{"id": "verstuiking", "soort": "verstuiking", "naam": "Polsverstuiking", "kans": 0.14, "d": [0.0, 0.0], "s": [0.0, 0.0], "i": [0.0, 0.0], "w": [0.4, 0.6]}]
+
+## verwijzing (in het dossier) en antwoord op "Wat is er gebeurd?". {hand} wordt linker- of rechterhand.
+const STORIES: Array[Array] = [
+	["Uitgegleden op een natte badkamervloer, opvang met de {hand}.", "Ik gleed uit toen ik onder de douche vandaan kwam. In een reflex zette ik mijn {hand} neer, daar kwam ik met mijn hele gewicht op."],
+	["Van de fiets gevallen bij een stoeprand, terechtgekomen op de {hand}.", "Mijn wiel schampte de stoeprand. Voor ik het wist lag ik op straat, op mijn {hand}. Een voorbijganger heeft me overeind geholpen."],
+	["Van een keukentrapje gestapt en gevallen, {hand} onder het lichaam.", "Ik wilde iets van de bovenste plank pakken en stapte mis. Mijn {hand} zat onder me klem."],
+	["Pols klem gehad tussen een dichtslaande autodeur, {hand}.", "Het portier waaide dicht terwijl mijn {hand} ertussen zat. Ik zag sterretjes."],
+	["Gevallen op een gladde stoep, opvang met de {hand}.", "Het was glad en ik liep te haasten voor de bus. Mijn voeten gingen onder me vandaan en ik ving me op met mijn {hand}."],
+	["Bij het klussen een zware plank op de {hand} gekregen.", "Er gleed een plank van de stapel, zo op mijn {hand}. Eerst voelde ik niets, daarna werd het snel dik."],
+	["Gestruikeld over de hond, gevallen op de {hand}.", "De hond schoot voor me langs en ik ging languit. Ik heb me nog opgevangen met mijn {hand}."],
+	["Tijdens het sporten gevallen, {hand} omgeklapt.", "Ik verloor mijn evenwicht en mijn {hand} klapte om toen ik neerkwam. Ik heb het nog een halfuur geprobeerd te negeren."]]
+
+const TREATMENTS: PackedStringArray = ["geen", "zwachtel", "brace", "spalk", "softcast", "kalkgips", "kunststof"]
+
+static func roll(s: int, k: String) -> float:
+	return _draw(s, "maat/" + k)
+
+## Gelijkmatig verdeeld getal 0..1; ook opeenvolgende seeds liggen ver uit elkaar.
+static func _draw(s: int, k: String) -> float:
+	var g: RandomNumberGenerator = RandomNumberGenerator.new(); g.seed = hash([s, k]); g.randf(); return g.randf()
+
+static func pick(s: int) -> Dictionary:
+	var r: float = _draw(s, "letsel"); var sum: float = 0.0
+	for t: Dictionary in TYPES:
+		sum += float(t["kans"])
+		if r < sum: return t
+	return TYPES[-1]
+
+static func by_id(id: StringName) -> Dictionary:
+	for t: Dictionary in TYPES:
+		if t["id"] == String(id): return t
+	return {}
+
+static func apply(c: PatientCase, s: int, forced: String = "") -> void:
+	var t: Dictionary = by_id(StringName(forced)) if forced != "" else pick(s); var f: FractureDefinition = c.fracture; var a: Callable = func(k: String) -> float: return lerpf(float(t[k][0]), float(t[k][1]), roll(s, k))
+	f.injury = StringName(t["id"]); f.kind = t["soort"]; f.display_name = t["naam"]; f.dorsal_angulation = a.call("d"); f.shortening = a.call("s"); f.instability = a.call("i"); f.soft_tissue = a.call("w"); f.intra_articular = false
+	var k: float = f.dorsal_angulation / 22.0; f.dorsal_shift = 3.0 * k; f.radial_deviation = 6.0 * k; f.rotation = 2.0 * k
+	var st: Array = STORIES[mini(int(_draw(s, "verhaal") * STORIES.size()), STORIES.size() - 1)]; var hand: String = "linkerhand" if f.side == "L" else "rechterhand"
+	c.mechanism = String(st[0]).format({"hand": hand}); c.story = String(st[1]).format({"hand": hand})
+
+## Welk verband zit er nu om? Afgeleid uit wat er werkelijk is aangelegd.
+static func treatment(cs: CastState) -> String:
+	var r: String = "geen"
+	for l: CastState.Layer in cs.layers:
+		var i: int = TREATMENTS.find(String(l.material))
+		if i > TREATMENTS.find(r): r = String(l.material)
+	return r
+
+## Oordeel plus correctie als het verband zelf schade gaf.
+static func judge(s: PatientState) -> Dictionary:
+	var j: Dictionary = _judge(s)
+	for k: String in ["compartiment", "circulatie", "zenuw_medianus", "zenuw_ulnaris", "zenuw_radialis", "drukplek"]:
+		if s.complications.has(k):
+			j["score"] = minf(float(j["score"]), 0.4); j["text"] += " Het verband is wel gaan knellen of drukken. Bij een verse, snel zwellende pols laat een spalk of gespleten gips meer ruimte."; break
+	return j
+
+## Beoordeling van de keuze door een ervaren collega (vereenvoudigd model). Score 0..1 en uitleg in gewone taal.
+static func _judge(s: PatientState) -> Dictionary:
+	var f: FractureDefinition = s.case_def.fracture; var kinds: Array[String] = []; 
+	for e: Dictionary in s.timeline:
+		if e["kind"] == "verband": kinds.append(String(e["data"]["keuze"]))
+	var first: String = kinds[0] if not kinds.is_empty() else treatment(s.cast.state); var naam: String = TreatmentPlan.PLANS[StringName(first)]["naam"]; var fixed: float = s.fixed_hours / 24.0; var hard: bool = first in ["spalk", "softcast", "kalkgips", "kunststof"]
+	match String(f.injury):
+		"kneuzing_licht":
+			if hard: return {"score": 0.35 if fixed > 5.0 else 0.55, "text": "%s was hier niet nodig: het bot is heel en het letsel licht. Het zat %d dagen om; dat kost beweeglijkheid en spierkracht zonder dat het sneller geneest." % [naam, int(fixed)]}
+			return {"score": 1.0 if first in ["zwachtel", "geen"] else 0.85, "text": "%s past bij een lichte kneuzing. De pols kon blijven bewegen." % naam}
+		"kneuzing_ernstig":
+			if hard: return {"score": 0.9 if fixed <= 10.0 else 0.65 if fixed <= 16.0 else 0.35, "text": "%s bij een forse kneuzing kan: rust geeft pijnverlichting. Het zat %d dagen om; %s" % [naam, int(fixed), "dat is kort genoeg om stijfheid te beperken." if fixed <= 10.0 else "te lang, de pols is er onnodig stijf van geworden."]}
+			return {"score": {"brace": 0.9, "zwachtel": 0.75}.get(first, 0.45), "text": "%s bij een forse kneuzing: bewegen blijft mogelijk, maar de eerste week doet meer pijn%s." % [naam, " en er was geen steun" if first == "geen" else ""]}
+		"verstuiking":
+			if hard: return {"score": 0.75 if fixed <= 10.0 else 0.4, "text": "%s bij een verstuiking geeft rust, maar het zat %d dagen om. Vroeg bewegen met steun heeft meestal de voorkeur." % [naam, int(fixed)]}
+			return {"score": {"brace": 1.0, "zwachtel": 0.85}.get(first, 0.55), "text": "%s bij een verstuiking: %s" % [naam, "steun met behoud van beweging." if first != "geen" else "zonder steun duurt de pijn langer."]}
+	if not hard:
+		var ok_brace: bool = first == "brace" and String(f.injury) == "breuk_stabiel"
+		return {"score": 0.65 if ok_brace else 0.1, "text": ("Een brace bij deze stabiele breuk is verdedigbaar, maar vraagt trouw dragen en goede controle." if ok_brace else "Er is een botbreuk en %s fixeert die niet. De stand kon daardoor verlopen; de blijvende kanteling is %d°." % [naam.to_lower(), int(s.fracture.dorsal)])}
+	if fixed < 18.0 and s.fracture.callus < 0.6: return {"score": 0.4, "text": "%s was een passende keuze, maar het ging na %d dagen al af terwijl de breuk nog niet vast zat." % [naam, int(fixed)]}
+	return {"score": 0.75 if first == "softcast" and String(f.injury) == "breuk_verplaatst" else 1.0, "text": "%s past bij deze breuk en zat %d dagen om." % [naam, int(fixed)]}

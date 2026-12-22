@@ -1,18 +1,103 @@
 {
-"_uitleg":"status: 'bron' = de regel volgt een genoemde bron; 'vereenvoudigd' = kwalitatief bekend principe, sterk versimpeld gemodelleerd; 'fictief' = gameplayparameter zonder klinische waarde. Bronnen zijn geraadpleegd via samenvattingen (dec 2026) en moeten door een medisch expert worden geverifieerd.",
-"controle_7_10_dagen":{"tekst":"Eerste poliklinische controle ongeveer 7 tot 10 dagen na start van de behandeling; na repositie met röntgenfoto.","status":"bron","bron":"FMS-richtlijn Distale radiusfracturen, module Nabehandeling en poliklinische follow-up","url":"https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"},
-"tweede_controle":{"tekst":"Overweeg een tweede controle twee tot drie weken na trauma bij twijfel over behoud van de stand.","status":"bron","bron":"FMS-richtlijn Distale radiusfracturen, module Nabehandeling","url":"https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"},
-"duur":{"tekst":"Overweeg 4 tot 5 weken immobilisatie na repositie zonder operatie (3 weken indien niet verplaatst). De bewijskracht is laag.","status":"bron","bron":"FMS-richtlijn Distale radiusfracturen, module Duur immobilisatie","url":"https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/duur_immobilisatie_bij_distale_radiusfracturen.html"},
-"vorm":{"tekst":"Onderarmgips; geen duidelijke voorkeur tussen circulair en niet-circulair.","status":"bron","bron":"FMS-richtlijn Distale radiusfracturen, module Vorm van immobilisatie","url":"https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/vorm_van_immobilisatie_bij_distale_radiusfracturen.html"},
-"operatie_overwegen":{"tekst":"Na repositie: radiale verkorting > 3 mm, dorsale kanteling > 10° of intra-articulaire verplaatsing > 2 mm zijn in deze (Amerikaanse) richtlijn redenen om operatie te overwegen bij niet-geriatrische patiënten.","status":"bron","bron":"AAOS Clinical Practice Guideline: Management of Distal Radius Fractures (2020)","url":"https://www.aaos.org/globalassets/quality-and-practice-resources/distal-radius/distal-radius-fractures-clinical-practice-guideline.pdf"},
-"gipscomplicaties":{"tekst":"Stijfheid, drukplekken en compartimentsyndroom zijn bekende complicaties van gipsimmobilisatie.","status":"bron","bron":"Halanski M, Noonan KJ. Cast and splint immobilization: complications. J Am Acad Orthop Surg 2008","url":"https://pubmed.ncbi.nlm.nih.gov/18180390/"},
-"splijten":{"tekst":"Splijten en spreiden van een circulair gips verlaagt de druk onder het gips.","status":"bron","bron":"Halanski/Noonan 2008; OTA 2015 paper 24 (laboratoriummodel)","url":"https://ota.org/sites/files/legacy_abstracts/ota15/OTA%20AM15%20Paper%20024.pdf"},
-"alarm":{"tekst":"Neem contact op bij aanhoudend knellen of pijn, niet kunnen bewegen of verkleuren van vingers, of nat/kapot gips.","status":"bron","bron":"Patiëntinformatie gipsverband, o.a. St. Antonius Ziekenhuis en Jeroen Bosch Ziekenhuis","url":"https://www.antoniusziekenhuis.nl/gipsverband/pdf_download"},
-"compartiment":{"tekst":"Bij verdenking: knellend verband direct openen/verwijderen en met spoed de arts inschakelen; niet wachten op late tekenen.","status":"bron","bron":"Queen's University, Cast application: complications","url":"https://elentra.healthsci.queensu.ca/assets/modules/cast-application/complications.html"},
-"driepunts":{"tekst":"Modelleren met steunpunten rond de breuk verbetert behoud van de stand.","status":"vereenvoudigd","bron":"Algemeen gipstechnisch principe; nog te onderbouwen door expert"},
-"oedeemverloop":{"tekst":"Zwelling neemt de eerste dagen toe en daarna af; hooghouden remt.","status":"vereenvoudigd","bron":"Kwalitatief principe; curve is fictief"},
-"druk":{"tekst":"Alle druk-, dosis- en tolerantiewaarden.","status":"fictief","bron":"SimParameters"},
-"callus":{"tekst":"Genezingssnelheid en het effect van botkwaliteit.","status":"fictief","bron":"SimParameters"},
-"gedrag":{"tekst":"Therapietrouw, vertrouwen, begrip en contactdrempel.","status":"fictief","bron":"SimParameters"},
-"bevoegdheid":{"tekst":"Diagnose, behandelkeuze en repositie liggen in het spel bij de arts; de gipsverbandmeester onderzoekt, voert uit, signaleert en overlegt. Lokale protocollen bepalen de werkelijke verdeling.","status":"vereenvoudigd","bron":"Nog te toetsen aan beroepsprofiel en Wet BIG"}
+ "_uitleg": "status: 'bron' = de regel volgt een genoemde bron; 'vereenvoudigd' = kwalitatief bekend principe, sterk versimpeld gemodelleerd; 'fictief' = gameplayparameter zonder klinische waarde. Bronnen zijn geraadpleegd via samenvattingen (dec 2026) en moeten door een medisch expert worden geverifieerd.",
+ "controle_7_10_dagen": {
+  "tekst": "Eerste poliklinische controle ongeveer 7 tot 10 dagen na start van de behandeling; na repositie met röntgenfoto.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Distale radiusfracturen, module Nabehandeling en poliklinische follow-up",
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"
+ },
+ "tweede_controle": {
+  "tekst": "Overweeg een tweede controle twee tot drie weken na trauma bij twijfel over behoud van de stand.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Distale radiusfracturen, module Nabehandeling",
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"
+ },
+ "duur": {
+  "tekst": "Overweeg 4 tot 5 weken immobilisatie na repositie zonder operatie (3 weken indien niet verplaatst). De bewijskracht is laag.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Distale radiusfracturen, module Duur immobilisatie",
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/duur_immobilisatie_bij_distale_radiusfracturen.html"
+ },
+ "vorm": {
+  "tekst": "Onderarmgips; geen duidelijke voorkeur tussen circulair en niet-circulair.",
+  "status": "bron",
+  "bron": "FMS-richtlijn Distale radiusfracturen, module Vorm van immobilisatie",
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/vorm_van_immobilisatie_bij_distale_radiusfracturen.html"
+ },
+ "operatie_overwegen": {
+  "tekst": "Na repositie: radiale verkorting > 3 mm, dorsale kanteling > 10° of intra-articulaire verplaatsing > 2 mm zijn in deze (Amerikaanse) richtlijn redenen om operatie te overwegen bij niet-geriatrische patiënten.",
+  "status": "bron",
+  "bron": "AAOS Clinical Practice Guideline: Management of Distal Radius Fractures (2020)",
+  "url": "https://www.aaos.org/globalassets/quality-and-practice-resources/distal-radius/distal-radius-fractures-clinical-practice-guideline.pdf"
+ },
+ "gipscomplicaties": {
+  "tekst": "Stijfheid, drukplekken en compartimentsyndroom zijn bekende complicaties van gipsimmobilisatie.",
+  "status": "bron",
+  "bron": "Halanski M, Noonan KJ. Cast and splint immobilization: complications. J Am Acad Orthop Surg 2008",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/18180390/"
+ },
+ "splijten": {
+  "tekst": "Splijten en spreiden van een circulair gips verlaagt de druk onder het gips.",
+  "status": "bron",
+  "bron": "Halanski/Noonan 2008; OTA 2015 paper 24 (laboratoriummodel)",
+  "url": "https://ota.org/sites/files/legacy_abstracts/ota15/OTA%20AM15%20Paper%20024.pdf"
+ },
+ "alarm": {
+  "tekst": "Neem contact op bij aanhoudend knellen of pijn, niet kunnen bewegen of verkleuren van vingers, of nat/kapot gips.",
+  "status": "bron",
+  "bron": "Patiëntinformatie gipsverband, o.a. St. Antonius Ziekenhuis en Jeroen Bosch Ziekenhuis",
+  "url": "https://www.antoniusziekenhuis.nl/gipsverband/pdf_download"
+ },
+ "compartiment": {
+  "tekst": "Bij verdenking: knellend verband direct openen/verwijderen en met spoed de arts inschakelen; niet wachten op late tekenen.",
+  "status": "bron",
+  "bron": "Queen's University, Cast application: complications",
+  "url": "https://elentra.healthsci.queensu.ca/assets/modules/cast-application/complications.html"
+ },
+ "driepunts": {
+  "tekst": "Modelleren met steunpunten rond de breuk verbetert behoud van de stand.",
+  "status": "vereenvoudigd",
+  "bron": "Algemeen gipstechnisch principe; nog te onderbouwen door expert"
+ },
+ "oedeemverloop": {
+  "tekst": "Zwelling neemt de eerste dagen toe en daarna af; hooghouden remt.",
+  "status": "vereenvoudigd",
+  "bron": "Kwalitatief principe; curve is fictief"
+ },
+ "druk": {
+  "tekst": "Alle druk-, dosis- en tolerantiewaarden.",
+  "status": "fictief",
+  "bron": "SimParameters"
+ },
+ "callus": {
+  "tekst": "Genezingssnelheid en het effect van botkwaliteit.",
+  "status": "fictief",
+  "bron": "SimParameters"
+ },
+ "gedrag": {
+  "tekst": "Therapietrouw, vertrouwen, begrip en contactdrempel.",
+  "status": "fictief",
+  "bron": "SimParameters"
+ },
+ "bevoegdheid": {
+  "tekst": "Diagnose en repositie liggen bij de arts. In het spel stelt de speler een conclusie voor en kiest daarna het verband; hoe dat werkelijk verdeeld is, bepalen lokale protocollen.",
+  "status": "vereenvoudigd",
+  "bron": "Nog te toetsen aan beroepsprofiel en Wet BIG"
+ },
+ "kneuzing_keuze": {
+  "tekst": "Bij een kneuzing of verstuiking zonder breuk is vroeg bewegen met steun het uitgangspunt; korte rust in een hard verband kan bij fors letsel pijn verlichten, langdurige immobilisatie maakt stijf.",
+  "status": "vereenvoudigd",
+  "bron": "Afgeleid van onderzoek bij ernstige enkelverstuiking (CAST-trial, Lamb e.a., Lancet 2009, via samenvatting); voor de pols is geen directe richtlijn gevonden. Te toetsen door een expert.",
+  "url": "https://www.ndorms.ox.ac.uk/publications/109444"
+ },
+ "letselkans": {
+  "tekst": "De kans op breuk, kneuzing of verstuiking en de ernst ervan.",
+  "status": "fictief",
+  "bron": "Spelparameter; geen incidentiecijfers"
+ },
+ "herstel_weke_delen": {
+  "tekst": "Snelheid waarmee een kneuzing of verstuiking herstelt, en de beoordelingsscores van de behandelkeuze.",
+  "status": "fictief",
+  "bron": "Spelparameter"
+ }
 }

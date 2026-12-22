@@ -11,11 +11,14 @@ static func build(s: PatientState) -> Dictionary:
 	var q: Dictionary = s.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "gipskwaliteit").back() if s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "gipskwaliteit") else {}
 	var items: Array[Dictionary] = []
 	var add: Callable = func(cat: String, score: float, text: String) -> void: items.append({"cat": cat, "score": clampf(score, 0, 1), "text": text})
+	var f: FractureDefinition = s.case_def.fracture; var dg: Array = s.timeline.filter(func(e: Dictionary) -> bool: return e["kind"] == "conclusie")
+	add.call("Diagnose", 0.0 if dg.is_empty() else 1.0 if dg[0]["data"]["juist"] else 0.5 if dg[-1]["data"]["juist"] else 0.1, "Werkelijk letsel: %s. %s" % [f.display_name.to_lower(), "Je hebt geen conclusie vastgelegd." if dg.is_empty() else "Jouw eerste conclusie: %s." % String(dg[0]["data"]["naam"]).to_lower()])
+	var j: Dictionary = InjuryLibrary.judge(s); add.call("Behandelkeuze", j["score"], j["text"])
 	var nv: int = 0
 	for k: String in ["Sensibiliteit", "Motoriek", "Capillaire refill"]:
 		nv += 1 if done.has(k) else 0
 	add.call("Onderzoek", nv / 3.0 * 0.6 + (0.2 if done.has("Palpatie") else 0.0) + (0.2 if done.has("Inspectie") else 0.0), "Neurovasculair onderzoek: %d van 3 onderdelen uitgevoerd." % nv)
-	if not q.is_empty():
+	if not q.is_empty() and float(q["data"].get("rigid", 1.0)) > 0.0 and String(q["data"].get("soort", "")) != "brace":
 		var d: Dictionary = q["data"]
 		add.call("Polstering", 1.0 - absf(float(d["pad"]) - 2.6) / 2.6, "Polstering gemiddeld %.1f mm (dunste plek boven uitstekend bot %.1f mm)." % [d["pad"], d["pad_min"]])
 		add.call("Wikkelspanning", 1.0 - absf(float(d["tension"]) - 0.32) / 0.4, "Gemiddelde spanning %d%%." % int(float(d["tension"]) * 100))
@@ -30,7 +33,7 @@ static func build(s: PatientState) -> Dictionary:
 	add.call("Instructies", und / keys.size(), "%d van %d kerninstructies gegeven; gemiddeld begrip %d%%." % [n_i, keys.size(), int(und / maxi(1, n_i) * 100)])
 	var esc: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "overleg")
 	add.call("Samenwerking", 1.0 if esc else 0.3, "Overleg met de arts %s." % ["vastgelegd" if esc else "niet vastgelegd"])
-	add.call("Functioneel herstel", s.functional_recovery, "Functie bij afsluiten ongeveer %d%%; blijvende dorsale kanteling %d°." % [int(s.functional_recovery * 100), int(s.fracture.dorsal)])
+	add.call("Functioneel herstel", s.functional_recovery, "Functie bij afsluiten ongeveer %d%%; polsbeweging %d%%%s." % [int(s.functional_recovery * 100), int(s.wrist_mobility * 100), "; blijvende dorsale kanteling %d°" % int(s.fracture.dorsal) if s.fracture.is_fracture() else ""])
 	add.call("Vertrouwen", s.trust, "Vertrouwen van de patiënt: %d%%." % int(s.trust * 100))
 	var tot: float = 0.0
 	for i: Dictionary in items:

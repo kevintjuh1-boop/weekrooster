@@ -55,6 +55,7 @@ func ask(t: Dictionary) -> Dictionary:
 	for a: Dictionary in (t["replies"] as Array):
 		if _all(a.get("if", [])):
 			reply = a["text"]; break
+	if id == "wat_gebeurd" and state.case_def.story != "": reply = state.case_def.story
 	if not again:
 		state.trust = SimUtil.sat(state.trust + float(t.get("trust", 0.0)))
 		state.anxiety = SimUtil.sat(state.anxiety - float(t.get("calm", 0.0)))

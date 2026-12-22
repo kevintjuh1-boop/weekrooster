@@ -26,7 +26,7 @@ static func evaluate(s: PatientState) -> Array[String]:
 	_mark(s, fresh, "circulatie", s.perfusion < 0.72, 1.0 - s.perfusion, why_c)
 	_mark(s, fresh, "compartiment", s.compartment > 0.55, s.compartment, why_c)
 	_mark(s, fresh, "los", sm.rigid_present and s.looseness > 0.55, s.looseness, "afgenomen zwelling" + (" en dikke polstering" if sm.pad_mean > 3.6 else "") + ("; weinig modellering" if sm.mold_index < 0.35 else ""))
-	_mark(s, fresh, "dislocatie", s.fracture.reduced and s.fracture.dorsal > s.fracture.definition.dorsal_angulation * (1.0 - s.case_def.reduction_quality) + 7.0, s.fracture.malalignment(),
+	_mark(s, fresh, "dislocatie", s.fracture.is_fracture() and (s.fracture.reduced or s.fracture.definition.dorsal_angulation < 8.0) and s.fracture.dorsal > s.fracture.definition.dorsal_angulation * (1.0 - s.case_def.reduction_quality) + 7.0, s.fracture.malalignment(),
 		"onvoldoende steun (%s%s)" % ["loszittend gips" if s.looseness > 0.45 else "beperkte modellering" if sm.mold_index < 0.4 else "instabiele fractuur", ", veel belasting" if s.instruct("niet_belasten") < 0.3 else ""])
 	_mark(s, fresh, "vingerstijfheid", s.finger_mobility < 0.62, 1.0 - s.finger_mobility, "te weinig vingeroefeningen%s" % [" en gipsrand voorbij de knokkels" if sm.distal_limit > 0.002 else ""])
 	_mark(s, fresh, "schouderstijfheid", s.shoulder_mobility < 0.78, 1.0 - s.shoulder_mobility, "langdurig dragen van het hulpmiddel zonder schouderoefeningen")

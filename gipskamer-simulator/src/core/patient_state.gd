@@ -5,7 +5,7 @@ extends RefCounted
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
 	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
-	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours"]
+	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours"]
 
 var case_def: PatientCase
 var seed_value: int = 0
@@ -43,6 +43,7 @@ var analgesia: float = 0.0
 var functional_recovery: float = 0.0
 var contact_drive: float = 0.0
 var aid_hours: float = 0.0
+var fixed_hours: float = 0.0         ## uren met een hard verband om
 
 var skin_dose: PackedFloat32Array = PackedFloat32Array()
 var zone_pressure: PackedFloat32Array = PackedFloat32Array()
@@ -70,7 +71,7 @@ static func create(c: PatientCase, s: int) -> PatientState:
 	for k: String in ["skin_fragility", "bone_quality", "anxiety", "pain_sensitivity", "conscientiousness", "health_literacy", "activity_drive"]:
 		p.traits[k] = clampf(float(c.get(k)) + SimUtil.noise(s, "trait/" + k) * 0.08, 0.02, 0.98)
 	p.anxiety = p.traits["anxiety"]; p.adherence = p.traits["conscientiousness"]
-	p.pain = 0.45 + 0.3 * float(p.traits["pain_sensitivity"])
+	p.pain = (0.45 if p.fracture.is_fracture() else 0.16 + 0.38 * c.fracture.soft_tissue) + 0.3 * float(p.traits["pain_sensitivity"])
 	p.refresh_summary()
 	return p
 
@@ -107,18 +108,18 @@ func to_dict() -> Dictionary:
 	var f: Dictionary = {}
 	for k: String in FLOATS:
 		f[k] = get(k)
-	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
+	return {"case": String(case_def.id), "seed": seed_value, "gen": generated, "gv": 2, "inj": String(case_def.fracture.injury), "start": start_hour, "f": f, "dose": SimUtil.pack_f32(skin_dose), "zp": SimUtil.pack_f32(zone_pressure), "zpk": SimUtil.pack_f32(zone_peak), "stage": SimUtil.pack_u8(skin_stage),
 		"fracture": fracture.to_dict(), "cast": cast.state.to_dict(), "aid": String(aid), "instr": instructions, "compl": complications, "timeline": timeline, "images": images, "traits": traits}
 
 static func from_dict(d: Dictionary) -> PatientState:
 	var c: PatientCase = GameDatabase.patient_case(StringName(d["case"]))
 	if d.get("gen", false):
-		c = CaseGenerator.generate(c, int(d["seed"]))
+		c = CaseGenerator.generate(c, int(d["seed"]), String(d["inj"]) if d.has("gv") else "oud")
 	var p: PatientState = PatientState.create(c, int(d["seed"]))
 	p.generated = d.get("gen", false)
 	p.start_hour = d["start"]
 	for k: String in FLOATS:
-		p.set(k, float(d["f"][k]))
+		p.set(k, float(d["f"].get(k, 0.0)))
 	p.skin_dose = SimUtil.unpack_f32(d["dose"]); p.zone_pressure = SimUtil.unpack_f32(d["zp"]); p.zone_peak = SimUtil.unpack_f32(d["zpk"]) if d.has("zpk") else p.zone_pressure.duplicate(); p.skin_stage = SimUtil.unpack_u8(d["stage"])
 	p.fracture.load_dict(d["fracture"]); p.cast.state = CastState.from_dict(d["cast"]); p.cast.revision += 1
 	p.aid = StringName(d["aid"]); p.instructions = d["instr"]; p.complications = d["compl"]; p.traits = d["traits"]

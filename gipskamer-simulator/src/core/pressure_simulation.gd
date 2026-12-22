@@ -7,6 +7,7 @@ class Summary extends RefCounted:
 	var present: bool = false
 	var rigid_present: bool = false
 	var circular: bool = false
+	var hard: bool = false            ## gips of spalk; een brace kan de patient zelf afdoen
 	var split: bool = false
 	var base: PackedFloat32Array = PackedFloat32Array()        ## statische druk per zone (gemiddeld)
 	var peak: PackedFloat32Array = PackedFloat32Array()        ## statische piekdruk per zone
@@ -43,6 +44,10 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 	var defs: Array[MaterialDefinition] = []
 	for l: CastState.Layer in st.layers:
 		defs.append(GameDatabase.material(l.material))
+	# Een gesloten ring is zo star als zijn stijfste laag: gips volledig, softcast rekt iets mee, een brace heeft klittenband.
+	var hardest: float = 0.0
+	for d: MaterialDefinition in defs: hardest = maxf(hardest, d.stiffness)
+	var closed: float = lerpf(0.16, 1.0, SimUtil.sat((hardest - 0.3) / 0.4)) if hardest < 0.7 else 1.0
 	var ten_sum: float = 0.0; var ten_w: float = 0.0
 	var rig_rows: int = 0; var ring_rows: int = 0
 	var rig_sum: float = 0.0; var rig_sq: float = 0.0; var rig_n: int = 0
@@ -119,7 +124,7 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 			if frac > 0.94:
 				ring_rows += 1
 		var wrap: float = float(row_wrap) / maxi(1, valid)
-		var ring: float = (1.0 if frac > 0.94 else 0.42 if wrap > 0.94 and row_rig > 6 else 0.16 if wrap > 0.94 else 0.0)
+		var ring: float = (closed if frac > 0.94 else 0.24 if wrap > 0.94 and row_rig > 6 else 0.16 if wrap > 0.94 else 0.0)
 		for q: int in 4:
 			s.ring[p.zone_of[i * p.na + q * p.na / 4]] += ring * p.na / 4.0
 	for z: int in Z:
@@ -128,7 +133,7 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 			pass
 		s.base[z] /= n; s.pad_mm[z] /= n; s.rigid_mm[z] /= n; s.swell_mm[z] /= n; s.compliance[z] /= n; s.coverage[z] /= n; s.ring[z] = SimUtil.sat(s.ring[z] / n)
 	s.tension_mean = ten_sum / maxf(ten_w, 1e-4)
-	s.rigid_present = rig_n > 60
+	s.rigid_present = rig_n > 60; s.hard = s.rigid_present and hardest > 0.4
 	s.circular = rig_rows > 0 and float(ring_rows) / rig_rows > 0.6
 	s.rigid_mean = rig_sum / maxi(1, rig_n)
 	s.rigid_cv = sqrt(maxf(0.0, rig_sq / maxi(1, rig_n) - s.rigid_mean * s.rigid_mean)) / maxf(0.01, s.rigid_mean)
