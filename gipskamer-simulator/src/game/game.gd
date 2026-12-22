@@ -112,7 +112,7 @@ func _people() -> void:
 	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); await loading.breathe(true); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
 
 func _person(m: StringName, mk: String, sit_down: bool, outfit: Dictionary = {}) -> Character:
-	var c: Character = Character.new(); add_child(c); c.outfit = outfit; c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
+	var c: Character = Character.new(); add_child(c); c.set_manner(hash([m, mk])); c.outfit = outfit; c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
 	if sit_down: c.sit()
 	else: c.stand()
 	c.look_target = player.cam; return c

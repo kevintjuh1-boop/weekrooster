@@ -36,7 +36,7 @@ static func tint_of(m: StringName) -> Color:
 	return Color(0.34, 0.45, 0.55) if m == &"patient_ria" else Color(0.44, 0.30, 0.36) if m == &"patient_els" else Color.WHITE
 
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s)
+	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s); set_manner(absi(hash([s.seed_value, "loop"])))
 	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	_skin_ranges(); var p: LimbProfile = s.profile
@@ -354,7 +354,9 @@ func _update_walker() -> void:
 ## Krukken tonen als de patient ze heeft (eigen of geleend).
 func update_crutches() -> void:
 	var want: bool = state.profile.leg and (state.aid == &"krukken" or loan)
-	if want and crutches == null: crutches = Crutches.new(); add_child(crutches)
+	if want and crutches == null: 
+		crutches = Crutches.new(); add_child(crutches); var r: float = Crutches.arm_radius([meshes.get("kleding"), meshes.get("lichaam")], pose.rest_pos("wrist.R"), pose.rest_pos("lowerarm01.R"))
+		if r > 0.02: crutches.fit = clampf((r + 0.009) / 0.055, 0.75, 1.35)
 	elif not want and crutches != null: crutches.queue_free(); crutches = null
 
 ## Hoogte van de polsplooi bij hangende armen: daar hoort de greep.
@@ -387,7 +389,7 @@ func _hand_to(i: int, k: float) -> void:
 		pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, Vector3(sh.x + x * 0.05, wrist_height(), sh.z + 0.04), sh + Vector3(x * 0.25, -0.35, -0.6))
 		for q: int in ids: low_.append(skeleton.get_bone_pose_rotation(q)); skeleton.set_bone_pose_rotation(q, skeleton.get_bone_rest(q).basis.get_rotation_quaternion())
 	var pr: Callable = pose.rest_pos; var len_h: float = ((pr.call("finger3-1." + s) as Vector3) - (pr.call("wrist." + s) as Vector3)).length(); var row: Vector3 = (pr.call("finger2-1." + s) as Vector3) - (pr.call("finger5-1." + s) as Vector3)
-	var dir: Vector3 = (Vector3(x * 0.38, -1.0, 0.10)).normalized(); dir = (dir - fw * dir.dot(fw) * 0.6).normalized(); var back: Vector3 = fw.cross(dir).normalized() * x   # handrug: naar buiten en boven
+	var dir: Vector3 = (Vector3(x * 0.62, -0.80, 0.06)).normalized(); dir = (dir - fw * dir.dot(fw) * 0.6).normalized(); var back: Vector3 = fw.cross(dir).normalized() * x   # handrug: naar buiten en boven
 	if back.x * x < 0.0: back = -back
 	var goal: Vector3 = crutches.handle(i) - dir * len_h * 0.78 + back * 0.031
 	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, goal, sh + Vector3(x * 0.16, -0.5, -0.9))
@@ -399,33 +401,66 @@ func _hand_to(i: int, k: float) -> void:
 	for f: int in range(2, 6):   # om de greep heen: eerst de knokkel, dan de twee kootjes erachter
 		pose.curl("finger%d" % f, s, lerpf(0.3, 0.95, k), finger_axis(s)); pose.curl("finger%d" % f, s, lerpf(0.3, 1.30, k), finger_axis(s), 2)
 	pose.curl("finger1", s, 0.35 * k, finger_axis(s), 2)
-	if k > 0.5: pose.aim("finger1-2." + s, "finger1-3." + s, Vector3(-x * 0.80, -0.62, 0.35).normalized())   # duim eroverheen
+	_thumb_round(s, i, k)
+
+## Duim aan de binnenkant om de greep: elk kootje komt met zijn eind op de omtrek van de greep uit.
+func _thumb_round(s: String, i: int, k: float) -> void:
+	var fw: Vector3 = crutches.top[i].basis.z; var o: Vector3 = crutches.handle(i); var side: float = -1.0 if s == "L" else 1.0
+	for q: int in [2, 3]:
+		var n: String = "finger1-%d.%s" % [q, s]; var id: int = pose.b(n); var old: Quaternion = skeleton.get_bone_pose_rotation(id); var p: Vector3 = pose.pos(n) - o; p -= fw * p.dot(fw)
+		var l: float = (pose.rest_pos("finger1-3." + s) - pose.rest_pos("finger1-2." + s)).length() * (1.0 if q == 2 else 0.75); var r: float = THUMB_R if q == 2 else THUMB_R - 0.003
+		var c: float = clampf((p.length_squared() + r * r - l * l) / (2.0 * p.length() * r), -0.9, 1.0)
+		var to: Vector3 = p.normalized().rotated(fw, acos(c) * -side) * r; var dir: Vector3 = (to - p).normalized()
+		if q == 2: pose.aim(n, "finger1-3." + s, dir)
+		else: pose.rotate_global(n, Quaternion((pose.pos("finger1-3." + s) - pose.pos("finger1-2." + s)).normalized(), dir))
+		skeleton.set_bone_pose_rotation(id, old.slerp(skeleton.get_bone_pose_rotation(id), k))
+
+const THUMB_R: float = 0.029   ## greep plus halve duim
 
 func _gait() -> void:
 	if not state.profile.leg: super(); return
 	if crutches == null: _limp(); return
-	crutches.mode("lopen"); stand(); var ri: int = pose.b("root"); var bad: String = state.profile.side; var good: String = "R" if bad == "L" else "L"; var h: float = grip_height()
+	crutches.mode("lopen"); stand(); var g: Dictionary = gait; var ri: int = pose.b("root"); var bad: String = state.profile.side; var good: String = "R" if bad == "L" else "L"; var h: float = grip_height()
 	# stap 1: krukken en het zere been naar voren; stap 2: het goede been erlangs
 	var sup: float = clampf(sin((_phase - 0.52) * TAU), 0.0, 1.0)
-	skeleton.set_bone_pose_position(ri, skeleton.get_bone_rest(ri).origin + Vector3((-0.02 if bad == "L" else 0.02) * (1.0 - sup), -0.03 + 0.018 * sup, 0.0))
+	skeleton.set_bone_pose_position(ri, skeleton.get_bone_rest(ri).origin + Vector3((-0.02 if bad == "L" else 0.02) * (1.0 - sup), -0.03 + 0.018 * sup * float(g["veer"]), 0.0)); _lean(float(g["buig"]) + 0.05 * sin(_phase * TAU + 0.6))
 	var st: Callable = func(ph: float, a: float, b: float, lift: float) -> Vector2:   # x = plaats naar voren, y = hoogte
 		if ph < 0.6: return Vector2(lerpf(a, b, ph / 0.6), 0.0)
 		var k: float = (ph - 0.6) / 0.4; var m: float = (b - a) / 0.6 * 0.4   # vertrekt en landt zonder snelheid ten opzichte van de vloer
 		return Vector2(lerpf(b, a, smoothstep(0.0, 1.0, k)) + m * k * (1.0 - k) * (1.0 - 2.0 * k), lift * pow(sin(k * PI), 2.0))
-	var L: float = stride * 0.6; var cr: Vector2 = st.call(fposmod(_phase + 0.45, 1.0), 0.40, 0.40 - L, 0.05); var fo: Vector2 = st.call(_phase, 0.20, 0.20 - L, 0.06)
+	var L: float = stride * 0.6; var reach: float = g["reik"]; var fo: Vector2 = st.call(_phase, g["voet"], float(g["voet"]) - L, g["til"]); var load_foot: bool = g["steun"]
 	for s: String in ["L", "R"]:
 		var x: float = 1.0 if s == "L" else -1.0; var an: Vector3 = pose.rest_pos("foot." + s); var hip: Vector3 = pose.pos("upperleg01." + s); var i: int = 0 if s == "L" else 1
+		var off: float = 0.45 if not g["omenom"] else 0.58 if s == good else 0.08; var cr: Vector2 = st.call(fposmod(_phase + off, 1.0), reach, reach - L, 0.05)
 		if s == good:
 			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * 0.7, an.y + fo.y, an.z + fo.x), hip + Vector3(x * 0.05, -0.4, 1.0))
 			pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
+		elif load_foot:   # het zere been mag mee steunen: voet neerzetten tussen de krukken
+			var bf: Vector2 = st.call(fposmod(_phase + (0.5 if g["omenom"] else 0.47), 1.0), reach - 0.20, reach - 0.20 - L, 0.045)
+			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x, an.y + 0.012 + bf.y, an.z + bf.x), hip + Vector3(x * 0.05, -0.4, 1.0))
+			if state.profile.long: _fixed_knee(Vector3(x * 0.04, -1.0, bf.x * 0.8))
+			_bend_joint("foot." + s)
 		else:   # zere been blijft van de grond
 			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x, an.y + 0.10, an.z + 0.12 + cr.x * 0.35), hip + Vector3(x * 0.05, -0.4, 1.0))
 			if state.profile.long: _fixed_knee(Vector3(x * 0.04, -1.0, 0.40 + cr.x * 0.25))
 			_bend_joint("foot." + s)
-		var tip: Vector3 = Vector3(x * 0.33, cr.y, cr.x); crutches.place(i, tip, tip + (Vector3(x * 0.265, h, 0.03 + cr.x * 0.16) - tip).normalized() * h); _hand_to(i, 1.0)
+		var tip: Vector3 = Vector3(x * float(g["wijd"]), cr.y, cr.x); crutches.place(i, tip, tip + (Vector3(x * 0.265, h, 0.03 + cr.x * 0.16) - tip).normalized() * h); _hand_to(i, 1.0)
+
+## Eigen manier van lopen met krukken. Wie ze net heeft loopt klein en voorzichtig en kijkt naar de grond; na een paar dagen gaat het vlotter.
+var gait: Dictionary = {}
+
+func _pick_gait() -> void:
+	var r: RandomNumberGenerator = RandomNumberGenerator.new(); r.seed = absi(hash([state.seed_value, "krukkenloop"])); var used: bool = state.aid_hours > 72.0; var hurt: float = clampf(state.pain, 0.0, 1.0); var worry: float = state.anxiety
+	var may: bool = state.cast.state.sole or (state.hours > 24.0 * 35.0 and hurt < 0.35)   # loopzool of (bijna) genezen: het been mag mee steunen
+	var bold: float = clampf(r.randf() * 0.8 + (0.35 if used else 0.0) - hurt * 0.3 - worry * 0.25, 0.0, 1.0); var step: float = lerpf(0.52, 1.0, bold)
+	gait = {"steun": may, "omenom": may and r.randf() < 0.5, "soort": "steunend" if may else "aansluiten" if bold < 0.3 else "doorstappen" if bold < 0.62 else "zwaaien",
+		"stap": step, "tempo": lerpf(0.40, 0.92, bold), "rust": lerpf(0.75, 0.0, bold) * r.randf_range(0.6, 1.0), "reik": lerpf(0.33, 0.42, bold), "voet": lerpf(0.12, 0.25, bold), "til": lerpf(0.035, 0.085, bold),
+		"veer": lerpf(0.6, 1.9, bold), "buig": r.randf_range(0.0, 0.10) + 0.05 * worry, "wijd": r.randf_range(0.29, 0.36)}
+	manner["kijk"] = clampf(1.0 - bold * 1.3, 0.0, 0.9) * (0.5 if used else 1.0)
 
 ## Bij het vertrek pakken de handen de greep waar de kruk op dat moment echt is.
 func _walk(delta: float) -> void:
+	if crutches != null: speed = float(gait["tempo"]) * (1.0 - float(gait["rust"]) * pow(maxf(0.0, cos((_phase - 0.30) * TAU)), 2.0))   # even rust als alles staat
 	super(delta)
 	if crutches == null or not walking(): return
 	grip = move_toward(grip, 1.0, delta / 0.4)
@@ -439,4 +474,4 @@ func _limp() -> void:
 
 func walk(points: Array[Vector3]) -> void:
 	super(points); update_crutches(); grip_goal = 1.0
-	if state.profile.leg: speed = 0.72 if crutches != null else lerpf(1.0, 0.6, clampf(state.pain * 1.5, 0.0, 1.0)); stride = 0.86 if crutches != null else 1.0
+	if state.profile.leg: _pick_gait(); speed = float(gait["tempo"]) if crutches != null else lerpf(1.0, 0.6, clampf(state.pain * 1.5, 0.0, 1.0)); stride = float(gait["stap"]) if crutches != null else 1.0

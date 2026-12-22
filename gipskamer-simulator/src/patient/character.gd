@@ -109,6 +109,17 @@ func set_morph(n: String, v: float) -> void:
 func head_point() -> Vector3:
 	return skeleton.global_transform * (skeleton.get_bone_global_pose(pose.b("head")).origin + Vector3(0, 0.07, 0.03))
 
+## Eigen manier van lopen: armzwaai, veren, breedte en voorover.
+var manner: Dictionary = {"zwaai": 1.0, "veer": 1.0, "breed": 0.8, "buig": 0.0, "kijk": 0.0}
+
+func set_manner(s: int) -> void:
+	var r: RandomNumberGenerator = RandomNumberGenerator.new(); r.seed = s
+	manner["zwaai"] = r.randf_range(0.55, 1.35); manner["veer"] = r.randf_range(0.6, 1.6); manner["breed"] = r.randf_range(0.62, 1.0); manner["buig"] = r.randf_range(-0.02, 0.07)
+
+## Bovenlichaam iets voorover; de armen worden daarna pas gezet.
+func _lean(a: float) -> void:
+	for n: String in ["spine04", "spine03"]: pose.rotate_global(n, Quaternion(Vector3.RIGHT, a * 0.5))
+
 var _gest: String = ""
 var _gest_t: float = 0.0
 
@@ -194,7 +205,7 @@ func _walk(delta: float) -> void:
 ## Procedurele loopcyclus: voeten staan stil in de standfase, bekken en armen bewegen mee.
 func _gait() -> void:
 	stand(); var ri: int = pose.b("root")
-	skeleton.set_bone_pose_position(ri, skeleton.get_bone_rest(ri).origin + Vector3(0.012 * sin(_phase * TAU), -0.028 + 0.012 * cos(_phase * TAU * 2.0), 0))
+	skeleton.set_bone_pose_position(ri, skeleton.get_bone_rest(ri).origin + Vector3(0.012 * sin(_phase * TAU), -0.028 + 0.012 * float(manner["veer"]) * cos(_phase * TAU * 2.0), 0)); _lean(manner["buig"])
 	for s: String in ["L", "R"]:
 		var x: float = 1.0 if s == "L" else -1.0; var ph: float = fposmod(_phase + (0.0 if s == "L" else 0.5), 1.0); var an: Vector3 = pose.rest_pos("foot." + s)
 		var z: float; var up: float = 0.0; var pitch: float = 0.0
@@ -203,10 +214,10 @@ func _gait() -> void:
 		else:
 			var k: float = (ph - 0.58) / 0.42; z = lerpf(-0.30, 0.29, smoothstep(0.0, 1.0, k)); up = 0.05 * (1.0 - k) + 0.075 * sin(k * PI); pitch = lerpf(0.55, -0.30, k)
 		var hip: Vector3 = pose.pos("upperleg01." + s)
-		pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * 0.8, an.y + up, an.z + z), hip + Vector3(x * 0.05, -0.4, 1.0))
+		pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x * float(manner["breed"]), an.y + up, an.z + z), hip + Vector3(x * 0.05, -0.4, 1.0))
 		var toe: Vector3 = (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized().rotated(Vector3.RIGHT, pitch)
 		pose.aim("foot." + s, "toe2-1." + s, toe)
-		var sw: float = -sin((_phase + (0.0 if s == "L" else 0.5)) * TAU + 1.3) * 0.32
+		var sw: float = -sin((_phase + (0.0 if s == "L" else 0.5)) * TAU + 1.3) * 0.32 * float(manner["zwaai"])
 		pose.aim("upperarm01." + s, "lowerarm01." + s, Vector3(x * 0.15, -1.0, sw)); pose.aim("lowerarm01." + s, "wrist." + s, Vector3(x * 0.06, -1.0, sw + 0.28)); relax_fingers(s, 0.35)
 
 func finger_axis(s: String) -> Vector3:
@@ -251,6 +262,7 @@ func _look(delta: float) -> void:
 		var yaw: float = clampf(atan2(d.x, d.z), -0.95, 0.95); var pitch: float = clampf(asin(clampf(d.y, -1, 1)), -0.6, 0.45)
 		if absf(atan2(d.x, d.z)) < 1.9:
 			want = Quaternion(Vector3.UP, yaw * 0.8) * Quaternion(Vector3.RIGHT, -pitch * 0.8)
+	if walking(): want = want.slerp(Quaternion(Vector3.RIGHT, 0.42), manner["kijk"])   # naar de grond kijken
 	want = want * Quaternion(Vector3.RIGHT, sin(_t * 0.6) * 0.012) * Quaternion(Vector3.UP, sin(_t * 0.37) * 0.02)
 	_head_q = _head_q.slerp(want, 1.0 - exp(-delta * 3.5)); var act: Quaternion = Quaternion.IDENTITY
 	if _gest_t > 0.0:   # knikken of hoofdschudden, uitdovend

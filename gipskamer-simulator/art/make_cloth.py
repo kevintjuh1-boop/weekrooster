@@ -22,7 +22,8 @@ for f in sorted(glob.glob(os.path.join(root, "assets/models/*.glb"))):
     for k in ks: top[c == k] = P[c == k][:, 1].mean() > waist if len(ks) > 1 else P[c == k][:, 1] > waist
     N = 512; im = np.zeros((N, N, 4)); mu = {}
     for pc in (False, True):
-        s = top == pc; lo, hi = P[s][:, 1].min(), P[s][:, 1].max(); fs = F[s[F].all(1)]; e1, e2 = P[fs[:, 1]] - P[fs[:, 0]], P[fs[:, 2]] - P[fs[:, 0]]; u1, u2 = U[fs[:, 1]] - U[fs[:, 0]], U[fs[:, 2]] - U[fs[:, 0]]
+        s = top == pc; lo, hi = P[s][:, 1].min(), P[s][:, 1].max(); fs = F[s[F].sum(1) >= 2]   # ook driehoeken op de grens, anders rafelt de zoom
+        e1, e2 = P[fs[:, 1]] - P[fs[:, 0]], P[fs[:, 2]] - P[fs[:, 0]]; u1, u2 = U[fs[:, 1]] - U[fs[:, 0]], U[fs[:, 2]] - U[fs[:, 0]]
         mu["top" if pc else "broek"] = round(float(np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1).sum() / np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0]).sum())), 3)
         cx = P[s][:, 0].mean(); cz = P[s][:, 2].mean(); val = np.stack([(P[:, 1] - lo) / (hi - lo), np.full(len(P), float(pc)) if len(ks) > 1 else np.clip((P[:, 1] - waist) / .2 + .5, 0, 1), np.clip((P[:, 0] - cx) / .5 + .5, 0, 1)], 1)
         for t in fs:   # driehoek vullen in uv-ruimte

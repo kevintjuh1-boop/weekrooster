@@ -1,5 +1,6 @@
 """blender -b --factory-startup -P build_crutch.py -- <uitvoermap> : elleboogkruk in drie delen.
-kruk_boven: buis + greep, oorsprong = knik bij de greep. kruk_manchet: schuin deel met manchet, zelfde oorsprong; draait mee met de onderarm.
+kruk_boven: buis + greep, oorsprong = knik bij de greep. kruk_manchet: schuin deel, zelfde oorsprong, eindigt in het scharnier (0, .052, .195).
+kruk_beugel: manchet, oorsprong = midden van de onderarm; scharniert aan het schuine deel en gaat met de arm mee.
 kruk_onder: onderbuis, oorsprong = punt op de vloer, zodat de lengte instelbaar is. Voorwaarts = -Y (Godot +Z)."""
 import bpy, bmesh, sys, math, os
 from mathutils import Vector
@@ -48,22 +49,23 @@ for i in range(8): up.append(tube([(-.0118, 0, -.385 + i * .025), (.0118, 0, -.3
 up.append(tube([(-.0128, 0, -.335), (-.0132, 0, -.335), (.0138, 0, -.335)], [.0018, .0025, .0025], alu, 12))
 join("kruk_boven", up)
 # --- schuin deel met manchet: loopt van de knik (0,0,0) naar het midden van de onderarm op 0,205 hoogte
-D = .046; ZC = .205; cu = [tube(bend((0, .002, .012), (0, .012, .06), (0, D + .006, ZC - .02)) , .0108, alu)]
+D = .046; ZC = .205; cu = [tube(bend((0, .002, .012), (0, .012, .06), (0, .052, .195)) , .0108, alu)]
 cu.append(tube([(0, .001, .004), (0, .002, .016), (0, .005, .030)], [.0155, .0150, .0118], pl))
-RX, RY, TH, H = .056, .054, .0032, .058; A = [math.radians(-128 + 256 * j / 40) for j in range(41)]; rows = 10
+RX, RY, TH, H = .058, .055, .0032, .058; A = [math.radians(-128 + 256 * j / 40) for j in range(41)]; rows = 10
 def shell(off):
     r = []
     for i in range(rows + 1):
         z = -H / 2 + H * i / rows; row = []
         for a in A:   # opening naar voren (-Y); onderrand loopt aan de uiteinden omhoog
-            cut = (abs(a) / A[-1]) ** 3; zz = z * (1 - .38 * cut) + .006 * cut; fl = 1 + .05 * (2 * i / rows - 1) ** 2
+            cut = (abs(a) / A[-1]) ** 3; zz = z * (1 - .38 * cut) + .006 * cut - ZC; fl = 1 + .05 * (2 * i / rows - 1) ** 2
             row.append(Vector(((RX + off) * fl * math.sin(a), D * .0 + (RY + off) * fl * math.cos(a), ZC + zz)))
         r.append(row)
     return r
-inn, ut = shell(0), shell(TH); ring = [ut[i] + list(reversed(inn[i])) for i in range(rows + 1)]; ce = loft(ring, pl); cu.append(ce)
-cu.append(tube([(0, D + .004, ZC - .045), (0, D + .009, ZC - .02), (0, D + .010, ZC + .016), (0, D + .009, ZC + .022)], [.012, .0135, .0125, .009], pl, 20, (1.2, .8)))
-cu.append(tube([(-.012, D + .0195, ZC), (.012, D + .0195, ZC)], .0045, refl, 12, (1, .5)))
-join("kruk_manchet", cu)
+inn, ut = shell(0), shell(TH); ring = [ut[i] + list(reversed(inn[i])) for i in range(rows + 1)]; join("kruk_manchet", cu); cu = [loft(ring, pl)]
+cu.append(tube([(0, .060, -.020), (0, .063, -.012), (0, .063, .012), (0, .060, .018)], [.009, .0125, .0125, .009], pl, 20, (1.2, .8)))
+cu.append(tube([(-.017, .062, 0), (-.0165, .062, 0), (.0165, .062, 0), (.017, .062, 0)], [.004, .0055, .0055, .004], alu, 14))
+cu.append(tube([(-.012, .0735, 0), (.012, .0735, 0)], .0045, refl, 12, (1, .5)))
+join("kruk_beugel", cu)
 # --- onderbuis met rubberen dop
 lo = [tube([(0, 0, .02), (0, 0, .3), (0, 0, .62)], .0092, alu)]
 z_, r_ = [0, .002, .006, .009, .012, .015, .018, .021, .030, .036, .052, .055], [.0185, .0208, .0212, .0195, .0208, .0190, .0200, .0165, .0142, .0135, .0130, .0112]
