@@ -9,8 +9,8 @@ const LIST: Dictionary = {
 	"D": "Mitella zonder begeleiding: goed gips, maar continu dragen en niet oefenen"}
 
 ## Wikkelt spiraalsgewijs van t_a naar t_b met gegeven overlap (0..0.9).
-static func wind(cs: CastLayerSystem, mat: StringName, width_cm: float, t_a: float, t_b: float, overlap: float, tension: float, hour: float, wobble: float = 0.0) -> CastLayerSystem.Stroke:
-	var s: CastLayerSystem.Stroke = cs.begin_stroke(mat, width_cm, t_a, 0.0, hour)
+static func wind(cs: CastLayerSystem, mat: StringName, width_cm: float, t_a: float, t_b: float, overlap: float, tension: float, hour: float, wobble: float = 0.0, color: int = 0) -> CastLayerSystem.Stroke:
+	var s: CastLayerSystem.Stroke = cs.begin_stroke(mat, width_cm, t_a, 0.0, hour, color)
 	var adv: float = width_cm * 0.01 * (1.0 - overlap)
 	var turns: float = absf(t_b - t_a) / adv
 	cs.advance(s, TAU, 0.0, tension)

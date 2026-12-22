@@ -25,6 +25,7 @@ var radius: PackedFloat32Array       ## meters
 var bone_depth: PackedFloat32Array   ## meters weefsel tussen huid en bot
 var swell: PackedFloat32Array        ## radiale uitzetting (m) bij zwelling = 1
 var thumb_hole: PackedByteArray
+var thumb_sd: PackedFloat32Array      ## meters tot de duimopening (negatief = in de opening); vloeiend ovaal
 var zone_of: PackedByteArray
 var zone_cells: PackedInt32Array
 var landmarks: Dictionary = {}
@@ -56,8 +57,25 @@ static func load_model(model: StringName) -> LimbProfile:
 	for k: String in (d["fracture_axes"] as Dictionary):
 		p.fracture_axes[k] = _v(d["fracture_axes"][k]).normalized()
 	p.limb_span = d["limb_span"]; p.side = d["side"]
-	p._build_zones()
+	p._smooth_thumb(); p._build_zones()
 	return p
+
+## De gemeten duimopening is rafelig (celraster). Een gips heeft daar een vloeiend ovaal gat; dat wordt hier op de meting gepast.
+func _smooth_thumb() -> void:
+	thumb_sd.resize(nt * na); thumb_sd.fill(1.0); var pts: PackedVector2Array = PackedVector2Array(); var m: Vector2 = Vector2.ZERO; var lim: float = t_mcp - 0.020
+	for c: int in thumb_hole.size():
+		if thumb_hole[c] and row_t(c / na) < lim:
+			var q: Vector2 = Vector2(row_t(c / na), float(c % na) / na * TAU); pts.append(q); m += q
+	if pts.size() < 8: return
+	m /= pts.size(); var i_m: int = clampi(int(t_row(m.x)), 0, nt - 1); var rr: float = radius[i_m * na + int(m.y / TAU * na) % na]
+	var a: float = 0.0; var b: float = 0.0
+	for q: Vector2 in pts:
+		a = maxf(a, absf(q.x - m.x)); b += pow((q.y - m.y) * rr, 2.0)
+	a = maxf(a, 0.014) + 0.002; b = clampf(sqrt(b / pts.size()) * 2.0 + 0.002, 0.011, 0.019)
+	for c: int in thumb_hole.size():
+		var x: float = (row_t(c / na) - m.x) / a; var y: float = angle_difference(m.y, float(c % na) / na * TAU) * rr / b; var k: float = sqrt(x * x + y * y)
+		var g: float = sqrt(x * x / (a * a) + y * y / (b * b)); thumb_sd[c] = k * (k - 1.0) / maxf(g, 1e-3) if k > 0.05 else -minf(a, b)
+		thumb_hole[c] = 1 if thumb_sd[c] < 0.0 else 0
 
 func _build_zones() -> void:
 	zone_of.resize(nt * na); zone_cells.resize(ZONE_COUNT)
@@ -98,6 +116,11 @@ func to_limb(p: Vector3) -> Vector3:
 	var r: Vector3 = p - axis_point(clampf(t, t0, t1))
 	r -= axis * r.dot(axis)
 	return Vector3(t, fposmod(atan2(r.dot(radial), r.dot(dorsal)), TAU), r.length())
+
+func mean_circumference() -> float:
+	var s: float = 0.0
+	for r: float in radius: s += r
+	return TAU * s / radius.size() + 0.012
 
 func landmarks_pos(k: String) -> Vector3:
 	return _v(landmarks[k]["pos"])

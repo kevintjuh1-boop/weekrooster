@@ -2,7 +2,7 @@ class_name Game
 extends Node3D
 ## Regie: wereld, speler, patienten, consulten en schermen.
 
-const SETTINGS: String = "user://instellingen.cfg"
+var settings: GameSettings = GameSettings.new()
 var session: Session
 var hospital: Hospital
 var env: WorldEnv
@@ -172,8 +172,10 @@ func _interact(id: String, _n: Node) -> void:
 
 func open_view(id: String, data: Dictionary = {}) -> void:
 	if view != null: view.queue_free(); view = null
-	view_name = id; player.active = false; var c: Callable = close_view
+	view_name = id; player.active = false; bench.set_process_unhandled_input(false); sfx.loop("wikkel", false); sfx.loop("zaag", false); var c: Callable = close_view
 	match id:
+		"instellingen": view = SettingsView.build(self, func() -> void: open_view("menu")); _menu_cam.current = not playing
+		"behandeling": view = Views.treatment(self, c)
 		"menu": view = Views.menu(self); _menu_cam.current = not playing
 		"pacs", "pacs_rontgen":
 			var p: PacsView = PacsView.new(); p.setup(state(), id == "pacs_rontgen" or bench.training); p.closed.connect(close_view); p.request_image.connect(take_image); view = p
@@ -187,7 +189,7 @@ func open_view(id: String, data: Dictionary = {}) -> void:
 
 func close_view() -> void:
 	if view != null: view.queue_free(); view = null
-	view_name = ""; hud.goals_panel.visible = not in_bench; hud.cross.visible = not in_bench
+	view_name = ""; bench.set_process_unhandled_input(true); hud.goals_panel.visible = not in_bench; hud.cross.visible = not in_bench
 	if playing and not in_bench: player.cam.current = true; player.active = true
 
 func resume() -> void: close_view()
@@ -205,7 +207,8 @@ func _speech(t: String, sec: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if view != null:
-			if view_name != "menu" or playing: close_view()
+			if view_name == "instellingen": open_view("menu")
+			elif view_name != "menu" or playing: close_view()
 		elif in_bench: close_bench()
 		elif playing: open_view("menu")
 		get_viewport().set_input_as_handled()
@@ -248,9 +251,5 @@ func load_game() -> void:
 	if v >= 0: session.visit = session.agenda[v]; session.current = int(d["current"]); _spawn_patient(); seat_now()
 	else: open_view("balie")
 
-func save_settings() -> void:
-	var c: ConfigFile = ConfigFile.new(); c.set_value("beeld", "niveau", env.tier); c.set_value("muis", "gevoeligheid", player.sensitivity); c.save(SETTINGS)
-
 func _load_settings() -> void:
-	var c: ConfigFile = ConfigFile.new()
-	if c.load(SETTINGS) == OK: player.sensitivity = c.get_value("muis", "gevoeligheid", player.sensitivity); env.apply(_tier_arg(int(c.get_value("beeld", "niveau", env.tier))))
+	settings.load_file(); settings.apply_all(self, _tier_arg(int(settings.v["beeld/niveau"])))

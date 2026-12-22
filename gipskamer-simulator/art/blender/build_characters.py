@@ -83,7 +83,7 @@ def image(fn):
     if not os.path.exists(dst): shutil.copy(os.path.join(SRC, "textures", fn), dst)
     im = bpy.data.images.load(dst)
     if cfg.get("hair_grey") and os.path.basename(fn).startswith(("hair_", "eyebrows_")):   # vergrijsd haar
-        px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4); l = px[:, :3] @ np.array([.3, .59, .11], np.float32); g = cfg["hair_grey"]
+        px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4); l = px[:, :3] @ np.array([.3, .59, .11], np.float32); g = cfg["hair_grey"]; l = np.maximum(l, .42) if os.path.basename(fn).startswith('eyebrows_') else l
         px[:, :3] = px[:, :3] * (1 - g) + (l[:, None] ** 1.25 * np.array([.92, .90, .88], np.float32)) * g; im.pixels.foreach_set(px.ravel()); im.save()
     return im
 def material(nm, img, alpha=False, rough=.6, color=None):

@@ -14,6 +14,7 @@ var active: bool = false:
 		active = v
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if v else Input.MOUSE_MODE_VISIBLE
 var sensitivity: float = 0.0022
+var invert_y: bool = false
 var cam: Camera3D
 var _ray: RayCast3D
 var _focus: Node
@@ -39,7 +40,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		var m: Vector2 = (e as InputEventMouseMotion).screen_relative
-		_yaw -= m.x * sensitivity; _pitch = clampf(_pitch - m.y * sensitivity, -1.45, 1.45); _apply()
+		_yaw -= m.x * sensitivity; _pitch = clampf(_pitch - m.y * sensitivity * (-1.0 if invert_y else 1.0), -1.45, 1.45); _apply()
 	elif e.is_action_pressed("interact") and _focus != null:
 		interacted.emit(String(_focus.get_meta("interact")), _focus)
 

@@ -21,6 +21,10 @@ var tension_bar: ProgressBar
 var tension_text: Label
 var cure_bar: ProgressBar
 var metrics: Label
+var undo_button: Button
+var steps: HBoxContainer
+var steps_panel: PanelContainer
+var fps: Label
 var _sub_t: float = 0.0
 var _toast_t: float = 0.0
 var game: Game
@@ -32,8 +36,9 @@ func setup(g: Game) -> void:
 	prompt = UiKit.label("", 24); prompt.position = Vector2(560, 575); prompt.size = Vector2(800, 40); prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(prompt); root.add_child(prompt)
 	clock = UiKit.label("", 20); clock.position = Vector2(1330, 26); clock.size = Vector2(560, 30); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _shadow(clock); root.add_child(clock)
 	goals_panel = UiKit.panel(root, Rect2(28, 28, 400, 60), Color(0.05, 0.08, 0.10, 0.72)); goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; goals = UiKit.vbox(5); goals_panel.add_child(goals)
-	sub_box = UiKit.panel(root, Rect2(560, 858, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
+	sub_box = UiKit.panel(root, Rect2(560, 780, 800, 56), Color(0.02, 0.03, 0.04, 0.78)); sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub = UiKit.label("", 24, UiKit.TXT, true); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub_box.add_child(sub); sub_box.visible = false
 	toast = UiKit.label("", 22, UiKit.WARN, true); toast.position = Vector2(510, 60); toast.size = Vector2(900, 60); toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _shadow(toast); root.add_child(toast)
+	fps = UiKit.label("", 16, UiKit.DIM); fps.position = Vector2(1780, 1046); _shadow(fps); fps.visible = false; root.add_child(fps)
 	_bench(); fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(fade)
 	fade_text = UiKit.label("", 34); fade_text.set_anchors_preset(Control.PRESET_FULL_RECT); fade_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; fade_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; fade_text.modulate.a = 0.0; root.add_child(fade_text)
 
@@ -42,33 +47,60 @@ func _shadow(l: Label) -> void:
 
 func _bench() -> void:
 	bench_ui = Control.new(); bench_ui.set_anchors_preset(Control.PRESET_FULL_RECT); bench_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; bench_ui.visible = false; root.add_child(bench_ui)
-	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); v.add_child(UiKit.label("Handelingen", 22, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
-	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Tricot aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.MOLD, "Modelleren"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Gips spreiden"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); var pb: Button = UiKit.button("Behandeling kiezen", func() -> void: game.open_view("behandeling")); (pb as Button).add_theme_stylebox_override("normal", UiKit.box(Color(0.10, 0.42, 0.42), 8, 12)); v.add_child(pb); v.add_child(UiKit.label("Handelingen", 20, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Tricot aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Modelleren"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Gips spreiden"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
 	for n: Array in names:
-		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 18); v.add_child(b); _tool_buttons[n[0]] = b
+		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 16)
+		for st: String in ["normal", "hover", "pressed"]:
+			var bx: StyleBoxFlat = (UiKit.theme().get_stylebox(st, "Button") as StyleBoxFlat).duplicate(); bx.content_margin_top = 5; bx.content_margin_bottom = 5; b.add_theme_stylebox_override(st, bx)
+		v.add_child(b); _tool_buttons[n[0]] = b
 	v.add_child(HSeparator.new()); tool_opts = UiKit.scroll(v)
+	undo_button = UiKit.button("Ongedaan maken (Ctrl+Z)", func() -> void: game.bench.undo()); v.add_child(undo_button)
 	v.add_child(UiKit.button("Klaar, terug (Esc)", func() -> void: game.close_bench()))
+	steps_panel = UiKit.panel(bench_ui, Rect2(400, 858, 1070, 60), Color(0.05, 0.08, 0.10, 0.85)); steps = UiKit.hbox(8); steps_panel.add_child(steps); steps_panel.visible = false
 	var r: PanelContainer = UiKit.panel(bench_ui, Rect2(1500, 70, 392, 700)); var w: VBoxContainer = UiKit.vbox(6); r.add_child(w); w.add_child(UiKit.label("Bevindingen", 22, UiKit.ACC)); log_box = UiKit.scroll(w); metrics = UiKit.label("", 16, UiKit.DIM, true); w.add_child(metrics)
 	var b2: PanelContainer = UiKit.panel(bench_ui, Rect2(400, 940, 1070, 80)); b2.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h: VBoxContainer = UiKit.vbox(4); b2.add_child(h); hint = UiKit.label("", 18, UiKit.TXT, true); h.add_child(hint)
 	var g: HBoxContainer = UiKit.hbox(14); h.add_child(g); tension_text = UiKit.label("Spanning", 16, UiKit.DIM); g.add_child(tension_text); tension_bar = UiKit.bar(0.3, 220); g.add_child(tension_bar); g.add_child(UiKit.label("Uitharding", 16, UiKit.DIM)); cure_bar = UiKit.bar(0.0, 220); g.add_child(cure_bar)
+
+## Stappenbalk van de gekozen behandeling; stappen zijn aanklikbaar en worden afgevinkt.
+func _steps() -> void:
+	UiKit.clear(steps); var b: Workbench = game.bench; steps_panel.visible = b.plan != &""; undo_button.disabled = not b.can_undo()
+	if b.plan == &"" or game.state() == null: return
+	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(d["naam"], 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast)
+	for s: String in d["stappen"]:
+		var x: Button = UiKit.button(("✓ " if TreatmentPlan.done(s, b.plan, game.state().cast) else "") + String(TreatmentPlan.STEP_NAMES[s]), func() -> void: b.go_step(s)); x.focus_mode = Control.FOCUS_NONE; x.add_theme_font_size_override("font_size", 17)
+		if s == nx: x.add_theme_stylebox_override("normal", UiKit.box(Color(0.13, 0.46, 0.46), 8, 10))
+		steps.add_child(x)
 
 func bench_mode(on: bool) -> void:
 	bench_ui.visible = on; cross.visible = not on; prompt.visible = not on; goals_panel.visible = not on
 	if on: UiKit.clear(log_box); options()
 
 func options() -> void:
+	_steps()
 	UiKit.clear(tool_opts); var b: Workbench = game.bench
 	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool)
-	hint.text = Workbench.HINTS[b.tool]; var g: ButtonGroup = ButtonGroup.new()
+	hint.text = Workbench.HINTS[b.tool] if b.assist or b.tool != Workbench.Tool.WRAP else "Houd de linkermuisknop vast en beweeg op en neer over de arm: de rol gaat voorlangs en achterlangs. Schuif opzij om te vorderen. Muiswiel: spanning."; var g: ButtonGroup = ButtonGroup.new()
 	var add: Callable = func(t: String, on: bool, cb: Callable) -> void:
 		var x: Button = UiKit.button(t, cb, true, on); x.button_group = g; x.add_theme_font_size_override("font_size", 17); tool_opts.add_child(x)
 	match b.tool:
 		Workbench.Tool.EXAM:
 			for e: String in Workbench.EXAMS: add.call(e, b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
 		Workbench.Tool.WRAP:
+			tool_opts.add_child(UiKit.label("Materiaal", 16, UiKit.ACC))
 			for id: StringName in [&"watten", &"kunststof", &"kalkgips", &"softcast", &"zwachtel"]:
 				var m: MaterialDefinition = GameDatabase.material(id)
-				for w: float in m.widths_cm: add.call("%s %s cm  (%d)" % [m.display_name, str(w).trim_suffix(".0"), int(game.session.stock.get(String(id), 0))], b.material == id and b.width == w, func() -> void: b.material = id; b.width = w; b.set_tool(Workbench.Tool.WRAP))
+				add.call("%s  (%d)" % [m.display_name, int(game.session.stock.get(String(id), 0))], b.material == id, func() -> void: b.material = id; b.width = m.widths_cm[0] if not m.widths_cm.has(b.width) else b.width; b.set_tool(Workbench.Tool.WRAP))
+			tool_opts.add_child(UiKit.label("Breedte", 16, UiKit.ACC)); var wr: HBoxContainer = UiKit.hbox(6); tool_opts.add_child(wr); var wg: ButtonGroup = ButtonGroup.new()
+			for w: float in GameDatabase.material(b.material).widths_cm:
+				var x: Button = UiKit.button("%s cm" % str(w).trim_suffix(".0"), func() -> void: b.width = w; b.set_tool(Workbench.Tool.WRAP), true, is_equal_approx(b.width, w)); x.button_group = wg; x.add_theme_font_size_override("font_size", 16); wr.add_child(x)
+			if b.material in [&"kunststof", &"softcast"]:
+				tool_opts.add_child(UiKit.label("Kleur: %s" % CastView.COLOR_NAMES[b.color], 16, UiKit.ACC)); var cr: HBoxContainer = UiKit.hbox(5); tool_opts.add_child(cr)
+				for i: int in CastView.COLORS.size():
+					var q: Button = Button.new(); q.custom_minimum_size = Vector2(34, 34); q.tooltip_text = CastView.COLOR_NAMES[i]; q.focus_mode = Control.FOCUS_NONE
+					for st: String in ["normal", "hover", "pressed"]:
+						var sb: StyleBoxFlat = UiKit.box(CastView.COLORS[i].lightened(0.12), 17, 0, Color.WHITE if i == b.color else Color(1, 1, 1, 0.2)); sb.set_border_width_all(3 if i == b.color else 1); q.add_theme_stylebox_override(st, sb)
+					q.pressed.connect(func() -> void: b.color = i; b.set_tool(Workbench.Tool.WRAP)); cr.add_child(q)
 		Workbench.Tool.AID:
 			for id: StringName in GameDatabase.aids():
 				var a: AidDefinition = GameDatabase.aid(id); add.call(a.display_name, b.sling != null and b.sling.aid == id, func() -> void: b.start_aid(id)); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [a.pros[0], a.cons[0]], 14, UiKit.DIM, true))
@@ -104,6 +136,7 @@ func blackout(text: String, mid: Callable, hold: float = 0.9) -> void:
 	await t.finished
 
 func _process(d: float) -> void:
+	if fps.visible and Engine.get_process_frames() % 15 == 0: fps.text = "%d beelden/s" % Engine.get_frames_per_second()
 	_sub_t -= d; _toast_t -= d; goals_panel.size.y = 0.0; sub_box.size.y = 0.0
 	if _sub_t < 0.0: sub_box.visible = false
 	toast.modulate.a = clampf(_toast_t, 0.0, 1.0)

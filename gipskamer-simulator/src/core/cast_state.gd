@@ -7,13 +7,26 @@ class Layer extends RefCounted:
 	var thickness: PackedFloat32Array      ## mm per cel
 	var tension: PackedFloat32Array        ## gewogen gemiddelde wikkelspanning 0..1 per cel
 	var applied_hour: float = 0.0
+	var lap_t: PackedFloat32Array          ## hartlijn (m langs het ledemaat) van de bovenste slag per cel; <0 = niet gewikkeld
+	var lap_o: PackedFloat32Array          ## volgorde van die slag in omwentelingen (loopt door binnen de laag)
+	var lap_dir: float = 1.0
+	var wrapped: bool = false              ## gewikkeld (met slagen) of als plaat/kous aangebracht
+	var lap_w: float = 0.075               ## bandbreedte (m)
+	var trim_a: float = -1.0               ## ingekort tot hier (proximaal / distaal), vloeiende snijrand
+	var trim_b: float = 9.0
+	var fold: bool = false                 ## teruggeslagen kousrand
+	var color: int = 0
 
 	func to_dict() -> Dictionary:
-		return {"m": String(material), "th": SimUtil.pack_f32(thickness), "te": SimUtil.pack_f32(tension), "h": applied_hour}
+		return {"m": String(material), "th": SimUtil.pack_f32(thickness), "te": SimUtil.pack_f32(tension), "h": applied_hour, "lt": SimUtil.pack_f32(lap_t), "lo": SimUtil.pack_f32(lap_o), "ld": lap_dir, "wr": wrapped, "lw": lap_w, "f": fold, "c": color, "ta": trim_a, "tb": trim_b}
 
 	static func from_dict(d: Dictionary) -> Layer:
 		var l: Layer = Layer.new()
 		l.material = StringName(d["m"]); l.thickness = SimUtil.unpack_f32(d["th"]); l.tension = SimUtil.unpack_f32(d["te"]); l.applied_hour = d["h"]
+		if d.has("lt"):
+			l.lap_t = SimUtil.unpack_f32(d["lt"]); l.lap_o = SimUtil.unpack_f32(d["lo"]); l.lap_dir = d["ld"]; l.wrapped = d.get("wr", false); l.lap_w = d["lw"]; l.fold = d["f"]; l.color = int(d["c"]); l.trim_a = d.get("ta", -1.0); l.trim_b = d.get("tb", 9.0)
+		else:
+			l.lap_t.resize(l.thickness.size()); l.lap_t.fill(-1.0); l.lap_o.resize(l.thickness.size())
 		return l
 
 var cells: int
@@ -32,7 +45,7 @@ func _init(n: int = 0) -> void:
 
 func add_layer(m: StringName, hour: float) -> Layer:
 	var l: Layer = Layer.new()
-	l.material = m; l.thickness.resize(cells); l.tension.resize(cells); l.applied_hour = hour
+	l.material = m; l.thickness.resize(cells); l.tension.resize(cells); l.applied_hour = hour; l.lap_t.resize(cells); l.lap_t.fill(-1.0); l.lap_o.resize(cells)
 	layers.append(l)
 	return l
 

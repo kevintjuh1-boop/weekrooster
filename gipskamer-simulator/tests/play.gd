@@ -99,3 +99,17 @@ func part_schermen() -> void:
 
 func part_nabespreking() -> void:
 	await begin(); var s: PatientState = g.state(); Trajectories.apply_cast(s, "B"); TimeSimulation.advance(s, 48.0, false); g.actor.sync_state(); g.open_view("debrief", g.session.close_patient(0)); await shot("nabespreking", 5); quit()
+
+func part_menus() -> void:
+	await shot("menu", 3); g.open_view("instellingen"); await shot("beeld", 3); (g.view.find_children("*", "TabContainer", true, false)[0] as TabContainer).current_tab = 1; await shot("geluid", 3)
+	await begin(); g.open_bench(); g.open_view("behandeling"); await shot("behandeling", 3); quit()
+
+func part_hulp() -> void:   ## wikkelen met hulp en onrustige muis, via de keuze
+	await begin(); var s: PatientState = g.state(); var p: LimbProfile = s.profile; s.cast.pull_stockinette(&"tricot", 0.035, p.t_mcp - 0.002, s.hours); Trajectories.wind(s.cast, &"watten", 7.5, 0.075, p.t_mcp - 0.036, 0.5, 0.25, s.hours); g.actor.sync_state(); g.open_bench(); g.bench.choose_plan(&"kunststof"); await frames(20)
+	mouse(at(p.t_mcp)); step(); mouse(at(p.t_mcp), 1)
+	for i: int in 95: mouse(at(lerpf(p.t_mcp, 0.05, i / 125.0)) + Vector2(sin(i * 2.1) * 25.0, cos(i * 1.7) * 30.0)); step()
+	await shot("hulp1", 0)
+	for i: int in 4: mouse(g.bench._mouse); step()
+	await shot("hulp2", 0)
+	for i: int in 4: mouse(g.bench._mouse); step()
+	await shot("hulp3", 0); mouse(g.bench._mouse, 0); g.bench.go_step("randen"); await frames(2); g.hud.say("", 0.0); g.bench._fold(); g.bench._rebuild(); await shot("randen", 2); quit()

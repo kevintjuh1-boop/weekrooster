@@ -31,3 +31,12 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 **Texturen.** `MaterialLibrary` zoekt `assets/textures/<set>/{color,normal,roughness,ao}`; ontbreekt een set, dan een effen PBR-materiaal.
 
 **Testen.** `tests/run.sh` (parser + simulatie), `tests/shots.sh play <map> <deel>` (speelt de game met muisinvoer), `tests/shot_rt.gd` (raytracing), `tests/perf.gd` (rekentijd).
+
+## Verbandweergave, bediening en instellingen
+
+- `art/make_cast_textures.py` maakt de weefsels (kunststof, kalk, softcast, tricot, watten, zwachtel, schuim). RG = normaal, B = hoogte, A = garenmasker.
+- `CastState.Layer.lap_t` en `lap_o` bewaren per cel de hartlijn en volgorde van de bovenste slag. `bandage.gdshader` zoekt daarmee per beeldpunt de zichtbare slag, zodat bandranden scherp zijn los van het celraster.
+- `LimbProfile.thumb_sd` is de vloeiende afstand tot de duimopening. `fold_edges` bouwt daaruit de kousboord.
+- `Workbench._guided` (wikkelhulp) draait gelijkmatig en schuift per omwenteling hooguit een halve bandbreedte op. `_free` is volledig handmatig.
+- `Sfx.loop` mag ieder frame worden aangeroepen: het geluid fadet en wordt nooit herstart.
+- `GameSettings` is de enige plek voor instellingen; `SettingsView` toont ze. `TreatmentPlan` beschrijft de behandelopties en stappen.

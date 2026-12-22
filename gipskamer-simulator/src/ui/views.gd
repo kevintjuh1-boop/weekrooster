@@ -133,8 +133,14 @@ static func menu(g: Game) -> Control:
 	var info: PackedStringArray = ["Een dag met drie patiënten die weken later terugkomen", "Zelf patiënten kiezen, alles vrij", "Met uitleg, drukkaart en anatomische lagen", "Zonder hulp, met eindoordeel"]
 	for i: int in [2, 0, 1, 3]:
 		v.add_child(UiKit.button("%s\n%s" % [Session.MODE_NAMES[i], info[i]], func() -> void: g.new_game(i as Session.Mode)))
-	v.add_child(HSeparator.new()); var h: HBoxContainer = UiKit.hbox(); v.add_child(h); h.add_child(UiKit.label("Beeldkwaliteit", 18, UiKit.DIM)); var o: OptionButton = OptionButton.new(); h.add_child(o)
-	for q: String in WorldEnv.TIERS: o.add_item(q)
-	o.selected = g.env.tier; o.item_selected.connect(func(i: int) -> void: g.env.apply(i); g.save_settings()); v.add_child(UiKit.label(g.env.rt_status(), 16, UiKit.DIM, true))
-	var h2: HBoxContainer = UiKit.hbox(); v.add_child(h2); h2.add_child(UiKit.label("Muisgevoeligheid", 18, UiKit.DIM)); var sl: HSlider = HSlider.new(); sl.min_value = 0.0006; sl.max_value = 0.005; sl.step = 0.0001; sl.value = g.player.sensitivity; sl.custom_minimum_size.x = 260; sl.value_changed.connect(func(x: float) -> void: g.player.sensitivity = x; g.save_settings()); h2.add_child(sl)
+	v.add_child(HSeparator.new()); v.add_child(UiKit.button("Instellingen (beeld, geluid, besturing)", func() -> void: g.open_view("instellingen")))
 	v.add_child(UiKit.button("Afsluiten", func() -> void: g.get_tree().quit())); return c
+
+## Behandelkeuze: alle opties naast elkaar, met eigenschappen maar zonder oordeel.
+static func treatment(g: Game, close: Callable) -> Control:
+	var u: Dictionary = UiKit.screen("Behandeling kiezen voor %s" % g.state().case_def.patient_name, close); var v: VBoxContainer = UiKit.scroll(u["body"]); v.add_child(UiKit.label("Jij beslist op basis van je onderzoek en de röntgenfoto's. Je kunt later nog wisselen zolang het verband niet af is.", 18, UiKit.DIM, true)); var grid: GridContainer = GridContainer.new(); grid.columns = 3; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14); v.add_child(grid)
+	for id: StringName in TreatmentPlan.ORDER:
+		var d: Dictionary = TreatmentPlan.PLANS[id]; var p: PanelContainer = PanelContainer.new(); p.custom_minimum_size = Vector2(530, 236); p.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.18, 0.21), 10, 16, UiKit.ACC if g.bench.plan == id else Color(1, 1, 1, 0.08))); grid.add_child(p); var w: VBoxContainer = UiKit.vbox(5); p.add_child(w)
+		w.add_child(UiKit.label(d["naam"], 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); w.add_child(UiKit.label("+ " + String(d["plus"]), 17, UiKit.TXT, true)); w.add_child(UiKit.label("− " + String(d["min"]), 17, UiKit.TXT, true)); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
+		var b: Button = UiKit.button("Kiezen" + ("" if id == &"geen" else "   (%d op voorraad)" % n), func() -> void: g.close_view(); g.bench.choose_plan(id)); b.disabled = id != &"geen" and n <= 0; w.add_child(b)
+	return u["root"]

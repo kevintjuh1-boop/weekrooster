@@ -259,6 +259,7 @@ rel = bvv - a0; tt = rel @ xax; idx = np.clip(((tt - T0) / (T1 - T0) * (NT - 1))
 r = rel - np.outer(tt, xax) - np.outer(cens[idx, 0], dz) - np.outer(cens[idx, 1], radv); th = np.arctan2(r @ radv, r @ dz)
 on = (tt > -.05) & (np.linalg.norm(rel - np.outer(tt, xax), axis=1) < .16) & (bvv[:, 0] * sx > a0[0] * sx - .06)
 span = Ltot + .13; col[:, 0] = np.clip(tt / span, 0, 1); col[:, 1] = np.cos(th) * .5 + .5; col[:, 2] = np.sin(th) * .5 + .5; col[:, 3] = 1; col[~on] = (0, .5, .5, 1)
+fing_b = fing[used]; col[(fing_b > .25) | (np.linalg.norm(r, axis=1) > Rm[idx, (np.round(th / (2 * math.pi) * NA).astype(int)) % NA] + .006), 3] = 0   # duim en alles buiten het profiel wordt nooit door verband verborgen
 ca.data.foreach_set("color", col.ravel()); meta["limb_span"] = span
 meta["rest"] = {b["name"]: {"head": G(jt(b["head"])), "tail": G(jt(b["tail"]))} for b in kept}
 print("PROFIEL R mm min/max", np.nanmin(Rm) * 1000, np.nanmax(Rm) * 1000, "botdiepte", Dm.min() * 1000, Dm.max() * 1000, "gat", hole.sum(), "pols t", tw, "L", Ltot)

@@ -39,8 +39,9 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 		j0 = 0; j1 = na - 1
 	i0 = clampi(i0, 0, p.nt - 1); i1 = clampi(i1, 0, p.nt - 1)
 	var cut_col: int = -1
-	if rigid and cs.split_gap_mm > 0.0:
+	if (rigid or l.fold) and cs.split_gap_mm > 0.0:
 		cut_col = main_cut_column(p, cs)
+	if l.fold: inner = _smooth_inner(p, inner)
 	var ang: float = TAU / na
 	var wet: float = (1.0 - cs.cure) if d.cure_minutes > 0.0 else 0.0
 	for i: int in range(i0, i1 + 1):
@@ -48,10 +49,16 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 		for jj: int in range(j0, j1 + 1):
 			var j: int = posmod(jj, na); var c: int = i * na + j
 			var th: float = l.thickness[c]
-			if th > 0.0 and li > 0:   # gladstrijken over directe buren; slagranden blijven zichtbaar
-				th = 0.5 * th + 0.125 * (l.thickness[i * na + (j + 1) % na] + l.thickness[i * na + posmod(j - 1, na)] + l.thickness[mini(i + 1, p.nt - 1) * na + j] + l.thickness[maxi(i - 1, 0) * na + j])
-			if rigid and cs.cut[c]:
-				th = 0.0
+			var raw: float = th
+			if th > 0.0 and l.lap_t[c] >= 0.0:   # de vorm is vloeiend; de slagranden tekent de shader exact op de bandrand
+				var sum: float = th; var cnt: float = 1.0
+				for o: int in [-9, -6, -3, 3, 6, 9]:
+					var x: float = l.thickness[clampi(i + o, 0, p.nt - 1) * na + j]
+					if x > 0.0: sum += x; cnt += 1.0
+				for o: int in [-3, 3]:
+					var x: float = l.thickness[i * na + posmod(j + o, na)]
+					if x > 0.0: sum += x; cnt += 1.0
+				th = sum / cnt
 			var rin: float = inner[c]
 			if span.size() > 0 and l.material != &"tricot":
 				rin = maxf(rin, span[c])
@@ -66,11 +73,11 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 				a += signf(dd) * cs.split_gap_mm * 0.0005 / maxf(r, 0.01) * (1.0 - absf(dd) / PI); r += cs.split_gap_mm * 0.001 / TAU * 0.8
 			m.outer[c] = rin if th <= 0.0 else r
 			var v: Vector3 = base + p.dir(a) * (r if th > 0.0 else rin + 0.0002)
-			var col: Color = Color(minf(th / 8.0, 1.0), l.tension[c], wet, cs.finger_dents[c] if rigid else 0.0)
+			var col: Color = Color(minf(raw / 8.0, 1.0), l.tension[c], wet, cs.finger_dents[c] if rigid else 0.0)
 			var k: int = i * w + j
-			m.verts[k] = v; m.colors[k] = col; m.uvs[k] = Vector2(j * ang * 0.032, p.row_t(i))
+			m.verts[k] = v; m.colors[k] = col; m.uvs[k] = Vector2(float(j) / na, p.row_t(i))
 			if j == 0:
-				m.verts[k + na] = v; m.colors[k + na] = col; m.uvs[k + na] = Vector2(TAU * 0.032, p.row_t(i))
+				m.verts[k + na] = v; m.colors[k + na] = col; m.uvs[k + na] = Vector2(1.0, p.row_t(i))
 	# normalen uit centrale differenties
 	for i: int in range(maxi(0, i0 - 1), mini(p.nt - 1, i1 + 1) + 1):
 		for jj: int in range(j0 - 1, j1 + 2):
@@ -84,6 +91,18 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 			m.normals[k] = n
 			if j == 0:
 				m.normals[k + na] = n
+
+## De kousboord rolt over de gipsrand heen: eerst verwijden, dan gladstrijken.
+static func _smooth_inner(p: LimbProfile, src: PackedFloat32Array) -> PackedFloat32Array:
+	var a: PackedFloat32Array = src.duplicate(); var na: int = p.na
+	for k: int in 7:
+		var q: PackedFloat32Array = a.duplicate()
+		for i: int in p.nt:
+			for j: int in na:
+				var c: int = i * na + j; var u: float = q[mini(i + 1, p.nt - 1) * na + j]; var d: float = q[maxi(i - 1, 0) * na + j]; var l: float = q[i * na + posmod(j - 1, na)]; var r: float = q[i * na + (j + 1) % na]
+				a[c] = maxf(q[c], maxf(maxf(u, d), maxf(l, r)) - 0.0006) if k < 2 else 0.4 * q[c] + 0.15 * (u + d + l + r)
+	for c: int in a.size(): a[c] = maxf(a[c], src[c] - 0.0001)
+	return a
 
 static func commit(p: LimbProfile, m: LayerMesh) -> void:
 	var a: Array = []; a.resize(Mesh.ARRAY_MAX)

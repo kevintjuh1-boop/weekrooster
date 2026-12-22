@@ -29,7 +29,7 @@ void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb * tint.rgb;
 	float t = limb.r * limb_span; float th = atan(limb.b * 2.0 - 1.0, limb.g * 2.0 - 1.0);
 	float on = smoothstep(0.02, 0.05, t);
-	if (cover_on > 0.5 && heat_on < 0.5 && limb.r > 0.001 && t > t0 && t < t_end && texture(cover_tex, vec2(fract(th / 6.2831853), (t - t0) / (t_end + 0.006 - t0))).r > 0.5) discard;
+	if (cover_on > 0.5 && heat_on < 0.5 && limb.r > 0.001 && limb.a > 0.5 && t > t0 && t < t_end && texture(cover_tex, vec2(fract(th / 6.2831853), (t - t0) / (t_end + 0.006 - t0))).r > 0.5) discard;
 	vec3 np = vec3(t * 90.0, cos(th) * 2.4, sin(th) * 2.4);
 	float n = vnoise(np * 1.3) * 0.6 + vnoise(np * 3.1) * 0.4;
 	float wrist = exp(-pow((t - t_wrist + 0.012) / 0.045, 2.0)) * on;
