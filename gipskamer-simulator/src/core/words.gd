@@ -32,6 +32,9 @@ static func fit(t: String, leg: bool) -> String:
 	return t.replace("deze~", "dit ").replace("Deze~", "Dit ").replace("De~", "Het ").replace("Een~", "Een ").replace("Die~", "Dat ").replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
 
 ## Zit het letsel midden in de onderarm of het onderbeen, dan heet de zere plek ook zo (na fit).
+## Herkenningspunten op het lichaam in gewone woorden.
+const SPOTS: Dictionary = {"MCP wijsvinger": "knokkel wijsvinger", "MCP pink": "knokkel pink", "tuberculum van Lister": "bobbeltje boven op de pols", "basis duim (CMC1)": "onderkant van de duim", "olecranon": "punt van de elleboog", "snuifdoos (scaphoid)": "kuiltje bij de duim", "processus styloideus radii": "botpunt aan de duimkant", "processus styloideus ulnae": "botknobbel aan de pinkkant"}
+
 static func place(t: String, p: LimbProfile) -> String:
 	if p.extra_site == &"": return _place(t, p)
 	var more: String = InjurySites.ALL[p.extra_site]["waar"]; var hit: String = ""

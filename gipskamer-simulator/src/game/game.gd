@@ -192,7 +192,7 @@ func call_next(skip: bool = false, chosen: Session.Appointment = null) -> void:
 	session.start_visit(a); _spawn_patient(); busy = false; save_game(true)
 
 func _spawn_patient() -> void:
-	guard.mark("Patiënt binnenroepen: " + state().case_def.patient_name); _drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); dialogue.visit = session.visit.kind; bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
+	guard.mark("Patiënt binnenroepen: " + state().case_def.patient_name); _drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; actor.strained.connect(_on_strained); dialogue = PatientDialogue.new(s); dialogue.visit = session.visit.kind; bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]; _fill_seats(0)
 	var seat: Vector3 = hospital.marker("mk_patient"); var sx: float = 1.0 if s.profile.side == "L" else -1.0
 	var kid: bool = s.fracture.child()
 	if _armrest != null: _armrest.position.x = seat.x + (0.31 if kid else 0.40) * sx if _armrest_x > 1.0 else _armrest_x; _armrest.position.z = _armrest_z - (0.13 if kid else 0.0)
@@ -230,7 +230,8 @@ func _drop_actor() -> void:
 func finish_visit() -> void:
 	if session.visit == null or busy: return
 	close_view(); bench.finish_cast(); busy = true; var i: int = session.current; var s: PatientState = state(); var followup: bool = session.open_appointments().any(func(a: Session.Appointment) -> bool: return a.patient == i and a != session.visit); var dur: float = clampf(bench.minutes / 60.0, 0.25, 2.0)
-	actor.set_arm(PatientActor.ArmPose.SLING); actor.say(1.5); hud.say("“Dank je wel. %s”" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.transition(actor.stand); await get_tree().create_timer(1.1).timeout
+	actor.set_arm(PatientActor.ArmPose.SLING); actor.say(1.5); hud.say("“Dank je wel. %s”" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.moves.stop(); actor.transition(actor.stand); await get_tree().create_timer(1.1).timeout
+	if is_instance_valid(actor) and actor.crutches == null and s.trust > 0.35: actor.moves.wave(); await get_tree().create_timer(1.9).timeout   # gedag zeggen
 	actor.walk([Vector3(3.5, 0, -3.4), Vector3(4.2, 0, -2.0), Vector3(4.2, 0, 0.4)] as Array[Vector3]); var gone: PatientActor = actor
 	if parent != null: parent.walk([Vector3(3.9, 0, -3.0), Vector3(4.5, 0, -1.8), Vector3(4.4, 0, 0.8)] as Array[Vector3])
 	await get_tree().create_timer(3.5).timeout
@@ -252,6 +253,18 @@ func operate_fracture() -> void:
 	await hud.blackout("De patiënt gaat naar de operatiekamer.\nDe chirurg zet het bot vast.", func() -> void:
 		s.cast.remove_all(); s.finish_cast(); s.fracture.operate(s.hours); s.pain = SimUtil.sat(s.pain * 0.8); s.edema = SimUtil.sat(s.edema + 0.08); s.constriction = 0.0; s.log_event("operatie", "Geopereerd: het bot is vastgezet met een plaat, schroeven of pennen."); bench.minutes += 90.0; actor.apply_profile(); actor.sync_state(), 2.4)
 	busy = false; hud.notify_text("De operatie is goed gegaan. Maak een controlefoto en geef het verband dat nu past.")
+
+func _on_strained() -> void: sfx.play("pijn1", actor.head_point(), -14.0)
+
+## Rustig samen buigen en strekken. De patient laat zien hoe ver het gaat.
+func practise() -> void:
+	var s: PatientState = state()
+	if s == null or busy or actor == null: return
+	if not actor.moves.bare(): hud.notify_text("Oefenen kan pas als verband en hulpmiddel eraf zijn."); return
+	if actor.moves.practising(): return
+	var r: Dictionary = PhysiologyEngine.practise(s); bench.minutes += 3.0
+	if not r["ok"]: actor.react(0.8); sfx.play("pijn1", actor.head_point(), -4.0); _speech(r["zegt"], 2.4); hud.notify_text("Te vroeg: laat een verse breuk eerst vastgroeien."); return
+	actor.moves.practice(func() -> void: _speech(r["zegt"], 2.6)); hud.notify_text("Rustig heen en weer. Stop waar het pijn gaat doen.")
 
 func take_image(v: String, area: String = "") -> void:
 	if busy: return
@@ -302,11 +315,11 @@ func resume() -> void: close_view()
 
 func open_bench() -> void:
 	guard.mark("Aan de werkplek")
-	in_bench = true; player.active = false; bench.open(); actor.look_target = bench.cam; hud.bench_mode(true)
+	in_bench = true; player.active = false; bench.open(); actor.moves.quiet = true; actor.look_target = bench.cam; hud.bench_mode(true)
 
 func close_bench() -> void:
 	if not in_bench: return
-	in_bench = false; hud.end_ask(); dialogue.pending = {}; bench.close(); actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
+	in_bench = false; hud.end_ask(); dialogue.pending = {}; bench.close(); actor.moves.quiet = false; actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
 
 ## Kijk de patient aan bij een gesprek; het gezicht komt rechts van de vragenlijst.
 func _face_patient() -> void:

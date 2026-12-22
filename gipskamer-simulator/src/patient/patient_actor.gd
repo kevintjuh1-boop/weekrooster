@@ -48,6 +48,7 @@ func setup(s: PatientState) -> void:
 	var hi: Image = Image.create(8, 8, false, Image.FORMAT_RF); skin.set_shader_parameter("heat_tex", ImageTexture.create_from_image(hi))
 	frag_shown = s.fracture.fragment_transform(p); bone_shown = s.fracture.bone_transform(p)
 	_bend_k = _bend_free() if s.cast.state.is_empty() else 0.12; loan = p.leg and s.aid == &"" and s.pain > 0.5 and s.hours < 24.0
+	moves = Movement.new(self)
 	set_layers(0); sync_state(); update_crutches(); sit(); set_arm(ArmPose.SLING, true)
 
 func _skin_ranges() -> void:
@@ -142,6 +143,7 @@ func _target(p: ArmPose) -> Vector3:
 	return pose.pos("lowerleg01." + state.profile.side) + Vector3(0, 0.1, -0.15)
 
 func _leg_goal() -> float:
+	if moves != null and moves.leg_hold >= 0.0: return moves.leg_hold
 	return 1.0 if arm_pose in [ArmPose.REST_TABLE, ArmPose.RAISED] and sitting else 0.0
 
 ## Zittend been: van voet op de grond naar gestrekt op de steun. De enkel blijft in de stand van de rusthouding (haaks), zoals bij gipsen.
@@ -219,6 +221,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if state == null:
 		return
+	moves.pre(delta)
 	if arm_pose == ArmPose.SLING and (walking() or _trans < 1.0):
 		_wrist_to = _target(arm_pose); _wrist_now = _wrist_to if _arm_t >= 1.0 else _wrist_now
 	if _arm_t < 1.0:
@@ -239,6 +242,7 @@ func _process(delta: float) -> void:
 	_flex = lerpf(_flex, flex_target, 1.0 - exp(-delta * 4.0))
 	if state.profile.leg: _toes(_flex - 0.12)
 	else: relax_fingers(state.profile.side, _flex)
+	moves.post(delta)
 	for n: String in ["radius_distaal", "radius_distaal_groei", "fibula_distaal"]:
 		if bones.has(n): (bones[n] as Node3D).transform = frag_shown
 	if not _broken.is_empty():
@@ -246,12 +250,15 @@ func _process(delta: float) -> void:
 		var bx: Transform3D = FractureSystem.partial(bone_shown, state.profile.fracture_center, _bend_k) if state.profile.shaft and state.fracture.carries() else bone_shown
 		for x: Array in _broken: (x[0] as Node3D).transform = bx * (x[1] as BoneCutter.Piece).extra if (x[1] as BoneCutter.Piece).moves else (x[1] as BoneCutter.Piece).extra
 	# carpus volgt het radiusfragment; de polsdraaiing dekt een deel al
-	expression["pijn"] = clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0)
-	expression["zorgen"] = clampf(state.anxiety * 0.9 - 0.15 - pain_flash, 0.0, 1.0)
+	expression["pijn"] = maxf(moves.pain, clampf(state.pain * 0.75 - 0.18 + pain_flash, 0.0, 1.0))
+	expression["zorgen"] = maxf(moves.worry, clampf(state.anxiety * 0.9 - 0.15 - pain_flash, 0.0, 1.0))
 	expression["glimlach"] = clampf(state.trust * 1.2 - 0.55 - state.pain, 0.0, 0.7)
 	if _mood_t > 0.0:
 		_mood_t -= delta; expression[_mood] = maxf(float(expression.get(_mood, 0.0)), 0.75)
 
+signal strained                        ## een stijf gewricht trekt aan het einde van de beweging
+var moves: Movement
+var _rubbing: bool = false
 var _point_t: float = 0.0
 var _point_k: float = 0.0
 var _fist_t: float = 0.0
@@ -260,7 +267,11 @@ var _fist_t: float = 0.0
 func make_fist() -> void: _fist_t = 2.4
 
 ## Met de vrije hand aanwijzen waar het pijn doet.
-func point_at_pain() -> void: _point_t = 3.2
+func point_at_pain() -> void: _point_t = 3.2; _rubbing = false
+
+## Over de zere arm of het bovenbeen wrijven.
+func rub() -> void:
+	if _point_t <= 0.0 and _point_k <= 0.0: _point_t = 4.4; _rubbing = true
 
 func _point(delta: float) -> void:
 	_point_t = maxf(0.0, _point_t - delta); _point_k = move_toward(_point_k, 1.0 if _point_t > 0.0 else 0.0, delta / 0.8)
@@ -272,8 +283,11 @@ func _point(delta: float) -> void:
 	if k <= 0.0: return
 	for i: int in ids: skeleton.set_bone_pose_rotation(i, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 	var sh: Vector3 = pose.pos("upperarm01." + s); var goal: Vector3 = limb_xf() * state.profile.axis_point(state.profile.t_fracture) + Vector3(x * 0.05, 0.11, 0.0)
+	if _rubbing:
+		var p: LimbProfile = state.profile; var u: float = 0.5 + 0.5 * sin(_point_t * 4.2); goal = limb_xf() * p.axis_point(lerpf(p.t_base + 0.05, p.t_base + 0.13, u)) + Vector3(x * 0.02, 0.085, 0.0) if not p.leg else pose.pos("lowerleg01." + p.side) + Vector3(0, 0.10, lerpf(-0.14, -0.04, u))
 	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, sh + (goal - sh).limit_length(0.50), sh + Vector3(x * 0.5, -0.4, -0.1))
 	for i: int in 2: skeleton.set_bone_pose_rotation(ids[i], old[i].slerp(skeleton.get_bone_pose_rotation(ids[i]), k))
+	if _rubbing: relax_fingers(s, lerpf(0.25, 0.32, k)); return
 	relax_fingers(s, lerpf(0.25, 0.75, k)); pose.curl("finger2", s, 0.05 * k + 0.2 * (1.0 - k), finger_axis(s))
 
 var _mood: String = ""

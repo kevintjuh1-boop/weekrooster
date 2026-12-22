@@ -13,3 +13,7 @@
   - Kraken (spreider): Sheyvan, CC0, https://freesound.org/people/Sheyvan/sounds/476113/
 - **Overige geluidseffecten** (stof, schaar, klittenband, telefoon, melding, knoppen): SFX Kit van Wyzowl, CC0, https://github.com/wyzowl/sfx-kit (via npm `@fastmotion/sfx`).
 - **Gebouw, instrumenten, zaagmotor, ventilatie en adem:** voor dit project gemaakt met eigen scripts in `art/`.
+
+## Schermen
+- Lettertype **Inter** en **Inter Display** (Rasmus Andersson e.a.), SIL Open Font License 1.1, https://rsms.me/inter
+- Pictogrammen **Lucide**, ISC-licentie, https://lucide.dev (kleur vast op wit gezet)

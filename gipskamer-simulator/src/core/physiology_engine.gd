@@ -125,3 +125,15 @@ static func _nerve(v: float, p: float, dt: float) -> float:
 	var prm: SimParameters = GameDatabase.params()
 	var e: float = SimUtil.over(p, prm.nerve_tolerance)
 	return clampf(v + (-e * prm.nerve_dose_rate if e > 0.0 else prm.nerve_recovery) * dt, 0.0, 1.0)
+
+## Samen oefenen in de gipskamer: klein effect, een keer per bezoek. Te vroeg oefenen doet pijn. Getallen zijn bedacht (zie nieuwe_plekken_getallen).
+static func practise(s: PatientState) -> Dictionary:
+	var kid: bool = s.fracture.child(); var early: bool = s.fracture.is_fracture() and not s.fracture.operated and s.fracture.callus < 0.5
+	if early:
+		s.pain = SimUtil.sat(s.pain + 0.10); s.trust = SimUtil.sat(s.trust - 0.04); s.log_event("oefenen", "Te vroeg geoefend: de breuk is nog niet vast en het deed pijn.", {"vroeg": true})
+		return {"ok": false, "zegt": "Au! Dat doet echt pijn." if kid else "Au, dat voelt helemaal niet goed."}
+	var before: float = s.wrist_mobility; var again: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "oefenen" and float(e["h"]) >= s.hours - 3.0)
+	if not again:
+		s.wrist_mobility = minf(1.0, s.wrist_mobility + 0.02); s.finger_mobility = minf(1.0, s.finger_mobility + 0.02); s.joint_mobility = minf(1.0, s.joint_mobility + 0.02); s.thumb_mobility = minf(1.0, s.thumb_mobility + 0.02)
+		s.trust = SimUtil.sat(s.trust + 0.03); s.adherence = SimUtil.sat(s.adherence + 0.04); s.log_event("oefenen", "Samen geoefend: rustig buigen en strekken, niet door de pijn heen.")
+	return {"ok": true, "zegt": ("Het voelt raar, een beetje stijf." if kid else "Het is nog behoorlijk stijf, maar het lukt.") if before < 0.7 else "Dat gaat al best goed."}

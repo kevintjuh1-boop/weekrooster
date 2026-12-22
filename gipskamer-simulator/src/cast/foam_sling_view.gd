@@ -13,12 +13,12 @@ var wrap: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 var _nape: Vector3
 var _arm_hull: Quaternion      ## stand van de bovenarm waarbij de botsvorm is gemaakt
 var _arm_last: Quaternion
-static var _mat: StandardMaterial3D
+static var _mat: ShaderMaterial
 
-static func foam_material() -> StandardMaterial3D:
+static func foam_material() -> ShaderMaterial:
 	if _mat == null:
-		_mat = StandardMaterial3D.new(); _mat.albedo_color = Color(0.035, 0.17, 0.52); _mat.vertex_color_use_as_albedo = true; _mat.roughness = 0.94; _mat.metallic_specular = 0.3; _mat.rim_enabled = true; _mat.rim = 0.25; _mat.rim_tint = 0.6
-		_mat.normal_enabled = true; _mat.normal_texture = load("res://assets/textures/cast/schuim.png"); _mat.normal_scale = 0.7; _mat.uv1_scale = Vector3(28, 28, 1); _mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_mat = ShaderMaterial.new(); _mat.shader = load("res://src/cast/sling.gdshader") as Shader
+		for p: Array in [["weave", load("res://assets/textures/stof/neopreen.png")], ["tile", 0.05], ["hem", 0.0055], ["trim_col", Color(0.02, 0.08, 0.27)], ["thread", Color(0.55, 0.72, 0.95)], ["crease", 0.10], ["through", 0.0], ["col", Color(0.045, 0.20, 0.58)], ["width_m", WIDTH], ["bump", 1.1]]: _mat.set_shader_parameter(p[0], p[1])
 	return _mat
 
 func attach(a: PatientActor, id: StringName, tied: bool = true) -> void:
@@ -155,7 +155,7 @@ func _ring(i: int, first: bool, c: PackedVector3Array, nn: PackedVector3Array, w
 
 ## Gesloten band met afgeronde randen langs de middellijn.
 func _sweep(c: PackedVector3Array, nn: PackedVector3Array, ww: PackedVector3Array, tint: PackedFloat32Array, free: PackedByteArray, x: Transform3D, inv: Transform3D) -> void:
-	var v: PackedVector3Array = PackedVector3Array(); var n: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var co: PackedColorArray = PackedColorArray(); var ix: PackedInt32Array = PackedInt32Array(); var len: float = 0.0; var S: int = CROSS * 2
+	var v: PackedVector3Array = PackedVector3Array(); var n: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var uv2: PackedVector2Array = PackedVector2Array(); var co: PackedColorArray = PackedColorArray(); var ix: PackedInt32Array = PackedInt32Array(); var len: float = 0.0; var S: int = CROSS * 2
 	for k: int in range(1, c.size()):   # normaal en breedte niet laten omklappen
 		if ww[k].dot(ww[k - 1]) < 0.0: ww[k] = -ww[k]
 		if nn[k].dot(nn[k - 1]) < 0.0: nn[k] = -nn[k]
@@ -181,12 +181,12 @@ func _sweep(c: PackedVector3Array, nn: PackedVector3Array, ww: PackedVector3Arra
 		for s: int in S:
 			var top: bool = s < CROSS; var f: float = float(s if top else S - 1 - s) / (CROSS - 1) * 2.0 - 1.0; var edge: float = 1.0 - 0.75 * pow(absf(f), 6.0); var q: Vector3 = c[k] + ww[k] * f * WIDTH * 0.5
 			q += lift[s if top else S - 1 - s][k]
-			v.append(q + nn[k] * THICK * 0.5 * edge * (1.0 if top else -1.0)); n.append((nn[k] * (1.0 if top else -1.0) + ww[k] * f * pow(absf(f), 4.0) * 0.9).normalized()); uv.append(Vector2(f * WIDTH * 0.5, len)); co.append(Color(tint[k], tint[k], tint[k]))
+			v.append(q + nn[k] * THICK * 0.5 * edge * (1.0 if top else -1.0)); n.append((nn[k] * (1.0 if top else -1.0) + ww[k] * f * pow(absf(f), 4.0) * 0.9).normalized()); uv.append(Vector2(f * WIDTH * 0.5, len)); uv2.append(Vector2(f * 0.5 + 0.5, 0.0)); co.append(Color(tint[k], tint[k], tint[k]))
 		if k > 0:
 			for s: int in S:
 				var a: int = (k - 1) * S + s; var b: int = (k - 1) * S + (s + 1) % S; ix.append_array(PackedInt32Array([a, b, a + S, b, b + S, a + S]))
 	for e: int in 2:
 		var o: int = 0 if e == 0 else (c.size() - 1) * S
 		for s: int in range(1, S - 1): ix.append_array(PackedInt32Array([o, o + s + 1, o + s] if e == 0 else [o, o + s, o + s + 1]))
-	var ar: Array = []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
+	var ar: Array = []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_TEX_UV2] = uv2; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
 	var st: SurfaceTool = SurfaceTool.new(); st.create_from_arrays(ar); st.generate_tangents(); mesh = st.commit()

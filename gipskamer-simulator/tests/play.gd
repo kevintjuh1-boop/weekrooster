@@ -36,7 +36,7 @@ func roll(mat: StringName, w: float, t_a: float, t_b: float, strokes: int, tensi
 	mouse(g.bench._mouse, 0); await frames(1)
 
 func _run() -> void:
-	await process_frame; var a: PackedStringArray = OS.get_cmdline_user_args(); out = a[0]; root.size = Vector2i(1920, 1080) if not a.has("klein") else Vector2i(960, 540); root.content_scale_size = Vector2i(1920, 1080)
+	await process_frame; var a: PackedStringArray = OS.get_cmdline_user_args(); out = a[0]; root.size = Vector2i(1920, 1080) if not a.has("klein") else Vector2i(960, 540); root.content_scale_size = Vector2i(1920, 1080); root.disable_3d = a.has("alleen_ui")
 	var t0: int = Time.get_ticks_msec(); g = (load("res://scenes/main.tscn") as PackedScene).instantiate(); root.add_child(g); print("MELD geladen ", Time.get_ticks_msec() - t0); var worst: int = 0; var last: int = Time.get_ticks_msec()
 	while not g.ready_done:
 		await process_frame; var now: int = Time.get_ticks_msec()

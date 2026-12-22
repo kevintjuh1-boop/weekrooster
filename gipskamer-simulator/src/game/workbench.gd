@@ -151,6 +151,7 @@ func finish_cast() -> void:
 func set_tool(t: Tool) -> void:
 	if t == Tool.THUMB and state != null and state.profile.leg: return   # een been heeft geen duim
 	_release(); tool = t; _hide_tools(); _orbit = false
+	if t != Tool.EXAM and actor.moves.practising(): actor.moves.stop()
 	if state.profile.leg: _leg_tool(t)
 	elif t == Tool.AID:
 		_pitch = 0.12; _yaw = 0.0; _dist = 1.05; actor.set_arm(PatientActor.ArmPose.SLING)
@@ -755,7 +756,7 @@ func _do_exam(h: Vector3) -> void:
 					if d < 0.012: name_l = k
 				var r: ClinicalAssessment.Finding = ClinicalAssessment.palpate(state, z, near, name_l.begins_with("snuif"), spot)
 				if name_l in ["plek van de breuk", "fractuurzone radius"] or spot != "": name_l = ""
-				if name_l != "": r.place += " (" + name_l + ")"
+				if name_l != "": r.place += " (" + String(Words.SPOTS.get(name_l, name_l)) + ")"
 				_report(r)
 		"Capillaire refill":
 			if f > 0: _press_finger = f

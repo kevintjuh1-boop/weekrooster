@@ -8,10 +8,10 @@ const STATUS_COL: Dictionary = {"bron": UiKit.ACC, "vereenvoudigd": UiKit.WARN, 
 static func dossier(g: Game, close: Callable) -> Control:
 	var s: PatientState = g.state(); var c: PatientCase = s.case_def; var u: Dictionary = UiKit.screen("Patiëntendossier  ·  %s" % c.patient_name, close); var b: HBoxContainer = u["body"]
 	var l: VBoxContainer = UiKit.vbox(8); l.custom_minimum_size.x = 520; b.add_child(l)
-	l.add_child(UiKit.label("Patiënt", 22, UiKit.ACC))
-	for r: Array in [["Geboren", "%s (%d jaar, %s)" % [c.birth_date, c.age, c.sex]], ["Werk", c.occupation], ["Thuis", c.social], ["Voorkeurshand", c.handedness], ["Eerdere ziektes", ", ".join(c.history) if not c.history.is_empty() else "geen"], ["Medicatie", ", ".join(c.medication)], ["Allergie", c.allergies], ["Reden van komst", c.mechanism], ["Kant", "links" if s.profile.side == "L" else "rechts"]]:
+	l.add_child(UiKit.head("Patiënt", "user-round"))
+	for r: Array in [["Geboren", "%s (%d jaar, %s)" % [c.birth_date, c.age, c.sex]], ["Werk", c.occupation], ["Thuis", c.social], ["Voorkeurshand", c.handedness], ["Eerdere ziektes", ", ".join(c.history) if not c.history.is_empty() else "geen"], ["Medicatie", ", ".join(c.medication) if not c.medication.is_empty() else "geen"], ["Allergie", c.allergies], ["Reden van komst", c.mechanism], ["Kant", "links" if s.profile.side == "L" else "rechts"]]:
 		var h: HBoxContainer = UiKit.hbox(); var k: Label = UiKit.label(r[0], 18, UiKit.DIM); k.custom_minimum_size.x = 160; h.add_child(k); h.add_child(UiKit.label(r[1], 18, UiKit.TXT, true)); l.add_child(h)
-	l.add_child(UiKit.label("Huidig", 22, UiKit.ACC))
+	l.add_child(UiKit.head("Huidig", "bandage"))
 	var cs: CastState = s.cast.state; var mats: PackedStringArray = PackedStringArray()
 	for y: CastState.Layer in cs.layers: mats.append(GameDatabase.material(y.material).display_name.to_lower())
 	l.add_child(UiKit.label("Verband: %s" % (", ".join(mats) if not mats.is_empty() else "geen"), 18, UiKit.TXT, true)); l.add_child(UiKit.label("Hulpmiddel: %s" % (GameDatabase.aid(s.aid).display_name if s.aid != &"" else "geen"), 18))
@@ -19,10 +19,10 @@ static func dossier(g: Game, close: Callable) -> Control:
 	for k: String in s.instructions:
 		if k != "uitleg_zaag": ins.append(String(INSTR.get(k, k.replace("_", " "))))
 	l.add_child(UiKit.label("Gegeven adviezen: %s" % (", ".join(ins) if not ins.is_empty() else "nog geen"), 18, UiKit.TXT, true))
-	var m: VBoxContainer = UiKit.vbox(); m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(m); m.add_child(UiKit.label("Tijdlijn", 22, UiKit.ACC)); var tl: VBoxContainer = UiKit.scroll(m)
+	var m: VBoxContainer = UiKit.vbox(); m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(m); m.add_child(UiKit.head("Tijdlijn", "clock")); var tl: VBoxContainer = UiKit.scroll(m)
 	for i: int in range(s.timeline.size() - 1, -1, -1):
 		var e: Dictionary = s.timeline[i]; tl.add_child(UiKit.label("Dag %d · %s" % [int(float(e.get("h", 0.0)) / 24.0) + 1, e["kind"]], 15, UiKit.DIM)); tl.add_child(UiKit.label(e["text"], 18, UiKit.TXT, true))
-	var r2: VBoxContainer = UiKit.vbox(8); r2.custom_minimum_size.x = 470; b.add_child(r2); r2.add_child(UiKit.label("Vervolg plannen", 22, UiKit.ACC))
+	var r2: VBoxContainer = UiKit.vbox(8); r2.custom_minimum_size.x = 470; b.add_child(r2); r2.add_child(UiKit.head("Vervolg plannen", "calendar-days"))
 	if g.session.visit == null:
 		r2.add_child(UiKit.label("Er is geen lopend consult.", 18, UiKit.DIM, true)); return u["root"]
 	var kind: OptionButton = OptionButton.new(); var kinds: Array[String] = ["gipscontrole", "gipswissel", "controlefoto", "verwijderen", "functie"]
@@ -34,25 +34,25 @@ static func dossier(g: Game, close: Callable) -> Control:
 		UiKit.clear(booked)
 		for a: Session.Appointment in g.session.open_appointments():
 			if a.patient == g.session.current and a != g.session.visit: booked.add_child(UiKit.button("✕  %s, %s" % [Session.VISITS[a.kind], Session.clock_text(a.at)], func() -> void: a.done = true; g.session.agenda.erase(a); g.open_view("epd")))
-	r2.add_child(UiKit.button("Afspraak inplannen", func() -> void:
+	r2.add_child(UiKit.icon_button("calendar-days", "Afspraak inplannen", func() -> void:
 		var hour: float = float(g.session.patients.size() + g.session.open_appointments().size() % 6) * 0.5 + 1.0
 		var base: float = floorf((g.session.now + 8.0) / 24.0) * 24.0 - 8.0; g.session.book(g.session.current, base + days.value * 24.0 + hour, kinds[kind.selected]); s.log_event("afspraak", "%s gepland over %d dagen." % [Session.VISITS[kinds[kind.selected]], int(days.value)]); fill.call()))
 	r2.add_child(UiKit.label("Geplande afspraken (klik om te annuleren)", 16, UiKit.DIM)); r2.add_child(booked); fill.call()
 	var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; r2.add_child(sp)
-	r2.add_child(UiKit.label("Zonder vervolgafspraak gaat de patiënt naar huis. Loopt het goed, dan volgt de nabespreking als het bot de tijd heeft gehad om te genezen; bij klachten komt de patiënt terug.", 16, UiKit.DIM, true)); r2.add_child(UiKit.button("Consult afronden", g.finish_visit)); return u["root"]
+	r2.add_child(UiKit.label("Zonder vervolgafspraak gaat de patiënt naar huis. Loopt het goed, dan volgt de nabespreking als het bot de tijd heeft gehad om te genezen; bij klachten komt de patiënt terug.", 16, UiKit.DIM, true)); r2.add_child(UiKit.primary("check", "Consult afronden", g.finish_visit)); return u["root"]
 
 static func planning(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Dagplanning  ·  %s" % Session.clock_text(g.session.now), close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var v: VBoxContainer = UiKit.scroll(l)
 	var line: Array[Session.Appointment] = g.session.waiting(); var free: bool = g.session.visit == null
 	var card: Callable = func(a: Session.Appointment, text: String, button: String) -> void:
-		var p: PatientState = g.session.patients[a.patient]; var pc: PanelContainer = PanelContainer.new(); pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.32, 0.12, 0.10, 0.9) if a.kind == "spoed" else Color(0.13, 0.19, 0.22), 8, 14)); v.add_child(pc)
+		var p: PatientState = g.session.patients[a.patient]; var pc: PanelContainer = PanelContainer.new(); pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.34, 0.12, 0.11) if a.kind == "spoed" else UiKit.CARD, 10, 16, UiKit.BAD if a.kind == "spoed" else UiKit.LINE)); v.add_child(pc)
 		var h: HBoxContainer = UiKit.hbox(24); pc.add_child(h); var t: Label = UiKit.label(Session.clock_text(a.at), 22, UiKit.ACC); t.custom_minimum_size.x = 190; h.add_child(t)
 		var x: VBoxContainer = UiKit.vbox(2); x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.add_child(UiKit.label("%s, %d jaar  ·  %s" % [p.case_def.patient_name, p.case_def.age, Session.VISITS[a.kind].to_lower()], 22))
 		if a.note != "": x.add_child(UiKit.label(a.note, 17, UiKit.DIM, true))
 		if text != "": x.add_child(UiKit.label(text, 19, UiKit.TXT, true))
 		h.add_child(x)
 		if button == "bezig": h.add_child(UiKit.label("in behandeling", 20, UiKit.WARN))
-		elif button != "": h.add_child(UiKit.button(button, func() -> void: g.call_next(false, a)))
+		elif button != "": h.add_child(UiKit.primary("chevron-right", button, func() -> void: g.call_next(false, a)))
 	if not free: card.call(g.session.visit, "", "bezig")
 	if not line.is_empty():
 		v.add_child(UiKit.label("In de wachtkamer: %d" % line.size() + ("   ·   wie roep je als eerste?" if line.size() > 1 and free else ""), 22, UiKit.ACC))
@@ -168,7 +168,7 @@ static func consult(g: Game, close: Callable) -> Control:
 ## Gesprek: links waar je over begint, onderin wat de patient zegt en hoe jij daarop reageert.
 static func dialogue(g: Game, close: Callable) -> Control:
 	var s: PatientState = g.state(); var d: PatientDialogue = g.dialogue; var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box: PanelContainer = UiKit.panel(c, Rect2(560, 760, 1300, 230)); var bv: VBoxContainer = UiKit.vbox(8); box.add_child(bv); var look: Label = UiKit.label(d.look(), 16, UiKit.DIM); bv.add_child(look)
+	var box: PanelContainer = UiKit.panel(c, Rect2(560, 760, 1320, 230)); box.add_child(UiKit.PinBottom.new()); var bv: VBoxContainer = UiKit.vbox(8); box.add_child(bv); var look: Label = UiKit.label(d.look(), 16, UiKit.DIM); bv.add_child(look)
 	var said: Label = UiKit.label("%s kijkt je aan." % s.case_def.patient_name, 25, UiKit.TXT, true); bv.add_child(said); var answers: VBoxContainer = UiKit.vbox(6); bv.add_child(answers)
 	var p: PanelContainer = UiKit.panel(c, Rect2(40, 120, 480, 870)); var v: VBoxContainer = UiKit.vbox(); p.add_child(v); var h: HBoxContainer = UiKit.hbox(); v.add_child(h); var tt: Label = UiKit.label("Gesprek", 26, UiKit.ACC); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(tt); h.add_child(UiKit.button("Klaar (Esc)", close)); var list: VBoxContainer = UiKit.scroll(v)
 	var self_ref: Array[Callable] = [Callable(), Callable()]   # 0 = tonen, 1 = lijst opnieuw opbouwen
@@ -185,7 +185,6 @@ static func dialogue(g: Game, close: Callable) -> Control:
 			var ops: Array = d.pending["opties"]
 			for i: int in ops.size():
 				var b: Button = UiKit.button("%d.  %s" % [i + 1, Words.fit(ops[i]["z"], s.profile.leg)], func() -> void: _reply(g, i, self_ref)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = 1240; b.add_theme_font_size_override("font_size", 19); b.shortcut = _digit(i); b.shortcut_in_tooltip = false; answers.add_child(b)
-		box.reset_size(); box.position.y = 990.0 - box.get_combined_minimum_size().y
 	self_ref[1] = func() -> void:
 		UiKit.clear(list); var last: String = ""
 		for t: Dictionary in g.topics():
@@ -219,10 +218,13 @@ static func _digit(i: int) -> Shortcut:
 
 static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Nabespreking  ·  %s" % d["name"], close); var b: HBoxContainer = u["body"]; var l: VBoxContainer = UiKit.vbox(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(l); var tot: float = d["total"]; var s_: LimbProfile = d["profile"]
-	l.add_child(UiKit.label("Totaal %d%%%s" % [int(tot * 100), ("   ·   " + ("geslaagd" if tot >= 0.65 else "niet geslaagd")) if g.session.mode == Session.Mode.EXAM else ""], 30, UiKit.ACC if tot >= 0.65 else UiKit.WARN)); var v: VBoxContainer = UiKit.scroll(l)
+	var hd: HBoxContainer = UiKit.hbox(24); l.add_child(hd); hd.add_child(UiKit.ring(tot, UiKit.GOOD if tot >= 0.65 else UiKit.WARN)); var hv: VBoxContainer = UiKit.vbox(4); hv.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(hv); hv.add_child(UiKit.label("Sterk gedaan" if tot >= 0.8 else "Goed op weg" if tot >= 0.65 else "Hier valt nog winst te halen", 30)); var weak: Dictionary = {}
 	for i: Dictionary in d["items"]:
-		var h: HBoxContainer = UiKit.hbox(16); var n: Label = UiKit.label(i["cat"], 19); n.custom_minimum_size.x = 220; h.add_child(n); h.add_child(UiKit.bar(i["score"], 160, UiKit.ACC if float(i["score"]) > 0.65 else UiKit.WARN if float(i["score"]) > 0.35 else UiKit.BAD)); h.add_child(UiKit.label(i["text"], 17, UiKit.DIM, true)); v.add_child(h)
-	var r: VBoxContainer = UiKit.vbox(); r.custom_minimum_size.x = 640; b.add_child(r); r.add_child(UiKit.label("Wat er is ontstaan, en waardoor", 22, UiKit.ACC)); var rv: VBoxContainer = UiKit.scroll(r); var comp: Dictionary = d["complications"]
+		if weak.is_empty() or float(i["score"]) < float(weak["score"]): weak = i
+	hv.add_child(UiKit.label(("Geslaagd voor het examen." if tot >= 0.65 else "Niet geslaagd voor het examen.") if g.session.mode == Session.Mode.EXAM else "Hieronder zie je waar de score vandaan komt." if weak.is_empty() or float(weak["score"]) > 0.8 else "Let de volgende keer vooral op: %s" % String(weak["cat"]).to_lower().trim_suffix("?"), 19, UiKit.DIM)); var v: VBoxContainer = UiKit.scroll(l)
+	for i: Dictionary in d["items"]:
+		var cd: VBoxContainer = UiKit.card(v, Color(0, 0, 0, 0), 12); var h: HBoxContainer = UiKit.hbox(16); var n: Label = UiKit.label(i["cat"], 19); n.custom_minimum_size.x = 250; h.add_child(n); h.add_child(UiKit.bar(i["score"], 260, UiKit.GOOD if float(i["score"]) > 0.65 else UiKit.WARN if float(i["score"]) > 0.35 else UiKit.BAD)); cd.add_child(h); cd.add_child(UiKit.label(i["text"], 17, UiKit.DIM, true))
+	var r: VBoxContainer = UiKit.vbox(); r.custom_minimum_size.x = 640; b.add_child(r); r.add_child(UiKit.head("Wat er is ontstaan, en waardoor", "triangle-alert")); var rv: VBoxContainer = UiKit.scroll(r); var comp: Dictionary = d["complications"]
 	if comp.is_empty(): rv.add_child(UiKit.label("Geen complicaties.", 19))
 	for k: String in comp: rv.add_child(UiKit.label("%s (dag %d)" % [Words.fit(ComplicationEngine.label(k, s_.leg), s_.leg), int(float(comp[k]["start"]) / 24.0) + 1], 20, UiKit.WARN)); rv.add_child(UiKit.label(Words.fit(comp[k]["oorzaak"], s_.leg), 17, UiKit.DIM, true))
 	r.add_child(UiKit.label("Waar zat de meeste druk? (blauw = weinig, rood = veel)", 20, UiKit.ACC)); var gr: GridContainer = GridContainer.new(); gr.columns = 5; r.add_child(gr); gr.add_child(UiKit.label("", 14))
@@ -237,26 +239,32 @@ static func debrief(g: Game, d: Dictionary, close: Callable) -> Control:
 	r.add_child(UiKit.label("Scores en modellen zijn fictief en niet klinisch gevalideerd. Bedoeld om van te leren, niet voor echte patiëntenzorg.", 16, UiKit.DIM, true)); return u["root"]
 
 static func menu(g: Game) -> Control:
-	var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); var p: PanelContainer = UiKit.panel(c, Rect2(110, 130, 620, 820)); var v: VBoxContainer = UiKit.vbox(12); p.add_child(v)
-	v.add_child(UiKit.label("Gipskamer Simulator 3D", 42)); v.add_child(UiKit.label("Educatieve simulatie. Geen hulpmiddel voor echte patiëntenzorg.", 18, UiKit.DIM, true)); v.add_child(HSeparator.new())
-	if g.guard.crashed() and not g.playing: v.add_child(UiKit.label("Het spel is de vorige keer niet goed afgesloten bij: %s. Het start nu in een venster met laag beeld. Loopt dat goed, zet het beeld dan bij Instellingen weer hoger." % g.guard.last_step, 17, UiKit.WARN, true))
-	if g.playing: v.add_child(UiKit.button("Verder spelen", g.resume)); v.add_child(UiKit.button("Opslaan", g.save_game))
-	if SaveSystem.exists("sessie"): v.add_child(UiKit.button("Opgeslagen spel laden", g.load_game))
-	var info: PackedStringArray = ["Een dag met drie patiënten die weken later terugkomen", "Zelf patiënten kiezen, alles vrij", "Met uitleg, een drukkaart en een blik op spieren en botten", "Zonder hulp, met eindoordeel"]
+	var c: Control = Control.new(); c.theme = UiKit.theme(); c.set_anchors_preset(Control.PRESET_FULL_RECT); var p: PanelContainer = UiKit.panel(c, Rect2(110, 90, 640, 0)); var v: VBoxContainer = UiKit.vbox(12); p.add_child(v); (p.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(30)
+	var th: HBoxContainer = UiKit.hbox(16); v.add_child(th); th.add_child(UiKit.pic("bandage", 54)); var tv: VBoxContainer = UiKit.vbox(0); th.add_child(tv); tv.add_child(UiKit.label("Gipskamer Simulator", 40)); tv.add_child(UiKit.label("Om van te leren, niet voor echte patiëntenzorg.", 17, UiKit.DIM)); v.add_child(HSeparator.new())
+	if g.guard.crashed() and not g.playing: UiKit.card(v, UiKit.WARN).add_child(UiKit.label("Het spel is de vorige keer niet goed afgesloten bij: %s. Het start nu in een venster met laag beeld. Loopt dat goed, zet het beeld dan bij Instellingen weer hoger." % g.guard.last_step, 17, UiKit.WARN, true))
+	if g.playing: v.add_child(UiKit.primary("play", "Verder spelen", g.resume)); v.add_child(UiKit.icon_button("save", "Opslaan", g.save_game))
+	if SaveSystem.exists("sessie"): v.add_child(UiKit.icon_button("folder-open", "Opgeslagen spel laden", g.load_game))
+	v.add_child(UiKit.label("Nieuw spel", 17, UiKit.DIM))
+	var info: PackedStringArray = ["Een drukke dag; jij kiest wie eerst gaat", "Zelf patiënten kiezen, alles vrij", "Begin hier: met uitleg en hulp in beeld", "Zonder hulp, met een eindcijfer"]; var ic: PackedStringArray = ["calendar-days", "infinity", "graduation-cap", "award"]
 	for i: int in [2, 0, 1, 3]:
-		v.add_child(UiKit.button("%s\n%s" % [Session.MODE_NAMES[i], info[i]], func() -> void: g.new_game(i as Session.Mode)))
-	v.add_child(HSeparator.new()); v.add_child(UiKit.button("Instellingen (beeld, geluid, besturing)", func() -> void: g.open_view("instellingen")))
-	v.add_child(UiKit.button("Afsluiten", func() -> void: g.get_tree().quit())); return c
+		var b: Button = UiKit.icon_button(ic[i], "%s\n%s" % [Session.MODE_NAMES[i], info[i]], func() -> void: g.new_game(i as Session.Mode)); b.add_theme_constant_override("icon_max_width", 34); b.add_theme_constant_override("h_separation", 18)
+		if i == 2 and not g.playing: UiKit.fill(b, UiKit.FILL, UiKit.FILL.lightened(0.14))
+		v.add_child(b)
+	v.add_child(HSeparator.new()); v.add_child(UiKit.icon_button("settings", "Instellingen: beeld, geluid en besturing", func() -> void: g.open_view("instellingen")))
+	v.add_child(UiKit.icon_button("log-out", "Afsluiten", func() -> void: g.get_tree().quit())); return c
 
 ## Behandelkeuze: alle opties naast elkaar, met eigenschappen maar zonder oordeel.
 static func treatment(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Behandeling kiezen voor %s" % g.state().case_def.patient_name, close); var v: VBoxContainer = UiKit.scroll(u["body"]); v.add_child(UiKit.label("Jij beslist op basis van je onderzoek en de röntgenfoto's. Je kunt later nog wisselen zolang het verband niet af is.", 18, UiKit.DIM, true)); var grid: GridContainer = GridContainer.new(); grid.columns = 3; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14); v.add_child(grid)
 	var top: Control = _shapes(g); v.add_child(top); v.move_child(top, 1)
 	for id: StringName in TreatmentPlan.order(g.state().profile.leg):
-		var d: Dictionary = TreatmentPlan.PLANS[id]; var p: PanelContainer = PanelContainer.new(); p.custom_minimum_size = Vector2(530, 236); p.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.18, 0.21), 10, 16, UiKit.ACC if g.bench.plan == id else Color(1, 1, 1, 0.08))); grid.add_child(p); var w: VBoxContainer = UiKit.vbox(5); p.add_child(w)
-		w.add_child(UiKit.label(Words.fit(d["naam"], g.state().profile.leg), 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); w.add_child(UiKit.label("+ " + String(d["plus"]), 17, UiKit.TXT, true)); w.add_child(UiKit.label("− " + String(d["min"]), 17, UiKit.TXT, true)); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
-		var b: Button = UiKit.button("Kiezen" + ("" if id == &"geen" else "   (%d op voorraad)" % n), func() -> void: g.close_view(); g.bench.choose_plan(id)); b.disabled = id != &"geen" and n <= 0; w.add_child(b)
+		var d: Dictionary = TreatmentPlan.PLANS[id]; var p: PanelContainer = PanelContainer.new(); p.custom_minimum_size = Vector2(530, 236); p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CARD, 12, 18, UiKit.ACC if g.bench.plan == id else UiKit.LINE)); grid.add_child(p); var w: VBoxContainer = UiKit.vbox(5); p.add_child(w)
+		w.add_child(UiKit.label(Words.fit(d["naam"], g.state().profile.leg), 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); _pro(w, "check", UiKit.GOOD, d["plus"]); _pro(w, "x", UiKit.WARN, d["min"]); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
+		var b: Button = UiKit.icon_button("chevron-right", "Kiezen" + ("" if id == &"geen" else "   (%d op voorraad)" % n), func() -> void: g.close_view(); g.bench.choose_plan(id)); b.disabled = id != &"geen" and n <= 0; w.add_child(b)
 	return u["root"]
+
+static func _pro(w: Node, ic: String, col: Color, t: String) -> void:
+	var h: HBoxContainer = UiKit.hbox(8); w.add_child(h); var i: TextureRect = UiKit.pic(ic, 18, col); i.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; h.add_child(i); h.add_child(UiKit.label(t, 17, UiKit.TXT, true))
 
 ## Vorm van het gips: hoe ver het doorloopt en of de duim meedoet.
 static func _shapes(g: Game) -> Control:

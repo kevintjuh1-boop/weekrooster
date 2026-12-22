@@ -8,6 +8,7 @@ var meshes: Dictionary = {}
 var expression: Dictionary = {"pijn": 0.0, "zorgen": 0.0, "glimlach": 0.0, "praten": 0.0}
 var model_name: StringName
 var look_target: Node3D
+var glance: Node3D                     ## kijkt hier even naar, daarna weer naar look_target
 var _expr_now: Dictionary = {}
 var _blink: float = 2.0
 var _t: float = 0.0
@@ -256,9 +257,10 @@ func _look(delta: float) -> void:
 	if i < 0:
 		return
 	var want: Quaternion = Quaternion.IDENTITY
-	if look_target != null and is_instance_valid(look_target):
+	var eye: Node3D = glance if glance != null and is_instance_valid(glance) else look_target
+	if eye != null and is_instance_valid(eye):
 		var hp: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(i).origin + Vector3(0, 0.07, 0)
-		var d: Vector3 = (skeleton.global_basis.inverse() * (look_target.global_position - hp)).normalized()
+		var d: Vector3 = (skeleton.global_basis.inverse() * (eye.global_position - hp)).normalized()
 		var yaw: float = clampf(atan2(d.x, d.z), -0.95, 0.95); var pitch: float = clampf(asin(clampf(d.y, -1, 1)), -0.6, 0.45)
 		if absf(atan2(d.x, d.z)) < 1.9:
 			want = Quaternion(Vector3.UP, yaw * 0.8) * Quaternion(Vector3.RIGHT, -pitch * 0.8)

@@ -54,12 +54,13 @@ class Pane extends ColorRect:
 class Overlay extends Control:
 	var pane: Pane
 	func _draw() -> void:
-		var f: Font = ThemeDB.fallback_font
+		var f: Font = UiKit.font("Inter-Medium")
 		if pane.rec.is_empty():
 			draw_string(f, Vector2(0, size.y * 0.5), "Kies links een foto", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, UiKit.DIM); return
+		draw_rect(Rect2(0, 0, size.x, 62), Color(0, 0, 0, 0.62)); draw_rect(Rect2(0, size.y - 38, size.x, 38), Color(0, 0, 0, 0.62))
 		draw_string(f, Vector2(14, 28), pane.owner_view.patient_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.8, 0.9, 1))
 		draw_string(f, Vector2(14, 52), "%s   %s   zoom %.1f×" % [RadiologySystem.view_name(pane.rec["view"], pane.owner_view.state.profile.leg), pane.owner_view.when(pane.rec), pane.zoom], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.8, 0.9))
-		draw_string(f, Vector2(14, size.y - 16), "SIMULATIEBEELD: berekend uit een 3D-model, geen echte patiënt", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.WARN)
+		draw_string(f, Vector2(14, size.y - 13), "SIMULATIEBEELD: berekend uit een 3D-model, geen echte patiënt", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.WARN)
 		draw_string(f, Vector2(size.x - 60, 110), pane.owner_view.side_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.9))
 		for m: Dictionary in pane.marks:
 			var p: Array = m["p"]; var c: Color = UiKit.ACC
@@ -90,31 +91,32 @@ func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 	patient_line = "%s   %s" % [s.case_def.patient_name, s.case_def.birth_date]
 	var u: Dictionary = UiKit.screen("Röntgenfoto's  ·  " + patient_line, func() -> void: closed.emit()); add_child(u["root"]); var body: HBoxContainer = u["body"]
 	var l: VBoxContainer = UiKit.vbox(); l.custom_minimum_size.x = 340; body.add_child(l)
-	l.add_child(UiKit.label("Foto's", 22, UiKit.ACC)); _list = UiKit.scroll(l)
+	l.add_child(UiKit.head("Foto's", "scan-line")); _list = UiKit.scroll(l); (_list.get_parent() as Control).custom_minimum_size.y = 150
 	if can_request:
 		l.add_child(UiKit.label("Nieuwe foto maken", 18, UiKit.DIM))
 		area = RadiologySystem.home(s.profile); var ar: HBoxContainer = HBoxContainer.new(); l.add_child(ar); var ag: ButtonGroup = ButtonGroup.new(); var names: Dictionary = RadiologySystem.areas(s.profile.leg)
 		for k: String in names:
-			var ab: Button = UiKit.button(names[k], func() -> void: area = k, true, k == area); ab.button_group = ag; ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ar.add_child(ab)
+			var ab: Button = UiKit.button(names[k], func() -> void: area = k, true, k == area); ab.button_group = ag; _small(ab); ar.add_child(ab)
+		var vr: HBoxContainer = HBoxContainer.new(); l.add_child(vr)
 		for v: String in RadiologySystem.VIEWS:
-			l.add_child(UiKit.button(RadiologySystem.view_name(v, s.profile.leg), func() -> void: request_image.emit(v, area)))
+			var vb: Button = UiKit.button(RadiologySystem.view_name(v, s.profile.leg), func() -> void: request_image.emit(v, area)); UiKit.fill(vb, UiKit.FILL.darkened(0.25), UiKit.FILL, 10); _small(vb); vr.add_child(vb)
 	else: l.add_child(UiKit.label("Nieuwe foto's maak je op de röntgenafdeling.", 16, UiKit.DIM, true))
 	for i: int in 2:
 		var v2: VBoxContainer = UiKit.vbox(6); body.add_child(v2); var p: Pane = Pane.new(); p.owner_view = self; v2.add_child(p); panes.append(p)
 		var o: Overlay = Overlay.new(); o.pane = p; o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(o)
 		var sel: Button = UiKit.button("Beeld %d kiezen" % (i + 1), func() -> void: target = i); v2.add_child(sel)
 	# gereedschap onder de lijst
-	l.add_child(UiKit.label("Gereedschap", 18, UiKit.DIM)); var g: GridContainer = GridContainer.new(); g.columns = 2; l.add_child(g); var grp: ButtonGroup = ButtonGroup.new()
+	l.add_child(UiKit.label("Gereedschap", 18, UiKit.DIM)); var g: GridContainer = GridContainer.new(); g.columns = 3; l.add_child(g); var grp: ButtonGroup = ButtonGroup.new()
 	for m: String in ["schuiven", "hoek", "afstand"]:
-		var b: Button = UiKit.button({"schuiven": "Schuiven", "hoek": "Hoe scheef?", "afstand": "Hoe lang?"}[m], func() -> void: mode = m, true, m == mode); b.button_group = grp; g.add_child(b)
-	g.add_child(UiKit.button("Wit/zwart omdraaien", func() -> void:
+		var b: Button = UiKit.button({"schuiven": "Schuiven", "hoek": "Hoe scheef?", "afstand": "Hoe lang?"}[m], func() -> void: mode = m, true, m == mode); b.button_group = grp; _small(b); g.add_child(b)
+	var iv: Button = UiKit.icon_button("contrast", "Omkeren", func() -> void:
 		inverted = not inverted
-		for p: Pane in panes: p.push()))
-	g.add_child(UiKit.button("Wissen", func() -> void:
+		for p: Pane in panes: p.push()); _small(iv); g.add_child(iv)
+	var wi: Button = UiKit.icon_button("eraser", "Wissen", func() -> void:
 		for p: Pane in panes:
-			p.marks.clear(); p.pts.clear(); p.push()))
+			p.marks.clear(); p.pts.clear(); p.push()); _small(wi); g.add_child(wi)
 	if can_help:
-		l.add_child(UiKit.button("Laat zien waar ik moet kijken", func() -> void:
+		l.add_child(UiKit.icon_button("target", "Laat zien waar ik moet kijken", func() -> void:
 			show_where = not show_where
 			for p: Pane in panes: p.push()))
 	l.add_child(UiKit.label("Wat zie jij?", 18, UiKit.DIM)); var o2: OptionButton = OptionButton.new(); l.add_child(o2)
@@ -123,6 +125,11 @@ func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 		if i > 0:
 			state.log_event("classificatie", "Jouw oordeel over de foto: %s." % o2.get_item_text(i), {"keuze": i, "juist": i == expected()}); _note.text = "Genoteerd. Bespreek het straks met de arts.")
 	_note = UiKit.label("Muiswiel: inzoomen. Rechtermuisknop slepen: lichter of donkerder.", 16, UiKit.DIM, true); l.add_child(_note); _help = UiKit.label("", 17, UiKit.TXT, true); l.add_child(_help); refresh()
+
+func _small(b: Button) -> void:
+	b.add_theme_font_size_override("font_size", 15); b.alignment = HORIZONTAL_ALIGNMENT_CENTER; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_theme_constant_override("h_separation", 5); b.add_theme_constant_override("icon_max_width", 16)
+	for k: String in ["normal", "hover", "pressed"]:
+		var x: StyleBoxFlat = (b.get_theme_stylebox(k) if b.has_theme_stylebox_override(k) else UiKit.theme().get_stylebox(k, "Button")).duplicate(); x.content_margin_left = 6; x.content_margin_right = 6; b.add_theme_stylebox_override(k, x)
 
 func expected() -> int:
 	return 4 if not state.fracture.is_fracture() else 3 if state.case_def.fracture.intra_articular else 1 if absf(state.case_def.fracture.dorsal_angulation) < 8.0 else 2
