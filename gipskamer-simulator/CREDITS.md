@@ -17,3 +17,6 @@
 ## Schermen
 - Lettertype **Inter** en **Inter Display** (Rasmus Andersson e.a.), SIL Open Font License 1.1, https://rsms.me/inter
 - Pictogrammen **Lucide**, ISC-licentie, https://lucide.dev (kleur vast op wit gezet)
+
+## Stemmen
+- Ingesproken zinnen (`assets/voice/`): gemaakt met de Nederlandse stemmen *nathalie (x-low)* (dataset rhasspy/dataset-voice-nathalie) en *rdh (medium)* (dataset r-dh/dutch-vl-tts), beide CC0. Computerstemmen, geen opnames van patiënten. Piper is alleen als gereedschap gebruikt en zit niet in het spel.

@@ -178,7 +178,7 @@ static func dialogue(g: Game, close: Callable) -> Control:
 	self_ref[0] = func(r: Dictionary, mine: String) -> void:
 		if r.is_empty(): return
 		if mine != "": g.bench.minutes += float(r.get("minutes", 0.6))
-		said.text = "“%s”" % r["reply"]; look.text = d.look(); g.actor.say(clampf(String(r["reply"]).length() * 0.055, 1.0, 7.0)); g.actor.gesture(r.get("head", ""))
+		said.text = "“%s”" % r["reply"]; look.text = d.look(); g.voice.speak(r["reply"], g.actor, s); g.actor.gesture(r.get("head", ""))
 		if r.get("mood", "") != "": g.actor.mood(r["mood"])
 		if r.get("doe", "") == "vuist": g.actor.make_fist()
 		UiKit.clear(answers)

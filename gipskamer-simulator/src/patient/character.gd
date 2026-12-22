@@ -139,6 +139,9 @@ var _gest_t: float = 0.0
 func gesture(g: String) -> void:
 	if g != "": _gest = g; _gest_t = 1.4
 
+## Mondstand uit de opname (0..1); onder nul beweegt de mond vanzelf.
+var mouth: float = -1.0
+
 func say(seconds: float) -> void:
 	_talk = seconds
 
@@ -267,9 +270,10 @@ func _process(delta: float) -> void:
 	var bl: float = clampf(1.0 - absf(_blink - 0.09) / 0.09, 0.0, 1.0) if _blink < 0.18 else 0.0
 	_talk = maxf(0.0, _talk - delta)
 	var tk: float = (0.5 + 0.5 * sin(_t * 17.0)) * (0.32 + 0.16 * sin(_t * 5.3)) if _talk > 0.0 else 0.0
+	if mouth >= 0.0: tk = mouth * 0.72
 	for k: String in expression:
 		var goal: float = expression[k] if k != "praten" else tk
-		_expr_now[k] = lerpf(float(_expr_now.get(k, 0.0)), goal, 1.0 - exp(-delta * (18.0 if k == "praten" else 5.0)))
+		_expr_now[k] = lerpf(float(_expr_now.get(k, 0.0)), goal, 1.0 - exp(-delta * (26.0 if k == "praten" else 5.0)))
 		set_morph(k, _expr_now[k])
 	set_morph("knipperen", bl * (1.0 - 0.5 * float(_expr_now.get("pijn", 0.0))))
 	_breathe(); _look(delta)

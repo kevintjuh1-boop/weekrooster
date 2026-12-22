@@ -22,6 +22,7 @@ var view_name: String = ""
 var playing: bool = false
 var busy: bool = false
 var in_bench: bool = false
+var voice: VoiceBank
 var _body: StaticBody3D
 var _arm: StaticBody3D
 var _menu_cam: Camera3D
@@ -44,7 +45,7 @@ func _ready() -> void:
 	_menu_cam = Camera3D.new(); _menu_cam.fov = 58.0; add_child(_menu_cam); _menu_cam.look_at_from_position(Vector3(2.1, 1.65, -2.0), Vector3(5.3, 0.95, -5.6)); _menu_cam.current = true
 	await loading.step("Ziekenhuis inrichten...", 0.58); hospital = Hospital.new(); add_child(hospital); await hospital.build(loading)
 	await loading.step("Licht instellen...", 0.72); env = WorldEnv.new(); add_child(env); env.tier = _tier_arg(int(settings.v["beeld/niveau"])); env.build(hospital)
-	await loading.step("Geluid klaarzetten...", 0.80); sfx = Sfx.new(); add_child(sfx); UiKit.on_click = func() -> void: sfx.play("knop", Vector3.INF, -4.0)
+	await loading.step("Geluid klaarzetten...", 0.80); sfx = Sfx.new(); add_child(sfx); voice = VoiceBank.new(); add_child(voice); UiKit.on_click = func() -> void: sfx.play("knop", Vector3.INF, -4.0)
 	hospital.door_moved.connect(func(p: Vector3, opening: bool) -> void: if playing: sfx.play("deur_open" if opening else "deur_dicht", p, -8.0, 0.03))
 	player = PlayerController.new(); add_child(player); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(PI * 0.0, -0.1); _menu_cam.current = true
 	await loading.step("Werkplek klaarzetten...", 0.84); bench = Workbench.new(); add_child(bench); await loading.breathe(); hud = Hud.new(); add_child(hud); hud.setup(self); await loading.breathe(); radiology = RadiologySystem.new(); add_child(radiology)
@@ -206,7 +207,7 @@ func call_next(skip: bool = false, chosen: Session.Appointment = null) -> void:
 		if session != mine: return
 		await hud.blackout("De ambulancedienst brengt %s binnen." % state().case_def.patient_name if a.kind == "intake" else "%s wordt met een rolstoel binnengebracht." % state().case_def.patient_name, func() -> void: if session == mine: _spawn_patient(); seat_now(), 1.4)
 		if session != mine: return
-		hud.say(_greeting(), 3.5); actor.say(2.5)
+		_speech(_greeting(), 3.5)
 	else: _spawn_patient()
 	busy = false; save_game(true)
 
@@ -272,7 +273,7 @@ func _to_bed() -> void:
 	var a: PatientActor = actor; var b: Vector3 = _spot(); var t: Tween = create_tween(); t.tween_property(a, "rotation:y", a.rotation.y + angle_difference(a.rotation.y, PI * 0.5), 0.6)
 	t.tween_callback(func() -> void: a.lying = false; a.seat_h = Character.BED_HIP; a.transition(a.sit)); t.parallel().tween_property(a, "position", b + Vector3(0.22, 0, 0.10), 1.0); t.tween_interval(0.35)
 	t.tween_callback(func() -> void: a.lying = true; a.transition(a.sit)); t.parallel().tween_property(a, "position", b, 1.0); t.parallel().tween_property(a, "rotation:y", 0.0, 1.0)
-	t.tween_callback(func() -> void: a.set_arm(PatientActor.ArmPose.REST_TABLE); hud.say(_greeting(), 3.5); a.say(2.5))
+	t.tween_callback(func() -> void: a.set_arm(PatientActor.ArmPose.REST_TABLE); _speech(_greeting(), 3.5))
 
 func _from_bed() -> void:
 	var a: PatientActor = actor; var b: Vector3 = _spot(); var t: Tween = create_tween()
@@ -284,7 +285,7 @@ func _seat_patient() -> void:
 	if _bed: _to_bed(); return
 	var seat: Vector3 = hospital.marker("mk_patient"); var t: Tween = create_tween(); t.tween_property(actor, "rotation:y", actor.rotation.y + angle_difference(actor.rotation.y, 0.0), 0.5)
 	t.tween_callback(func() -> void: actor.transition(actor.sit)); t.parallel().tween_property(actor, "position", seat, 0.9)
-	t.tween_callback(func() -> void: actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" and not state().profile.leg else PatientActor.ArmPose.REST_TABLE)); t.tween_callback(func() -> void: if state() != null: hud.say(_greeting(), 3.5); actor.say(2.5))
+	t.tween_callback(func() -> void: actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" and not state().profile.leg else PatientActor.ArmPose.REST_TABLE)); t.tween_callback(func() -> void: if state() != null: _speech(_greeting(), 3.5))
 
 ## Zet de patient direct in de stoel (laden, tests).
 func seat_now() -> void:
@@ -300,6 +301,7 @@ func _greeting() -> String:
 	return "“Dag, daar ben ik weer.”" if s.trust > 0.4 else "“Hallo. Ik hoop dat het vandaag beter gaat.”"
 
 func _drop_actor() -> void:
+	if voice != null: voice.hush()
 	if in_bench: close_bench()
 	if actor != null: actor.queue_free(); actor = null
 	if parent != null: parent.queue_free(); parent = null; visitors[0].visible = true
@@ -308,7 +310,7 @@ func _drop_actor() -> void:
 func finish_visit() -> void:
 	if session.visit == null or busy: return
 	var mine: Session = session; close_view(); bench.finish_cast(); busy = true; var i: int = session.current; var s: PatientState = state(); var followup: bool = session.open_appointments().any(func(a: Session.Appointment) -> bool: return session.same(a.patient, i) and a != session.visit); var dur: float = clampf(bench.minutes / 60.0, 0.25, 2.0)
-	actor.set_arm(PatientActor.ArmPose.SLING); actor.say(1.5); hud.say("“Dank je wel. %s”" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.moves.stop()
+	actor.set_arm(PatientActor.ArmPose.SLING); _speech("Dank je wel. %s" % ("Tot de volgende keer." if followup else "Ik red me verder wel."), 2.5); session.end_visit(dur); actor.moves.stop()
 	if s.limb_key != "":
 		await get_tree().create_timer(1.6).timeout; await hud.blackout("%s wordt opgehaald." % s.case_def.patient_name, func() -> void: if session == mine: _drop_actor())
 		if session != mine: return
@@ -371,8 +373,7 @@ func _interact(id: String, _n: Node) -> void:
 		if state() != null and actor != null and l < _others.size(): switch_limb(_others[l]); open_bench()
 		return
 	if id.begins_with("wacht_"):
-		var i: int = int(id.get_slice("_", 1)); var w: PatientState = session.patients[i]; hud.say("%s: %s" % [w.case_def.patient_name.get_slice(" ", 0), Triage.says(w)], 4.0); hud.notify_text(Triage.signs_text(w))
-		if seats.has(i): (seats[i]["who"] as Character).say(2.5)
+		var i: int = int(id.get_slice("_", 1)); var w: PatientState = session.patients[i]; hud.say("%s: %s" % [w.case_def.patient_name.get_slice(" ", 0), Triage.says(w)], maxf(4.0, voice.speak(Triage.says(w), seats[i]["who"], w) if seats.has(i) else 0.0)); hud.notify_text(Triage.signs_text(w))
 		return
 	var need: bool = id in ["pacs", "epd", "pacs_rontgen", "praten", "arm", "arts", "kar_materialen", "zaag", "hulpmiddelen"]
 	if need and state() == null:
@@ -458,7 +459,8 @@ func _remarks(delta: float) -> void:
 		if a["mood"] != "": actor.mood(a["mood"]))
 
 func _speech(t: String, sec: float) -> void:
-	hud.say("“%s”" % t, sec); actor.say(sec)
+	if actor == null or state() == null: return
+	t = Words.fit(t.replace("“", "").replace("”", ""), state().profile.leg); hud.say("“%s”" % t, maxf(sec, voice.speak(t, actor, state())))
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):

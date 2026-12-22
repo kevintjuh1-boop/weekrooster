@@ -29,7 +29,8 @@ static func limb_seed(s: int, limb: String) -> int: return absi(hash([s, limb]))
 
 static func listing(ls: PackedStringArray) -> String:
 	var n: PackedStringArray = PackedStringArray()
-	for l: String in ls: n.append(String(NAMES[l]).to_lower())
+	for l: String in LIMBS:   # vaste volgorde: links voor rechts, armen voor benen
+		if l in ls: n.append(String(NAMES[l]).to_lower())
 	return n[0] if n.size() == 1 else ", ".join(n.slice(0, -1)) + " en " + n[-1]
 
 ## all bepaalt het verhaal; het eerste ledemaat is altijd echt gebroken, de rest kan ook gekneusd of verstuikt zijn.
