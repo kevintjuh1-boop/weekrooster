@@ -34,7 +34,7 @@ static func behaviour(s: PatientState) -> Behaviour:
 	b.stress = 0.08 if b.asleep else clampf(0.18 + 0.7 * overdo + 0.15 * SimUtil.noise(s.seed_value, "act/%d" % d), 0.0, 1.0)
 	if s.profile.leg:   # een been draagt bij elke stap het hele gewicht, tenzij krukken dat overnemen
 		b.aid_worn = a != null and upright
-		if upright: b.elevation = 0.08
+		if upright: b.elevation = 0.18 + 0.15 * elev
 		if not b.asleep:
 			var boot: bool = s.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker")
 			b.stress = clampf(b.stress * 0.55 if a != null else b.stress * (0.8 if boot else 1.0) + (0.10 if boot else 0.30), 0.0, 1.0)

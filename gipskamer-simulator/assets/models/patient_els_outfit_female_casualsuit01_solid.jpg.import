@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0ns7p2im8bji"
-path="res://.godot/imported/patient_els_outfit_female_sportsuit01_racer.jpg-b3fb7d21aa797172a9f29da5a5a42e1b.ctex"
+uid="uid://b6un0jua0qbw8"
+path="res://.godot/imported/patient_els_outfit_female_casualsuit01_solid.jpg-f9d82e2f4e14cefb67d1e2c31956d44a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9d3fd5217c4690b3bd4c91e1b05b5c4e"
+"md5": "e983c4aa8464c786779e110b0b196aca"
 }
 
 [deps]
 
-source_file="res://assets/models/patient_els_outfit_female_sportsuit01_racer.jpg"
-dest_files=["res://.godot/imported/patient_els_outfit_female_sportsuit01_racer.jpg-b3fb7d21aa797172a9f29da5a5a42e1b.ctex"]
+source_file="res://assets/models/patient_els_outfit_female_casualsuit01_solid.jpg"
+dest_files=["res://.godot/imported/patient_els_outfit_female_casualsuit01_solid.jpg-f9d82e2f4e14cefb67d1e2c31956d44a.ctex"]
 
 [params]
 

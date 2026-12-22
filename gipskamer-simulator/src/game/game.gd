@@ -25,6 +25,7 @@ var _arm: StaticBody3D
 var _menu_cam: Camera3D
 var _armrest: Node3D
 var _armrest_x: float = 0.0
+var _legrest: Node3D
 var _goal_clock: float = 0.0
 var ready_done: bool = false
 var loading: LoadingScreen
@@ -45,7 +46,25 @@ func _ready() -> void:
 	await loading.step("Mensen binnenlaten...", 0.88); await _people(); _colliders(); await loading.step("Instellingen toepassen...", 0.97); _load_settings(); sfx.loop("ruimte", true, -22.0)
 	_armrest = hospital.find_child("prop_gipstafel*", true, false) as Node3D
 	if _armrest != null: _armrest_x = _armrest.position.x
-	open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; await loading.finish()
+	_make_legrest(); open_view("menu"); set_process(true); set_process_unhandled_input(true); set_process_input(true); ready_done = true; await loading.finish()
+
+## Beensteun: verstelbaar kussen onder de knie, zodat onderbeen en voet rondom vrij zijn.
+func _make_legrest() -> void:
+	_legrest = Node3D.new(); add_child(_legrest); _legrest.visible = false
+	var part: Callable = func(m: Mesh, at: Vector3, mat: String) -> void:
+		var n: MeshInstance3D = MeshInstance3D.new(); n.mesh = m; n.position = at; n.material_override = MaterialLibrary.get_material(mat); _legrest.add_child(n)
+	var c: CapsuleMesh = CapsuleMesh.new(); c.radius = 0.045; c.height = 0.24; part.call(c, Vector3.ZERO, "vinyl"); (_legrest.get_child(0) as Node3D).rotation.z = PI * 0.5
+	var b: BoxMesh = BoxMesh.new(); b.size = Vector3(0.22, 0.02, 0.09); part.call(b, Vector3(0, -0.045, 0), "steel")
+	var y: CylinderMesh = CylinderMesh.new(); y.top_radius = 0.016; y.bottom_radius = 0.016; y.height = 0.40; part.call(y, Vector3(0, -0.24, 0), "steel")
+	var f: CylinderMesh = CylinderMesh.new(); f.top_radius = 0.15; f.bottom_radius = 0.16; f.height = 0.02; part.call(f, Vector3(0, -0.45, 0), "steel")
+
+func _place_legrest() -> void:
+	var on: bool = actor != null and state() != null and state().profile.leg and actor._leg_k > 0.97 and actor.sitting
+	if on and not _legrest.visible:
+		var k: Vector3 = actor.global_transform * (actor.pose.pos("lowerleg01." + state().profile.side) + Vector3(0, 0, -0.02)); _legrest.global_position = k - Vector3(0, 0.112, 0); _legrest.rotation.y = actor.rotation.y
+		for i: int in range(2, 4): (_legrest.get_child(i) as Node3D).position.y = -0.055 - (_legrest.position.y - 0.065) * 0.5 if i == 2 else 0.01 - _legrest.position.y
+		((_legrest.get_child(2) as MeshInstance3D).mesh as CylinderMesh).height = _legrest.position.y - 0.065
+	_legrest.visible = on
 
 ## Opstartoptie: -- niveau=0..3 (gaat voor de opgeslagen instelling)
 func _tier_arg(d: int) -> int:
@@ -91,12 +110,13 @@ func topics() -> Array[Dictionary]:
 func new_game(m: Session.Mode) -> void:
 	_drop_actor(); session = Session.create(m, int(Time.get_unix_time_from_system()) % 99991)
 	match m:
-		Session.Mode.TRAINING: session.add_patient(Session.CASES[session.seed_value % 3], session.seed_value, 0.0, true)
+		Session.Mode.TRAINING: session.add_patient(Session.CASES[session.seed_value % Session.CASES.size()], session.seed_value, 0.0, true)
 		Session.Mode.CAREER:
-			session.add_patient(&"ria_van_dijk", session.seed_value, 0.0, true); session.add_patient(&"sanne_de_wit", session.seed_value + 1, 1.25, true); session.add_patient(&"henk_mulder", session.seed_value + 2, 2.5, true)
+			var o: int = session.seed_value % 3   # om en om een arm en een been
+			for i: int in 4: session.add_patient(Session.CASES[(o + i / 2) % 3 + (i % 2) * Session.ARM_CASES], session.seed_value + i, 1.25 * i, true)
 		Session.Mode.SANDBOX:
-			for i: int in 3: session.add_patient(Session.CASES[i], session.seed_value + i, 0.25 * i, true)
-		Session.Mode.EXAM: session.add_patient(Session.CASES[session.seed_value % 3], session.seed_value, 0.0, true)
+			for i: int in Session.CASES.size(): session.add_patient(Session.CASES[i], session.seed_value + i, 0.25 * i, true)
+		Session.Mode.EXAM: session.add_patient(Session.CASES[session.seed_value % Session.CASES.size()], session.seed_value, 0.0, true)
 	bench.training = m == Session.Mode.TRAINING or m == Session.Mode.SANDBOX; playing = true; close_view(); player.position = hospital.marker("mk_spawn") + Vector3(0, 0.05, 0); player.face(0.0, -0.12); call_next(true)
 
 func call_next(skip: bool = false) -> void:
@@ -113,18 +133,19 @@ func _spawn_patient() -> void:
 	_drop_actor(); var s: PatientState = state(); actor = PatientActor.new(); add_child(actor); actor.setup(s); actor.look_target = player.cam; dialogue = PatientDialogue.new(s); bench.setup(actor, session, sfx); bench.minutes = 0.0; hospital.walkers = [player, actor]
 	var seat: Vector3 = hospital.marker("mk_patient"); var sx: float = 1.0 if s.profile.side == "L" else -1.0
 	if _armrest != null: _armrest.position.x = seat.x + 0.40 * sx if _armrest_x > 1.0 else _armrest_x
-	actor.stand(); actor.position = Vector3(4.2, 0, 2.6); actor.walk([Vector3(4.2, 0, 0.4), Vector3(4.2, 0, -2.0), Vector3(seat.x - 0.55 * sx, 0, seat.z + 1.15), Vector3(seat.x - 0.12 * sx, 0, seat.z + 0.62)] as Array[Vector3])
+	if _armrest != null: _armrest.visible = not s.profile.leg
+	_arm.set_meta("label", Words.fit("Arm onderzoeken en behandelen", s.profile.leg)); actor.stand(); actor.position = Vector3(4.2, 0, 2.6); actor.walk([Vector3(4.2, 0, 0.4), Vector3(4.2, 0, -2.0), Vector3(seat.x - 0.55 * sx, 0, seat.z + 1.15), Vector3(seat.x - 0.12 * sx, 0, seat.z + 0.62)] as Array[Vector3])
 	hud.say("%s komt binnen: %s." % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()], 3.0)
 	actor.arrived.connect(_seat_patient, CONNECT_ONE_SHOT)
 
 func _seat_patient() -> void:
 	var seat: Vector3 = hospital.marker("mk_patient"); var t: Tween = create_tween(); t.tween_property(actor, "rotation:y", actor.rotation.y + angle_difference(actor.rotation.y, 0.0), 0.5)
 	t.tween_callback(func() -> void: actor.transition(actor.sit)); t.parallel().tween_property(actor, "position", seat, 0.9)
-	t.tween_callback(func() -> void: actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" else PatientActor.ArmPose.REST_TABLE)); t.tween_callback(func() -> void: if state() != null: hud.say(_greeting(), 3.5); actor.say(2.5))
+	t.tween_callback(func() -> void: actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" and not state().profile.leg else PatientActor.ArmPose.REST_TABLE)); t.tween_callback(func() -> void: if state() != null: hud.say(_greeting(), 3.5); actor.say(2.5))
 
 ## Zet de patient direct in de stoel (laden, tests).
 func seat_now() -> void:
-	actor._path.clear(); actor.position = hospital.marker("mk_patient"); actor.rotation.y = 0.0; actor._trans = 1.0; actor.sit(); actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" else PatientActor.ArmPose.REST_TABLE, true)
+	actor._path.clear(); actor.position = hospital.marker("mk_patient"); actor.rotation.y = 0.0; actor._trans = 1.0; actor.sit(); actor.set_arm(PatientActor.ArmPose.SLING if state().aid != &"" and not state().profile.leg else PatientActor.ArmPose.REST_TABLE, true)
 
 func _greeting() -> String:
 	var s: PatientState = state()
@@ -153,7 +174,7 @@ func finish_visit() -> void:
 
 func reduce_fracture() -> void:
 	var s: PatientState = state(); busy = true
-	await hud.blackout("Dokter Yilmaz verdooft de breuk en zet de pols.", func() -> void:
+	await hud.blackout(Words.fit("Dokter Yilmaz verdooft de breuk en zet de pols.", s.profile.leg), func() -> void:
 		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.log_event("overleg", "De arts heeft het bot rechtgezet, met verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
 	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en kies hoe je hem vastzet.")
 
@@ -184,7 +205,7 @@ func open_view(id: String, data: Dictionary = {}) -> void:
 		"behandeling": view = Views.treatment(self, c)
 		"menu": view = Views.menu(self); _menu_cam.current = not playing
 		"pacs", "pacs_rontgen":
-			var p: PacsView = PacsView.new(); p.setup(state(), id == "pacs_rontgen" or bench.training); p.closed.connect(close_view); p.request_image.connect(take_image); view = p
+			var p: PacsView = PacsView.new(); p.setup(state(), id == "pacs_rontgen" or bench.training, session.mode != Session.Mode.EXAM); p.closed.connect(close_view); p.request_image.connect(take_image); view = p
 		"epd": view = Views.dossier(self, c)
 		"balie", "arts_pc": view = Views.planning(self, c)
 		"voorraad": view = Views.stock(self, c)
@@ -221,10 +242,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if actor != null and is_instance_valid(actor):
-		_body.global_position = actor.global_position + (Vector3(0, 0.45, 0) if actor.sitting else Vector3(0, 0.5, 0)); _arm.global_position = actor.limb.global_transform * state().profile.axis_point(0.17) if state() != null else Vector3(0, -50, 0)
+		_body.global_position = actor.global_position + (Vector3(0, 0.45, 0) if actor.sitting else Vector3(0, 0.5, 0)); _arm.global_position = actor.limb.global_transform * state().profile.axis_point(state().profile.t_wrist) if state() != null else Vector3(0, -50, 0)
 		if state() != null: _body.set_meta("label", "Praten met " + state().case_def.patient_name)
 	if session != null: hud.clock.text = "%s   ·   %s" % [Session.MODE_NAMES[session.mode], Session.clock_text(session.now + bench.minutes / 60.0)]
-	_goal_clock -= delta
+	_goal_clock -= delta; _place_legrest()
 	if _goal_clock < 0.0 and playing: _goal_clock = 0.7; _goals()
 
 func _goals() -> void:
@@ -232,13 +253,14 @@ func _goals() -> void:
 	if s == null: hud.set_goals("Geen patiënt binnen", [["Open de dagplanning bij de balie of artsenkamer (E)", false], ["Of druk op Esc voor het menu", false]] if not busy else []); return
 	if session.mode == Session.Mode.EXAM: hud.set_goals("Examen: %s" % s.case_def.patient_name, [["Behandel de patiënt en rond het consult af", false]]); return
 	var since: float = s.hours - 3.0; var has: Callable = func(k: String) -> bool: return s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == k and float(e["h"]) >= since)
-	var nm: String = "%s: %s" % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()]; var g: Array = [["Praat met de patiënt", has.call("gesprek")], ["Onderzoek de arm", has.call("onderzoek")]]
+	var nm: String = "%s: %s" % [s.case_def.patient_name, Session.VISITS[session.visit.kind].to_lower()]; var g: Array = [["Praat met de patiënt", has.call("gesprek")], [Words.fit("Onderzoek de arm", s.profile.leg), has.call("onderzoek")]]
 	match session.visit.kind:
-		"intake": g.append_array([["Maak en bekijk röntgenfoto's", s.images.size() >= 2], ["Bespreek je conclusie met de arts", has.call("conclusie")], ["Kies en leg de behandeling aan die jij passend vindt", has.call("behandelkeuze")], ["Geef instructies en vraag terug", s.instructions.size() >= 4]])
+		"intake": g.append_array([["Maak en bekijk röntgenfoto's", s.images.size() >= 2], ["Bespreek je conclusie met de arts", has.call("conclusie")], ["Kies en leg de behandeling aan die jij passend vindt", has.call("behandelkeuze")], ["Geef adviezen en laat ze herhalen", s.instructions.size() >= 4]])
 		"gipswissel": g.append_array([["Zaag en verwijder het oude gips", has.call("verwijderd")], ["Leg nieuw gips aan", has.call("gipskwaliteit")]])
 		"verwijderen": g.append_array([["Zaag en verwijder het gips", not s.summary.rigid_present], ["Test de beweeglijkheid", has.call("onderzoek")]])
 		"spoed": g.append_array([["Test doorbloeding, gevoel en beweging", has.call("onderzoek")], ["Overleg met de arts", has.call("overleg")], ["Neem de oorzaak weg", s.constriction < 0.4]])
 		_: g.append_array([["Maak een controlefoto", not s.images.is_empty() and float(s.images[-1]["hour"]) >= since]])
+	if s.profile.leg and session.visit.kind == "intake": g.append(["Krukken nodig? Stel ze af op polshoogte", s.aid == &"krukken"])
 	g.append(["Plan vervolg en rond af in het dossier", false]); hud.set_goals(nm, g)
 
 # ------------------------------------------------------------------ opslag

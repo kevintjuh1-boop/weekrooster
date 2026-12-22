@@ -42,3 +42,12 @@ Godot 4.7, typed GDScript. De simulatie weet niets van beeld; beeld leest de sim
 - `Workbench._guided` (wikkelhulp) draait gelijkmatig en schuift per omwenteling hooguit een halve bandbreedte op. `_free` is volledig handmatig.
 - `Sfx.loop` mag ieder frame worden aangeroepen: het geluid fadet en wordt nooit herstart.
 - `GameSettings` is de enige plek voor instellingen; `SettingsView` toont ze. `TreatmentPlan` beschrijft de behandelopties en stappen.
+
+## Been
+
+- `LimbProfile` met `leg = true` heeft een gebogen hartlijn: onderbeen recht, enkelbocht als cirkelboog rond een draaipunt voor de wreef, voet recht. `axis_at(t)`, `dorsal_at(t)` en `dir(theta, t)` geven het lokale assenstelsel; bij een arm zijn die constant. `to_limb` is analytisch, `ray_t` zoekt de plaats onder de muis.
+- Bij een been betekent `theta = 0` voorkant/wreef en `theta = π/2` de buitenkant. `theta0` is de richting waarin de breuk wegzakt, `tilt_scale` rekent de modelhoek om naar de getoonde hoek.
+- `UV2.x` in de gipsmesh is de rek in de lengte: bij de hiel waaieren de slagen uit en blijft het weefsel gelijk van maat.
+- `art/blender/anatomy.py` past de botten in; daarna volgt `arm.py` of `leg.py` (+ `leg_setup.py` voor broekspijp, schoen en hartlijn).
+- `WalkerView` bouwt de walker op maat uit het profiel. `Crutches` toont de krukken; `PatientActor._gait` bevat het looppatroon. `PatientState.crutch_cm` is de afwijking van polshoogte.
+- `Words.fit(tekst, been)` maakt van armteksten beenteksten. Schrijf speltekst dus voor een arm, in gewone taal.

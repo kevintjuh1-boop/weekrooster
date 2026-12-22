@@ -4,11 +4,11 @@ extends RefCounted
 ## Vaktermen horen hier niet: wie speelt hoeft geen gipsverbandmeester te zijn.
 
 const LEG: Array[Array] = [
-	["(de|het) andere hand", "de andere voet"], ["handrug bij (de )?duim", "bovenkant van de voet"], ["handpalmkant", "achterkant"], ["handpalm", "voetzool"], ["handrug", "bovenkant van de voet"],
+	["(de|het|De|Het) andere hand", "$1 andere voet"], ["handrug bij (de )?duim", "bovenkant van de voet"], ["handpalmkant", "achterkant"], ["handpalm", "voetzool"], ["handrug", "bovenkant van de voet"],
 	["linkerhand", "linkervoet"], ["rechterhand", "rechtervoet"], ["vuist maken en strekken", "tenen buigen en strekken"], ["een vuist maken", "de tenen buigen"], ["vuist maken", "tenen buigen"], ["vingertoppen", "toppen van de tenen"], ["vingertop", "top van de teen"],
 	["vingeroefeningen", "teenoefeningen"], ["wijsvinger", "tweede teen"], ["middelvinger", "middelste teen"], ["ringvinger", "vierde teen"], ["pink", "kleine teen"], ["vingers", "tenen"], ["duimkant", "buitenkant"], ["duim", "grote teen"], ["knokkels", "tenen"],
-	["pols(?=beweging|kneuzing|verstuiking|breuk|brace)", "enkel"], ["pols", "enkel"], ["(de|een) onderarm", "$1~onderbeen"], ["onderarm", "onderbeen"], ["elleboog", "knie"],
-	["(de|deze|die) arm", "$1~been"], ["arm", "been"], ["hand", "voet"]]
+	["pols(?=beweging|kneuzing|verstuiking|breuk|brace)", "enkel"], ["pols", "enkel"], ["(de|een|De|Een) onderarm", "$1~onderbeen"], ["onderarm", "onderbeen"], ["elleboog", "knie"],
+	["(de|deze|die|De|Deze|Die) arm", "$1~been"], ["arm", "been"], ["hand", "voet"]]
 static var _re: Array = []
 
 static func fit(t: String, leg: bool) -> String:
@@ -22,7 +22,7 @@ static func fit(t: String, leg: bool) -> String:
 	for r: Array in _re:
 		t = (r[0] as RegEx).sub(t, r[1], true)
 		if r[2] != null: t = (r[2] as RegEx).sub(t, r[3], true)
-	return t.replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
+	return t.replace("deze~", "dit ").replace("Deze~", "Dit ").replace("De~", "Het ").replace("Een~", "Een ").replace("Die~", "Dat ").replace("de~", "het ").replace("een~", "een ").replace("deze~", "dit ").replace("die~", "dat ").replace("het het", "het").replace("ze~", "it ")
 
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
 static func xray_help(view: String, leg: bool) -> String:

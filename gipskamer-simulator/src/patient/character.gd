@@ -18,6 +18,8 @@ var _talk: float = 0.0
 var hair_tint: Color = Color.WHITE
 var cloth_tint: Color = Color.WHITE
 var sitting: bool = false
+var speed: float = 1.05                ## m/s
+var stride: float = 1.18               ## m per volledige loopcyclus
 signal arrived
 var _path: Array[Vector3] = []
 var _phase: float = 0.0
@@ -138,9 +140,9 @@ func _walk(delta: float) -> void:
 		if _path.is_empty():
 			stand(); arrived.emit()
 		return
-	var sp: float = 1.05; var yaw: float = atan2(to.x, to.z); var turn: float = angle_difference(rotation.y, yaw)
+	var sp: float = speed; var yaw: float = atan2(to.x, to.z); var turn: float = angle_difference(rotation.y, yaw)
 	rotation.y += clampf(turn, -3.2 * delta, 3.2 * delta); sp *= clampf(1.0 - absf(turn) / 1.6, 0.15, 1.0)
-	position += to.normalized() * minf(sp * delta, to.length()); _phase = fposmod(_phase + sp * delta / 1.18, 1.0)
+	position += to.normalized() * minf(sp * delta, to.length()); _phase = fposmod(_phase + sp * delta / stride, 1.0)
 	_gait()
 
 ## Procedurele loopcyclus: voeten staan stil in de standfase, bekken en armen bewegen mee.

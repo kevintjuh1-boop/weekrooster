@@ -142,3 +142,20 @@ func part_band() -> void:   ## blauwe draagband met de muis aanleggen
 	print("MELD hulpmiddel: ", s.aid); await shot("band3", 3); quit()
 
 func part_start() -> void: await shot("start", 30); quit()
+
+## Beenpatient in de echte omgeving: onderzoek, wikkelen, walker, krukken, röntgen.
+func leg_begin(id: StringName) -> PatientState:
+	RenderingServer.render_loop_enabled = false; g.new_game(Session.Mode.TRAINING); await frames(2); g._drop_actor(); g.session = Session.create(Session.Mode.TRAINING, 5); g.session.add_patient(id, 5, 0.0, true); g.call_next(true); await frames(3); g.seat_now(); await frames(20); return g.state()
+
+func part_been() -> void:
+	var s: PatientState = await leg_begin(&"els_vermeer"); g.player.position = Vector3(5.3, 0.05, -3.0); g.player.face(0.6, -0.25); await shot("been_kamer", 8); g.open_bench(); await frames(20); g.bench.exam = "Palpatie"; g.bench.set_tool(Workbench.Tool.EXAM); mouse(at(s.profile.t_fracture)); await frames(2); mouse(at(s.profile.t_fracture), 1); await shot("been_onderzoek"); mouse(g.bench._mouse, 0)
+	g.bench.choose_plan(&"kunststof"); await frames(20); var p: LimbProfile = s.profile; s.cast.pull_stockinette(&"tricot", p.t0 + 0.012, p.t_mcp - 0.002, s.hours); Trajectories.wind(s.cast, &"watten", 10.0, p.t0 + 0.075, p.t_mcp - 0.04, 0.5, 0.25, s.hours); g.actor.sync_state(); g.bench.go_step("gips"); await frames(4)
+	mouse(at(p.t_mcp)); step(); mouse(at(p.t_mcp), 1)
+	for i: int in 150: mouse(at(lerpf(p.t_mcp, 0.12, i / 150.0))); step()
+	await shot("been_wikkelen", 0); quit()
+
+func part_been2() -> void:
+	var s: PatientState = await leg_begin(&"daan_visser"); g.open_bench(); g.bench.go_step("walker"); await frames(20); g.bench._put_brace(); await shot("been_walker", 4); g.bench.start_aid(&"krukken"); await frames(40); await shot("been_krukken"); s.crutch_cm = 0.0; g.bench.give_crutches(); await frames(20); await shot("been_krukken2"); g.close_bench(); await frames(30); g.finish_visit(); await frames(50); await shot("been_weg"); quit()
+
+func part_been3() -> void:
+	var s: PatientState = await leg_begin(&"amir_rahimi"); await g.take_image("PA"); await g.take_image("LAT"); g.open_view("pacs"); await shot("been_pacs", 6); g.open_view("arts"); await shot("been_arts"); g.open_view("behandeling"); await shot("been_keuze"); Trajectories.apply_cast(s, "B"); s.aid = &"krukken"; TimeSimulation.advance(s, 48.0, false); g.open_view("debrief", g.session.close_patient(0)); await shot("been_na", 5); quit()

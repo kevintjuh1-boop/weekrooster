@@ -23,5 +23,15 @@ def cut(ob, f):
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(f(Vm))[0]], context="VERTS"); bm.to_mesh(ob.data); bm.free()
 below = lambda V, d: ((V - LK) @ a_ax > d) & (V[:, 0] * sg > 0)
 deleted[below(P * S, -.075)] = False
-cut(outfit, lambda V: below(V, -.045)); cut(shoes, lambda V: V[:, 0] * sg > 0)
+def hem(ob, h):   # broekspijp recht afknippen met een zoom, zodat er geen rafelrand ontstaat
+    y2b = lambda v: Vector((v[0], -v[2], v[1])); co, no = y2b(LK + a_ax * h), y2b(a_ax); bm = bmesh.new(); bm.from_mesh(ob.data)
+    fs = [f for f in bm.faces if all(v.co.x * sg > 0 for v in f.verts) and min(v.co.z for v in f.verts) < co.z + .2]
+    g = list({e for f in fs for e in f.edges} | {v for f in fs for v in f.verts}) + fs
+    r = bmesh.ops.bisect_plane(bm, geom=g, plane_co=co, plane_no=no, clear_outer=True); ed_ = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    c_ = sum((v.co for e in ed_ for v in e.verts), Vector()) / max(1, 2 * len(ed_))
+    for d_, up_ in ((.004, 0), (.002, .022)):
+        x = bmesh.ops.extrude_edge_only(bm, edges=ed_)["geom"]; ed_ = [e for e in x if isinstance(e, bmesh.types.BMEdge)]
+        for v in [v for v in x if isinstance(v, bmesh.types.BMVert)]: q_ = v.co - c_; q_ -= no * q_.dot(no); v.co -= q_.normalized() * d_ + no * up_
+    bm.to_mesh(ob.data); bm.free()
+hem(outfit, -.045); cut(shoes, lambda V: V[:, 0] * sg > 0)
 print("PROFIEL been hoek", math.degrees(BA), "TB", TB, "MTP", TMTP, "enkel", TW, "draaipunt", LP)

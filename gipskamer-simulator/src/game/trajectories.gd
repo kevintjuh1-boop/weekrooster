@@ -27,6 +27,7 @@ static func record_quality(s: PatientState) -> void:
 static func apply_cast(s: PatientState, key: String) -> void:
 	var p: LimbProfile = s.profile
 	var c: CastLayerSystem = s.cast
+	if p.leg: _apply_leg(s, key); return
 	var a: float = p.t_wrist * 0.22 + 0.02; var b: float = p.t_mcp - 0.030
 	c.pull_stockinette(&"tricot", a - 0.015, p.t_mcp - 0.004, s.hours)
 	match key:
@@ -47,25 +48,41 @@ static func apply_cast(s: PatientState, key: String) -> void:
 	c.cure_step(30.0)
 	s.finish_cast(); record_quality(s)
 
+## Onderbeengips: van twee vingers onder het knobbeltje tot net voor de tenen, extra watten op enkelknobbels en hiel.
+static func _apply_leg(s: PatientState, key: String) -> void:
+	var p: LimbProfile = s.profile; var c: CastLayerSystem = s.cast; var a: float = p.t0 + 0.03; var b: float = p.t_mcp - 0.05
+	c.pull_stockinette(&"tricot", a - 0.01, p.t_mcp - 0.004, s.hours)
+	match key:
+		"B":
+			wind(c, &"watten", 10.0, a + 0.05, b, 0.05, 0.75, s.hours); wind(c, &"kunststof", 10.0, a + 0.06, b - 0.01, 0.5, 0.88, s.hours, 0.1); c.mold(p.t_fracture + 0.015, p.theta0 + 0.2, 1.6, true)
+		"C":
+			for k: int in 3: wind(c, &"watten", 10.0, a + 0.05, b, 0.55, 0.12, s.hours)
+			wind(c, &"kunststof", 10.0, a + 0.06, b - 0.01, 0.3, 0.08, s.hours)
+		_:
+			wind(c, &"watten", 10.0, a + 0.05, b + 0.002, 0.5, 0.25, s.hours); wind(c, &"watten", 10.0, p.t_wrist - 0.02, p.t_wrist + 0.02, 0.3, 0.25, s.hours)
+			for k: int in 2: wind(c, &"kunststof", 10.0, a + 0.06, b - 0.006, 0.55, 0.33, s.hours, 0.04)   # been: een extra laag voor stevigheid
+			for i: int in 4: c.mold(p.t_fracture + 0.030, p.theta0, 0.5, false); c.mold(p.t_fracture - 0.03, p.theta0 + PI, 0.5, false); c.mold(p.t_fracture - 0.12, p.theta0, 0.45, false)
+	c.cure_step(30.0); s.finish_cast(); record_quality(s)
+
 static func instruct(s: PatientState, keys: Array, understanding: float) -> void:
 	for k: String in keys:
 		s.instructions[k] = understanding
 
 static func start(key: String, case_def: PatientCase, seed_value: int) -> PatientState:
 	var s: PatientState = PatientState.create(case_def, seed_value)
-	s.fracture.reduce(case_def.reduction_quality, s.hours); s.log_event("overleg", "Repositie door de SEH-arts.")
+	s.fracture.reduce(case_def.reduction_quality, s.hours); s.log_event("overleg", "De arts heeft het bot rechtgezet, met verdoving.")
 	s.hours += 1.0
 	apply_cast(s, key)
 	match key:
 		"A":
-			s.trust = 0.75; s.aid = &"mitella"
+			s.trust = 0.75; s.aid = &"krukken" if s.profile.leg else &"mitella"
 			instruct(s, ["alarmsignalen", "hooghouden", "vingers_bewegen", "schouder_bewegen", "droog_houden", "niet_belasten", "pijnstilling", "hulpmiddel_kort"], 0.95)
 		"B":
 			s.trust = 0.45; instruct(s, ["droog_houden"], 0.6)
 		"C":
 			s.trust = 0.5; instruct(s, ["alarmsignalen", "droog_houden"], 0.7)
 		"D":
-			s.trust = 0.55; s.aid = &"mitella"
+			s.trust = 0.55; s.aid = &"krukken" if s.profile.leg else &"mitella"; s.crutch_cm = 10.0 if s.profile.leg else 0.0
 			instruct(s, ["alarmsignalen", "droog_houden", "niet_belasten"], 0.8)
 	return s
 

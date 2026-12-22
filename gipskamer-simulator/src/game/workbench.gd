@@ -15,13 +15,13 @@ const HINTS: Dictionary = {
 	Tool.TRICOT: "Klik bij de knokkels en trek de kous richting de elleboog.",
 	Tool.WRAP: "Houd de linkermuisknop vast: de rol draait vanzelf rond. Beweeg de muis langs de arm om hem te sturen. Loslaten = stoppen. Muiswiel: spanning.",
 	Tool.SPLINT: "Klik op de handrug en sleep richting de elleboog om de spalk neer te leggen.",
-	Tool.MOLD: "Druk met de vlakke hand op het zachte gips. Shift = vingertoppen (geeft deuken!).",
+	Tool.MOLD: "Druk rustig op het zachte gips, net naast de breuk. Shift = puntig drukken (geeft deuken!).",
 	Tool.FOLD: "Klik op het gips om de kous over de randen terug te slaan.",
 	Tool.TRIM: "Klik op de plek waar je de rand wilt inkorten.",
 	Tool.SAW: "Houd ingedrukt en trek de zaag in de lengte over het gips.",
 	Tool.SPREAD: "Sleep opzij om de gezaagde spleet met de spreider te openen.",
 	Tool.REMOVE: "Klik om het verband te verwijderen. Hard gips moet eerst aan twee kanten open.",
-	Tool.BRACE: "Klik op de pols om de brace om te doen.",
+	Tool.BRACE: "Klik op de pols om hem om te doen.",
 	Tool.AID: "Pak een uiteinde van het hulpmiddel en breng het naar een oplichtende ring."}
 
 var actor: PatientActor
@@ -39,6 +39,7 @@ var training: bool = true
 var assist: bool = true                 ## wikkelhulp (instelling)
 var pace: float = 1.0                   ## wikkeltempo (instelling)
 var color: int = 0                      ## kleur van kunststofgips
+var brace_id: StringName = &"brace"
 var plan: StringName = &""              ## gekozen behandeling (TreatmentPlan)
 var roll_left: float = 0.0              ## meters verband op de rol
 var hands: Dictionary = {}
@@ -84,7 +85,7 @@ var _dirty: bool = false
 var _undo: Array[Dictionary] = []
 
 func setup(a: PatientActor, s: Session, fx: Sfx) -> void:
-	actor = a; state = a.state; session = s; sfx = fx; plan = &""; _undo.clear(); _dirty = false
+	_seat_z = INF; _yaw = 0.25; _pitch = 0.62; _dist = 0.52; _focus = Vector3.ZERO; actor = a; state = a.state; session = s; sfx = fx; plan = &""; _undo.clear(); _dirty = false
 	if cam == null:
 		cam = Camera3D.new(); cam.fov = 42.0; cam.near = 0.02; add_child(cam)
 		_light = OmniLight3D.new(); _light.omni_range = 1.4; _light.light_energy = 0.22; _light.light_color = Color(1, 0.97, 0.92); _light.shadow_enabled = false; _light.visible = false; add_child(_light)
@@ -124,7 +125,8 @@ func close() -> void:
 	finish_cast()
 	if sling != null and not (sling.attached[0] and sling.attached[1]):
 		remove_aid()
-	actor.set_arm(PatientActor.ArmPose.SLING if state.aid != &"" else PatientActor.ArmPose.REST_TABLE)
+	if state.profile.leg: _sit_again()
+	actor.set_arm(PatientActor.ArmPose.SLING if state.aid != &"" and not state.profile.leg else PatientActor.ArmPose.REST_TABLE)
 
 func finish_cast() -> void:
 	if _new_rigid:
@@ -134,7 +136,8 @@ func finish_cast() -> void:
 
 func set_tool(t: Tool) -> void:
 	_release(); tool = t; _hide_tools(); _orbit = false
-	if t == Tool.AID:
+	if state.profile.leg: _leg_tool(t)
+	elif t == Tool.AID:
 		_pitch = 0.12; _yaw = 0.0; _dist = 1.05; actor.set_arm(PatientActor.ArmPose.SLING)
 	else:
 		if sling != null and t != Tool.EXAM:
@@ -171,7 +174,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 				if b.pressed:
 					var d: float = 1.0 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-					if tool == Tool.WRAP and not b.ctrl_pressed: tension = clampf(tension + d * 0.05, 0.0, 1.0)
+					if tool == Tool.AID and state.profile.leg and not b.ctrl_pressed: _crutch_raw = state.crutch_cm; _slide_crutch(d * 2.5)
+					elif tool == Tool.WRAP and not b.ctrl_pressed: tension = clampf(tension + d * 0.05, 0.0, 1.0)
 					else: _dist = clampf(_dist - d * 0.04, 0.26, 1.5)
 			MOUSE_BUTTON_LEFT:
 				if b.pressed: _press()
@@ -181,6 +185,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		var m: InputEventMouseMotion = e; _mouse = m.position
 		if _orbit:
 			_yaw -= m.relative.x * 0.006; _pitch = clampf(_pitch + m.relative.y * 0.005, -0.75, 1.45)
+		elif _down and tool == Tool.AID and state.profile.leg: _slide_crutch(-m.relative.y * 0.12)
 		elif _down and tool == Tool.SPREAD:
 			_spread(m.relative.x * 0.05)
 
@@ -193,7 +198,7 @@ func _hit(mouse: Vector2) -> Vector3:
 
 ## Plaats langs de armas onder de muis, ook als de straal net naast de arm valt.
 func _axis_t(mouse: Vector2) -> float:
-	var q: Array[Vector3] = _local_ray(mouse); var p: LimbProfile = state.profile; var w: Vector3 = q[0] - p.origin; var b: float = q[1].dot(p.axis); var s: float = (b * p.axis.dot(w) - q[1].dot(w)) / maxf(1e-4, 1.0 - b * b); return clampf((w + q[1] * s).dot(p.axis), p.t0, p.t1)
+	var q: Array[Vector3] = _local_ray(mouse); return state.profile.ray_t(q[0], q[1])
 
 func _nearest_finger(mouse: Vector2) -> int:
 	var o: Vector3 = cam.project_ray_origin(mouse); var d: Vector3 = cam.project_ray_normal(mouse); var best: int = -1; var bd: float = 0.02
@@ -204,17 +209,17 @@ func _nearest_finger(mouse: Vector2) -> int:
 	return best
 
 func _surface(t: float, th: float, lift: float = 0.0) -> Vector3:
-	var p: LimbProfile = state.profile; return actor.limb.global_transform * (p.axis_point(t) + p.dir(th) * (actor.cast_view.outer_radius(t, th) + lift))
+	var p: LimbProfile = state.profile; return actor.limb.global_transform * (p.axis_point(t) + p.dir(th, t) * (actor.cast_view.outer_radius(t, th) + lift))
 
-func _normal(th: float) -> Vector3:
-	return (actor.limb.global_basis * state.profile.dir(th)).normalized()
+func _normal(th: float, t: float) -> Vector3:
+	return (actor.limb.global_basis * state.profile.dir(th, t)).normalized()
 
 ## Natuurlijke reikrichting: onderarm van de speler komt van zijn eigen kant.
 func _reach(h: String, n: Vector3) -> Vector3:
 	var f: Vector3 = cam.global_basis.x * (-0.75 if h == "R" else 0.75) - cam.global_basis.z * 0.7 + cam.global_basis.y * 0.15; return (f - n * f.dot(n)).normalized() - n * 0.12
 
-func _axis() -> Vector3:
-	return (actor.limb.global_basis * state.profile.axis).normalized()
+func _axis(t: float = 0.0) -> Vector3:
+	return (actor.limb.global_basis * state.profile.axis_at(t)).normalized()
 
 func _press() -> void:
 	_down = true; var h: Vector3 = _hit(_mouse)
@@ -230,8 +235,8 @@ func _press() -> void:
 		Tool.WRAP: _start_roll()
 		Tool.SPLINT:
 			if (h.z >= 0.0 or (assist and _near_arm(_mouse))) and session.use_stock(&"spalk"):
-				if assist: h = Vector3(minf(_axis_t(_mouse), state.profile.t_mcp - 0.008), 0.0 if h.z < 0.0 or cos(h.y) >= 0.0 else PI, 0.0)   # rugzijde of handpalmzijde, recht op de arm
-				_snapshot(); _t_start = h.x; _th_start = h.y; _last_t = h.x; state.cast.place_splint(&"spalk", h.y, 0.08, h.x - 0.01, h.x + 0.01, state.hours); _new_rigid = true; sfx.play("water")
+				if assist: h = Vector3(minf(_axis_t(_mouse), state.profile.t_mcp - 0.008), PI if state.profile.leg else 0.0 if h.z < 0.0 or cos(h.y) >= 0.0 else PI, 0.0)   # rugzijde of handpalmzijde, recht op de arm
+				_snapshot(); _t_start = h.x; _th_start = h.y; _last_t = h.x; state.cast.place_splint(&"spalk", h.y, _splint_w(), h.x - 0.01, h.x + 0.01, state.hours); _new_rigid = true; sfx.play("water")
 			else: _down = false
 		Tool.SAW:
 			if h.z >= 0.0:
@@ -248,7 +253,9 @@ func _press() -> void:
 			else: message.emit("Er is geen harde laag met kous eronder om af te werken.")
 		Tool.REMOVE: _remove()
 		Tool.BRACE: _put_brace()
-		Tool.AID: _grab_corner()
+		Tool.AID:
+			if state.profile.leg: _down = true
+			else: _grab_corner()
 
 func _release() -> void:
 	if not _down:
@@ -277,7 +284,7 @@ func _fold() -> bool:
 	_undo.pop_back(); return false
 
 func _rebuild() -> void:
-	actor.cast_view.rebuild_all(); actor.update_cover(); changed.emit()
+	actor.cast_view.rebuild_all(); actor.update_cover(); actor._update_walker(); changed.emit()
 
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
@@ -309,10 +316,11 @@ func _process(delta: float) -> void:
 
 func _camera(delta: float) -> void:
 	var want: Vector3
-	if tool == Tool.AID:
+	if tool == Tool.AID and state.profile.leg: want = actor.global_transform * Vector3(0, actor.wrist_height() + 0.02, 0.05)
+	elif tool == Tool.AID:
 		want = actor.global_transform * (actor.pose.pos("spine02") + Vector3(0, 0.06, 0.08))
 	else:
-		want = actor.limb.global_transform * state.profile.axis_point(lerpf(state.profile.t0, state.profile.t1, 0.62)); 
+		want = actor.limb.global_transform * state.profile.axis_point(lerpf(state.profile.t0, state.profile.t1, 0.68 if state.profile.leg else 0.62))
 	if _focus == Vector3.ZERO: _focus = want
 	_focus = _focus.lerp(want, 1.0 - exp(-delta * 7.0))
 	var fwd: float = actor.global_rotation.y + _yaw; var d: Vector3 = Vector3(sin(fwd) * cos(_pitch), sin(_pitch), cos(fwd) * cos(_pitch))
@@ -342,7 +350,7 @@ func _wrap_limits() -> Vector2:
 	return Vector2(p.t0 + half + (0.012 if soft else 0.022), p.t_mcp - half - (0.004 if soft else 0.010))
 
 func _near_arm(m: Vector2) -> bool:
-	var q: Array[Vector3] = _local_ray(m); var c: Vector3 = state.profile.axis_point(_axis_t(m)); var w: Vector3 = c - q[0]; return (w - q[1] * w.dot(q[1])).length() < 0.11
+	var q: Array[Vector3] = _local_ray(m); var c: Vector3 = state.profile.axis_point(_axis_t(m)); var w: Vector3 = c - q[0]; return (w - q[1] * w.dot(q[1])).length() < (0.13 if state.profile.leg else 0.11)
 
 func _wrap(delta: float) -> void:
 	var p: LimbProfile = state.profile
@@ -378,9 +386,8 @@ func _guided(delta: float) -> Vector2:
 
 ## Vrij wikkelen: loodrechte muisbeweging draait de rol om de arm; voorbij de rand gaat hij achterlangs.
 func _free(delta: float) -> Vector2:
-	var p: LimbProfile = state.profile; var r: Array[Vector3] = _local_ray(_mouse); var o: Vector3 = r[0]; var d: Vector3 = r[1]; var a: Vector3 = p.axis
-	var w: Vector3 = o - p.origin; var b: float = d.dot(a); var den: float = maxf(1e-4, 1.0 - b * b); var s: float = (b * a.dot(w) - d.dot(w)) / den
-	var t_goal: float = clampf((w + d * s).dot(a), p.t0 + width * 0.004, p.t1 - width * 0.003); var c: Vector3 = p.axis_point(_stroke.t)
+	var p: LimbProfile = state.profile; var r: Array[Vector3] = _local_ray(_mouse); var o: Vector3 = r[0]; var d: Vector3 = r[1]; var a: Vector3 = p.axis_at(_stroke.t)
+	var t_goal: float = clampf(_axis_t(_mouse), p.t0 + width * 0.004, p.t1 - width * 0.003); var c: Vector3 = p.axis_point(_stroke.t)
 	var to_cam: Vector3 = o - c; to_cam = (to_cam - a * to_cam.dot(a)).normalized(); var up: Vector3 = a.cross(to_cam)
 	var s2: float = (c - o).dot(d); var q: Vector3 = o + d * s2 - c; var rad: float = actor.cast_view.outer_radius(_stroke.t, _stroke.theta) + 0.004; var k: float = q.dot(up) / rad
 	if absf(k) > 0.96: _edge = true
@@ -388,7 +395,7 @@ func _free(delta: float) -> Vector2:
 	var phi: float = asin(clampf(k, -1.0, 1.0))
 	if _edge: phi = signf(k) * PI * 0.5
 	elif not _front: phi = PI - phi
-	var v: Vector3 = to_cam * cos(phi) + up * sin(phi); var goal: float = atan2(v.dot(p.radial), v.dot(p.dorsal)); var dt: float = angle_difference(_stroke.theta, goal)
+	var v: Vector3 = to_cam * cos(phi) + up * sin(phi); var goal: float = atan2(v.dot(p.radial), v.dot(p.dorsal_at(_stroke.t))); var dt: float = angle_difference(_stroke.theta, goal)
 	if _dir == 0.0 and absf(dt) > 0.12: _dir = signf(dt)
 	if dt * _dir <= 0.0: return Vector2.ZERO
 	var moved: float = minf(absf(dt), 11.0 * delta); var lim: float = moved / TAU * width * 0.013
@@ -396,7 +403,7 @@ func _free(delta: float) -> Vector2:
 
 ## De rol gaat van hand tot hand: rechts aan de kant van de speler, links neemt hem achter de arm over.
 func _hold_roll(t: float, th: float, _delta: float) -> void:
-	var n: Vector3 = _normal(th); var ax: Vector3 = _axis(); var k: float = clampf(roll_left / 3.6, 0.0, 1.0) if roll_left > 0.0 else 1.0; var rr: float = lerpf(0.012, 0.027, sqrt(k)); var at: Vector3 = _surface(t, th, rr); var way: float = _dir if _dir != 0.0 else 1.0
+	var n: Vector3 = _normal(th, t); var ax: Vector3 = _axis(t); var k: float = clampf(roll_left / 3.6, 0.0, 1.0) if roll_left > 0.0 else 1.0; var rr: float = lerpf(0.012, 0.027, sqrt(k)); var at: Vector3 = _surface(t, th, rr); var way: float = _dir if _dir != 0.0 else 1.0
 	if _roll != null:
 		var ab: AABB = (_roll as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var side: float = ab.size[(long + 1) % 3]
 		var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0; var b: Basis = Basis(Quaternion(ln, ax)); var sc: Vector3 = Vector3.ONE * (rr * 2.0 / maxf(side, 0.01)); sc[long] = width * 0.01 / maxf(ab.size[long], 0.01)
@@ -416,9 +423,10 @@ func _hold_roll(t: float, th: float, _delta: float) -> void:
 
 ## Andere hand ondersteunt de vingers van de patient.
 func _support_hand() -> void:
-	var p: LimbProfile = state.profile; var h: HandRig = hands["L"]; h.follow = 10.0; var ax: Vector3 = _axis(); h.curl_goal = 0.35; h.thumb_goal = 0.1
-	var palm: Vector3 = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis * 0.118) + _normal(PI) * 0.044
-	h.place(palm, _reach("L", _normal(0.0)), _normal(0.0), "palm")
+	var p: LimbProfile = state.profile; var h: HandRig = hands["L"]; h.follow = 10.0; h.curl_goal = 0.35; h.thumb_goal = 0.1
+	var palm: Vector3 = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis * 0.118) + _normal(PI, p.t1) * 0.044
+	if p.leg: palm = actor.limb.global_transform * (p.axis_point(p.t1) + p.axis_at(p.t1) * 0.035 - p.dorsal_at(p.t1) * 0.030)
+	h.place(palm, _reach("L", _normal(0.0, p.t1)), _normal(0.0, p.t1), "palm")
 
 func _tricot() -> void:
 	if not _down:
@@ -431,21 +439,28 @@ func _tricot() -> void:
 				var c: int = i * p.na + j
 				if p.row_t(i) >= x and p.row_t(i) <= _t_start and p.thumb_sd[c] > -CastLayerSystem.HOLE_MARGIN: l.thickness[c] = GameDatabase.material(&"tricot").ply_mm; l.tension[c] = 0.12
 		state.cast.revision += 1; actor.cast_view.refresh_layer(li, 0, p.nt - 1); sfx.loop("wikkel", true, -15.0, 0.8)
-	var r: HandRig = hands["R"]; r.curl_goal = 0.75; r.thumb_goal = 0.4; r.place(_surface(_t_low, 0.0, 0.012), _reach("R", _normal(0.0)), -_normal(0.0), "palm"); _support_hand()
+	var r: HandRig = hands["R"]; r.curl_goal = 0.75; r.thumb_goal = 0.4; r.place(_surface(_t_low, 0.0, 0.012), _reach("R", _normal(0.0, _t_low)), -_normal(0.0, _t_low), "palm"); _support_hand()
+
+func _splint_w() -> float: return 0.13 if state.profile.leg else 0.08
 
 func _splint() -> void:
 	if _tool_node != null: _tool_node.visible = false
 	if not _down: return
 	var lim: Vector2 = Vector2(state.profile.t0 + 0.012, state.profile.t_mcp - 0.008); var x: float = clampf(_axis_t(_mouse), lim.x, lim.y) if assist else _axis_t(_mouse)
 	if absf(x - _last_t) >= 0.004:
-		_last_t = x; state.cast.state.layers.pop_back(); state.cast.place_splint(&"spalk", _th_start, 0.08, minf(_t_start, _last_t), maxf(_t_start, _last_t), state.hours); actor.cast_view.rebuild_all()
-	(hands["R"] as HandRig).curl_goal = 0.1; (hands["R"] as HandRig).place(_surface(_last_t, _th_start, 0.006), _reach("R", _normal(_th_start)), -_normal(_th_start), "palm"); _support_hand()
+		_last_t = x; state.cast.state.layers.pop_back(); state.cast.place_splint(&"spalk", _th_start, _splint_w(), minf(_t_start, _last_t), maxf(_t_start, _last_t), state.hours); actor.cast_view.rebuild_all()
+	(hands["R"] as HandRig).curl_goal = 0.1; (hands["R"] as HandRig).place(_surface(_last_t, _th_start, 0.006), _reach("R", _normal(_th_start, _last_t)), -_normal(_th_start, _last_t), "palm"); _support_hand()
 
 ## Afneembare polsbrace: in een keer om de pols, met de duim vrij.
 func _put_brace() -> void:
 	if not state.cast.state.is_empty() and state.cast.rigid_mean() > 0.0: message.emit("Er zit al een hard verband om. Verwijder dat eerst."); return
-	if not session.use_stock(&"brace"): message.emit("Er zijn geen braces op voorraad."); return
-	_snapshot(); var p: LimbProfile = state.profile; state.cast.place_splint(&"brace", 0.0, 1.0, p.t_wrist - 0.105, p.t_mcp - 0.022, state.hours); state.cast.state.cure = 1.0; _new_rigid = true; _rebuild(); sfx.play("pakken"); minutes += 2.0; message.emit("De brace zit om. Controleer of hij goed aansluit en de vingers vrij zijn.")
+	if not session.use_stock(brace_id): message.emit("%s is niet op voorraad." % GameDatabase.material(brace_id).display_name); return
+	if not state.cast.state.is_empty(): state.cast.remove_all()
+	var p: LimbProfile = state.profile; var a: float = p.t_wrist - 0.105; var b: float = p.t_mcp - 0.022
+	if brace_id == &"walker": a = p.t0 + 0.035; b = p.t_mcp - 0.004
+	elif p.leg: a = p.t_wrist - 0.15; b = p.t_mcp - 0.055
+	_snapshot(); state.cast.place_splint(brace_id, 0.0, 1.0, a, b, state.hours); state.cast.state.cure = 1.0; _new_rigid = true; _rebuild(); sfx.play("pakken"); minutes += 2.0
+	message.emit("De walker zit om. Controleer of de banden goed aansluiten en de tenen vrij zijn." if brace_id == &"walker" else "De brace zit om. Controleer of hij goed aansluit en de vingers vrij zijn.")
 
 # ------------------------------------------------------------------ behandelkeuze en ongedaan maken
 func choose_plan(id: StringName) -> void:
@@ -456,13 +471,18 @@ func choose_plan(id: StringName) -> void:
 func go_step(step: String) -> void:
 	match step:
 		"tricot": set_tool(Tool.TRICOT)
-		"watten": material = &"watten"; width = 7.5; tension = 0.25; set_tool(Tool.WRAP)
-		"gips": material = plan; width = 7.5; tension = 0.33; set_tool(Tool.WRAP)
-		"zwachtel": material = &"zwachtel"; width = GameDatabase.material(&"zwachtel").widths_cm[0]; tension = 0.3; set_tool(Tool.WRAP)
+		"watten": material = &"watten"; width = _wide(material); tension = 0.25; set_tool(Tool.WRAP)
+		"gips": material = plan; width = _wide(material); tension = 0.33; set_tool(Tool.WRAP)
+		"zwachtel": material = &"zwachtel"; width = _wide(material); tension = 0.3; set_tool(Tool.WRAP)
 		"spalk": set_tool(Tool.SPLINT)
 		"modelleren": set_tool(Tool.MOLD)
 		"randen": set_tool(Tool.FOLD)
-		"brace": set_tool(Tool.BRACE)
+		"brace": brace_id = &"brace"; set_tool(Tool.BRACE)
+		"walker": brace_id = &"walker"; set_tool(Tool.BRACE)
+
+## Breedte die bij het ledemaat past: 7,5 cm voor een arm, 10 cm voor een been.
+func _wide(m: StringName) -> float:
+	var w: Array = Array(GameDatabase.material(m).widths_cm); var goal: float = 10.0 if state.profile.leg else 7.5; w.sort_custom(func(a: float, b: float) -> bool: return absf(a - goal) < absf(b - goal)); return w[0]
 
 func _snapshot() -> void:
 	_undo.append({"cast": state.cast.state.to_dict(), "rigid": _new_rigid})
@@ -479,7 +499,7 @@ func _mold(delta: float) -> void:
 	var tip: bool = Input.is_key_pressed(KEY_SHIFT); var h: HandRig = hands["R"]
 	if pointer.z < 0.0:
 		h.hide_hand(); return
-	h.curl_goal = 0.5 if tip else 0.16; h.thumb_goal = 0.1; h.place(_surface(pointer.x, pointer.y, 0.002 if _down else 0.03), _reach("R", _normal(pointer.y)), -_normal(pointer.y), "tip" if tip else "palm"); _support_hand()
+	h.curl_goal = 0.5 if tip else 0.16; h.thumb_goal = 0.1; h.place(_surface(pointer.x, pointer.y, 0.002 if _down else 0.03), _reach("R", _normal(pointer.y, pointer.x)), -_normal(pointer.y, pointer.x), "tip" if tip else "palm"); _support_hand()
 	if not _down:
 		return
 	_mold_clock += delta
@@ -510,7 +530,7 @@ func _saw(delta: float) -> void:
 	else: sfx.loop("zaag", _down, -10.0, 1.1)
 
 func _tool_at(t: float, th: float, lift: float) -> void:
-	var n: Vector3 = _normal(th); var ax: Vector3 = _axis(); var dir: Vector3 = (n * 0.55 + cam.global_basis.x * 0.85 + cam.global_basis.y * 0.15).normalized()
+	var n: Vector3 = _normal(th, t); var ax: Vector3 = _axis(t); var dir: Vector3 = (n * 0.55 + cam.global_basis.x * 0.85 + cam.global_basis.y * 0.15).normalized()
 	var ab: AABB = (_tool_node as MeshInstance3D).mesh.get_aabb(); var long: int = ab.get_longest_axis_index(); var ln: Vector3 = Vector3.ZERO; ln[long] = 1.0
 	var b: Basis = Basis(Quaternion(ln, dir)); var end: Vector3 = ab.get_center(); end[long] = ab.position[long]
 	_tool_node.visible = true; _tool_node.global_transform = Transform3D(b, _surface(t, th, lift) - b * end)
@@ -538,12 +558,12 @@ func _remove() -> void:
 		message.emit("Hard gips: zaag eerst twee lijnen in de lengte (nu %d)." % c.cut_lines()); return
 	for m: MeshInstance3D in actor.cast_view.nodes:   # losse schaal wordt weggetild
 		var g: MeshInstance3D = m.duplicate(); add_child(g); g.global_transform = m.global_transform
-		var tw: Tween = create_tween(); tw.tween_property(g, "global_position", g.global_position + _normal(0.0) * 0.22 + cam.global_basis.x * 0.3, 0.9).set_trans(Tween.TRANS_CUBIC); tw.tween_callback(g.queue_free)
+		var tw: Tween = create_tween(); tw.tween_property(g, "global_position", g.global_position + _normal(0.0, 0.0) * 0.22 + cam.global_basis.x * 0.3, 0.9).set_trans(Tween.TRANS_CUBIC); tw.tween_callback(g.queue_free)
 	state.cast.remove_all(); state.finish_cast(); _new_rigid = false; _dirty = false; _undo.clear(); state.log_event("verwijderd", "Verband verwijderd; huid geïnspecteerd."); actor.sync_state(); sfx.play("pakken"); minutes += 3.0; changed.emit()
 
 # ------------------------------------------------------------------ onderzoek
 func _finger_name(f: int) -> String:
-	return ["duim", "wijsvinger", "middelvinger", "ringvinger", "pink"][f - 1]
+	return ["grote teen", "tweede teen", "middelste teen", "vierde teen", "kleine teen"][f - 1] if state.profile.leg else ["duim", "wijsvinger", "middelvinger", "ringvinger", "pink"][f - 1]
 
 func _do_exam(h: Vector3) -> void:
 	var f: int = _nearest_finger(_mouse); var p: LimbProfile = state.profile; var z: int = p.zone_of[p.cell(int(p.t_row(clampf(h.x, p.t0, p.t1))), int(fposmod(h.y, TAU) / TAU * p.na) % p.na)] if h.z >= 0.0 else -1
@@ -554,11 +574,12 @@ func _do_exam(h: Vector3) -> void:
 			elif f > 0: _report(ClinicalAssessment.temperature(state, _finger_name(f)))
 		"Palpatie":
 			if z >= 0:
-				var near: bool = absf(h.x - p.t_fracture) < 0.018; var name_l: String = ""
+				var near: bool = absf(h.x - p.t_fracture) < 0.018 if not p.leg else absf(h.x - p.t_fracture) < 0.028 and absf(angle_difference(h.y, float(p.landmarks["plek van de breuk"]["t_theta"][1]))) < 0.9; var name_l: String = ""
 				for k: String in p.landmarks:
 					var q: Array = p.landmarks[k]["t_theta"]; var d: float = Vector2(h.x - float(q[0]), angle_difference(h.y, float(q[1])) * 0.028).length()
 					if d < 0.012: name_l = k
 				var r: ClinicalAssessment.Finding = ClinicalAssessment.palpate(state, z, near, name_l.begins_with("snuif"))
+				if name_l == "plek van de breuk": name_l = ""
 				if name_l != "": r.place += " (" + name_l + ")"
 				_report(r)
 		"Capillaire refill":
@@ -566,9 +587,9 @@ func _do_exam(h: Vector3) -> void:
 			else: message.emit("Druk op een vingertop.")
 		"Kleur en temperatuur": _report(ClinicalAssessment.temperature(state, _finger_name(f) if f > 0 else "vingers"))
 		"Sensibiliteit":
-			var area: String = "n. medianus" if f in [1, 2, 3] else "n. ulnaris" if f in [4, 5] else "n. radialis" if z >= 16 and z % 4 in [0, 1] else ""
+			var area: String = "n. medianus" if f in [1, 2, 3] else "n. ulnaris" if f in [4, 5] else ("n. medianus" if z % 4 == 2 else "n. ulnaris" if z % 4 == 1 else "n. radialis") if p.leg and z >= 16 else "n. radialis" if z >= 16 and z % 4 in [0, 1] else ""
 			if area != "": _report(ClinicalAssessment.sensibility(state, area))
-			else: message.emit("Raak een vingertop of de handrug bij de duim aan met het draadje.")
+			else: message.emit("Raak een teen, de voetzool of de wreef aan met het draadje." if p.leg else "Raak een vingertop of de handrug bij de duim aan met het draadje.")
 		"Motoriek": _fist = 2.4; _report(ClinicalAssessment.motor_test(state, "vuist maken en strekken"))
 		"Passief strekken": actor.flex_target = -0.1; _report(ClinicalAssessment.passive_stretch(state))
 		"Gewrichtsfunctie": _report(ClinicalAssessment.range_of_motion(state))
@@ -594,20 +615,61 @@ func _exam_visuals(_delta: float) -> void:
 		return
 	if exam in ["Palpatie", "Kleur en temperatuur", "Capillaire refill", "Passief strekken"] and (f > 0 or pointer.z >= 0.0):
 		h.curl_goal = 0.42; h.thumb_goal = 0.35
-		if f > 0: h.place(actor.fingertip(f) + Vector3(0, 0.012, 0), -_axis() * 0.6 + cam.global_basis.x * -0.7, Vector3.DOWN, "tip")
-		else: h.place(_surface(pointer.x, pointer.y, 0.001 if _down else 0.022), _reach("R", _normal(pointer.y)) - _normal(pointer.y) * 0.3, -_normal(pointer.y), "tip")
+		if f > 0: h.place(actor.fingertip(f) + Vector3(0, 0.012, 0), -_axis(state.profile.t1) * 0.6 + cam.global_basis.x * -0.7, Vector3.DOWN, "tip")
+		else: h.place(_surface(pointer.x, pointer.y, 0.001 if _down else 0.022), _reach("R", _normal(pointer.y, pointer.x)) - _normal(pointer.y, pointer.x) * 0.3, -_normal(pointer.y, pointer.x), "tip")
 	else: h.hide_hand()
 
 # ------------------------------------------------------------------ hulpmiddelen
 func _make_sling(id: StringName, tied: bool) -> void:
+	if state.profile.leg: return
 	if sling != null:
 		sling.queue_free()
 	sling = SlingView.create(id); actor.set_arm(PatientActor.ArmPose.SLING, tied); sling.attach(actor, id, tied)
 
+func _leg_tool(t: Tool) -> void:
+	if t == Tool.AID:
+		_pitch = 0.05; _yaw = 0.5 * _side(); _dist = 1.45
+		if state.aid == &"krukken" and actor.sitting: _stand_up()
+	else:
+		_sit_again()
+		if _dist > 1.2 or _dist < 0.6 or absf(_yaw) < 0.6: _dist = 0.86; _pitch = 0.42; _yaw = 1.12 * _side()
+		actor.set_arm(PatientActor.ArmPose.REST_TABLE)
+
+func _side() -> float: return 1.0 if state.profile.side == "L" else -1.0
+
+# ------------------------------------------------------------------ krukken: de patient staat, jij zet de greep op polshoogte
+var _seat_z: float = INF
+var _crutch_raw: float = 0.0
+const HOLE_CM: float = 2.5
+
+func _stand_up() -> void:
+	if _seat_z == INF: _seat_z = actor.position.z
+	actor.grip = 0.0; actor.grip_goal = 0.0; actor.rise(); create_tween().tween_property(actor, "position:z", _seat_z + 0.42, 0.9)
+
+func _sit_again() -> void:
+	if _seat_z == INF: return
+	create_tween().tween_property(actor, "position:z", _seat_z, 0.9); _seat_z = INF; actor.transition(actor.sit)
+
+func _slide_crutch(cm: float) -> void:
+	if state.aid != &"krukken": message.emit("Pak eerst de krukken uit de lijst."); return
+	var old: float = state.crutch_cm; _crutch_raw = clampf(_crutch_raw + cm, -15.0, 15.0); state.crutch_cm = roundf(_crutch_raw / HOLE_CM) * HOLE_CM; actor.grip_goal = 0.0
+	if old != state.crutch_cm: sfx.play("klik")
+
+func give_crutches() -> void:
+	actor.grip_goal = 1.0; minutes += 4.0; state.log_event("hulpmiddel", "Krukken afgesteld en meegegeven.", {"cm": state.crutch_cm})
+	speech.emit("Zo sta ik goed." if absf(state.crutch_cm) < 2.0 else "Mijn schouders gaan er wel van omhoog." if state.crutch_cm > 0.0 else "Ik moet wel erg voorover leunen.", 2.2)
+
 func start_aid(id: StringName) -> void:
+	if state.profile.leg:
+		if state.aid != id:
+			state.aid = id; state.crutch_cm = [-10.0, -7.5, 7.5, 10.0][state.seed_value % 4]; state.log_event("hulpmiddel", "Krukken gepakt.")
+		_crutch_raw = state.crutch_cm; actor.loan = false; actor.update_crutches(); set_tool(Tool.AID); sfx.play("pakken"); message.emit("Zet de grijze greep op polshoogte, met de armen losjes omlaag. Sleep omhoog of omlaag."); return
 	remove_aid(); set_tool(Tool.AID); _make_sling(id, false); actor.set_arm(PatientActor.ArmPose.SLING, true); sfx.play("pakken"); message.emit("De band hangt om de nek. Breng het ene uiteinde om de elleboogzijde en het andere om de pols." if id == &"draagband" else "%s ligt onder de onderarm. Breng beide punten naar de hals." % GameDatabase.aid(id).display_name)
 
 func remove_aid() -> void:
+	if state.profile.leg:
+		if state.aid != &"": state.aid = &""; state.log_event("hulpmiddel", "Krukken teruggezet."); actor.update_crutches()
+		return
 	if sling != null:
 		sling.queue_free(); sling = null
 	if state.aid != &"":
@@ -623,6 +685,7 @@ func _grab_corner() -> void:
 			bd = d; _drag_corner = i
 
 func _aid(_delta: float) -> void:
+	if state.profile.leg: return
 	for i: int in 2:
 		var on: bool = sling != null and not sling.attached[i]
 		_rings[i].visible = on

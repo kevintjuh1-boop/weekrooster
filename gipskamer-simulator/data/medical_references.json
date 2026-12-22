@@ -4,100 +4,204 @@
   "tekst": "Eerste poliklinische controle ongeveer 7 tot 10 dagen na start van de behandeling; na repositie met röntgenfoto.",
   "status": "bron",
   "bron": "FMS-richtlijn Distale radiusfracturen, module Nabehandeling en poliklinische follow-up",
-  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html",
+  "gewoon": "Laat de patiënt na 7 tot 10 dagen terugkomen. Is het bot rechtgezet, maak dan ook een nieuwe foto.",
+  "bij": "arm"
  },
  "tweede_controle": {
   "tekst": "Overweeg een tweede controle twee tot drie weken na trauma bij twijfel over behoud van de stand.",
   "status": "bron",
   "bron": "FMS-richtlijn Distale radiusfracturen, module Nabehandeling",
-  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html"
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/organisatie_van_zorg_bij_distale_radiusfracturen/nabehandeling_en_poliklinische_follow-up_bij_distale_radiusfracturen.html",
+  "gewoon": "Twijfel je of het bot goed blijft staan? Controleer dan na 2 tot 3 weken nog een keer.",
+  "bij": "arm"
  },
  "duur": {
   "tekst": "Overweeg 4 tot 5 weken immobilisatie na repositie zonder operatie (3 weken indien niet verplaatst). De bewijskracht is laag.",
   "status": "bron",
   "bron": "FMS-richtlijn Distale radiusfracturen, module Duur immobilisatie",
-  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/duur_immobilisatie_bij_distale_radiusfracturen.html"
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/duur_immobilisatie_bij_distale_radiusfracturen.html",
+  "gewoon": "Een rechtgezette polsbreuk blijft 4 tot 5 weken in het gips. Stond het bot al goed, dan 3 weken. Het bewijs hiervoor is zwak.",
+  "bij": "arm"
  },
  "vorm": {
   "tekst": "Onderarmgips; geen duidelijke voorkeur tussen circulair en niet-circulair.",
   "status": "bron",
   "bron": "FMS-richtlijn Distale radiusfracturen, module Vorm van immobilisatie",
-  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/vorm_van_immobilisatie_bij_distale_radiusfracturen.html"
+  "url": "https://richtlijnendatabase.nl/richtlijn/distale_radiusfracturen/vorm_van_immobilisatie_bij_distale_radiusfracturen.html",
+  "gewoon": "Bij een gebroken pols past een onderarmgips. Rondom dicht of een spalk: geen van beide is duidelijk beter.",
+  "bij": "arm"
  },
  "operatie_overwegen": {
   "tekst": "Na repositie: radiale verkorting > 3 mm, dorsale kanteling > 10° of intra-articulaire verplaatsing > 2 mm zijn in deze (Amerikaanse) richtlijn redenen om operatie te overwegen bij niet-geriatrische patiënten.",
   "status": "bron",
   "bron": "AAOS Clinical Practice Guideline: Management of Distal Radius Fractures (2020)",
-  "url": "https://www.aaos.org/globalassets/quality-and-practice-resources/distal-radius/distal-radius-fractures-clinical-practice-guideline.pdf"
+  "url": "https://www.aaos.org/globalassets/quality-and-practice-resources/distal-radius/distal-radius-fractures-clinical-practice-guideline.pdf",
+  "gewoon": "Staat het bot na het rechtzetten nog duidelijk scheef of is het korter geworden, dan denkt de arts aan een operatie.",
+  "bij": "arm"
  },
  "gipscomplicaties": {
   "tekst": "Stijfheid, drukplekken en compartimentsyndroom zijn bekende complicaties van gipsimmobilisatie.",
   "status": "bron",
   "bron": "Halanski M, Noonan KJ. Cast and splint immobilization: complications. J Am Acad Orthop Surg 2008",
-  "url": "https://pubmed.ncbi.nlm.nih.gov/18180390/"
+  "url": "https://pubmed.ncbi.nlm.nih.gov/18180390/",
+  "gewoon": "Van gips kun je stijf worden of drukplekken krijgen. Zeldzaam maar gevaarlijk: te hoge druk in de spieren.",
+  "bij": ""
  },
  "splijten": {
   "tekst": "Splijten en spreiden van een circulair gips verlaagt de druk onder het gips.",
   "status": "bron",
   "bron": "Halanski/Noonan 2008; OTA 2015 paper 24 (laboratoriummodel)",
-  "url": "https://ota.org/sites/files/legacy_abstracts/ota15/OTA%20AM15%20Paper%20024.pdf"
+  "url": "https://ota.org/sites/files/legacy_abstracts/ota15/OTA%20AM15%20Paper%20024.pdf",
+  "gewoon": "Knelt het gips? Openzagen en de spleet wijder maken geeft ruimte.",
+  "bij": ""
  },
  "alarm": {
   "tekst": "Neem contact op bij aanhoudend knellen of pijn, niet kunnen bewegen of verkleuren van vingers, of nat/kapot gips.",
   "status": "bron",
   "bron": "Patiëntinformatie gipsverband, o.a. St. Antonius Ziekenhuis en Jeroen Bosch Ziekenhuis",
-  "url": "https://www.antoniusziekenhuis.nl/gipsverband/pdf_download"
+  "url": "https://www.antoniusziekenhuis.nl/gipsverband/pdf_download",
+  "gewoon": "De patiënt moet bellen bij knellen, meer pijn, verkleurde of gevoelloze vingers, of nat of kapot gips.",
+  "bij": ""
  },
  "compartiment": {
   "tekst": "Bij verdenking: knellend verband direct openen/verwijderen en met spoed de arts inschakelen; niet wachten op late tekenen.",
   "status": "bron",
   "bron": "Queen's University, Cast application: complications",
-  "url": "https://elentra.healthsci.queensu.ca/assets/modules/cast-application/complications.html"
+  "url": "https://elentra.healthsci.queensu.ca/assets/modules/cast-application/complications.html",
+  "gewoon": "Denk je aan gevaarlijk hoge druk in de spieren? Haal het verband meteen open en roep direct de arts.",
+  "bij": ""
  },
  "driepunts": {
   "tekst": "Modelleren met steunpunten rond de breuk verbetert behoud van de stand.",
   "status": "vereenvoudigd",
-  "bron": "Algemeen gipstechnisch principe; nog te onderbouwen door expert"
+  "bron": "Algemeen gipstechnisch principe; nog te onderbouwen door expert",
+  "gewoon": "Druk het zachte gips rond de breuk in vorm: dan blijft het bot beter op zijn plek.",
+  "bij": ""
  },
  "oedeemverloop": {
   "tekst": "Zwelling neemt de eerste dagen toe en daarna af; hooghouden remt.",
   "status": "vereenvoudigd",
-  "bron": "Kwalitatief principe; curve is fictief"
+  "bron": "Kwalitatief principe; curve is fictief",
+  "gewoon": "De zwelling neemt de eerste dagen toe en zakt daarna. Hoog leggen helpt.",
+  "bij": ""
  },
  "druk": {
   "tekst": "Alle druk-, dosis- en tolerantiewaarden.",
   "status": "fictief",
-  "bron": "SimParameters"
+  "bron": "SimParameters",
+  "gewoon": "Alle drukwaarden in het spel zijn bedacht.",
+  "bij": ""
  },
  "callus": {
   "tekst": "Genezingssnelheid en het effect van botkwaliteit.",
   "status": "fictief",
-  "bron": "SimParameters"
+  "bron": "SimParameters",
+  "gewoon": "Hoe snel het bot in het spel geneest, is bedacht.",
+  "bij": ""
  },
  "gedrag": {
   "tekst": "Therapietrouw, vertrouwen, begrip en contactdrempel.",
   "status": "fictief",
-  "bron": "SimParameters"
+  "bron": "SimParameters",
+  "gewoon": "Hoe goed de patiënt luistert en wanneer die belt, is bedacht.",
+  "bij": ""
  },
  "bevoegdheid": {
   "tekst": "Diagnose en repositie liggen bij de arts. In het spel stelt de speler een conclusie voor en kiest daarna het verband; hoe dat werkelijk verdeeld is, bepalen lokale protocollen.",
   "status": "vereenvoudigd",
-  "bron": "Nog te toetsen aan beroepsprofiel en Wet BIG"
+  "bron": "Nog te toetsen aan beroepsprofiel en Wet BIG",
+  "gewoon": "De arts beslist wat er aan de hand is en zet botten recht. Jij geeft je mening en legt het verband aan. In het echt verschilt dit per ziekenhuis.",
+  "bij": ""
  },
  "kneuzing_keuze": {
   "tekst": "Bij een kneuzing of verstuiking zonder breuk is vroeg bewegen met steun het uitgangspunt; korte rust in een hard verband kan bij fors letsel pijn verlichten, langdurige immobilisatie maakt stijf.",
   "status": "vereenvoudigd",
   "bron": "Afgeleid van onderzoek bij ernstige enkelverstuiking (CAST-trial, Lamb e.a., Lancet 2009, via samenvatting); voor de pols is geen directe richtlijn gevonden. Te toetsen door een expert.",
-  "url": "https://www.ndorms.ox.ac.uk/publications/109444"
+  "url": "https://www.ndorms.ox.ac.uk/publications/109444",
+  "gewoon": "Geen breuk? Dan is snel weer bewegen, met wat steun, meestal het beste. Kort rust in een spalk kan pijn schelen. Te lang vast maakt stijf.",
+  "bij": ""
  },
  "letselkans": {
   "tekst": "De kans op breuk, kneuzing of verstuiking en de ernst ervan.",
   "status": "fictief",
-  "bron": "Spelparameter; geen incidentiecijfers"
+  "bron": "Spelparameter; geen incidentiecijfers",
+  "gewoon": "Hoe vaak een breuk of kneuzing in het spel voorkomt, is bedacht.",
+  "bij": ""
  },
  "herstel_weke_delen": {
   "tekst": "Snelheid waarmee een kneuzing of verstuiking herstelt, en de beoordelingsscores van de behandelkeuze.",
   "status": "fictief",
-  "bron": "Spelparameter"
+  "bron": "Spelparameter",
+  "gewoon": "Hoe snel een kneuzing geneest en welke score je krijgt, is bedacht.",
+  "bij": ""
+ },
+ "been_opbouw": {
+  "tekst": "Onderbeengips: enkel haaks, bovenrand onder de knie met het knobbeltje van het kuitbeen vrij, onderrand voor de tenen zodat alle tenen kunnen bewegen; extra watten op enkelknobbels, hiel en scheenbeenrand; iedere slag overlapt de vorige voor ongeveer de helft.",
+  "status": "bron",
+  "bron": "Can Fam Physician 2018, below-knee casting (via samenvatting)",
+  "url": "https://www.cfp.ca/content/64/9/670",
+  "gewoon": "Zet de voet recht omhoog. Laat de knie en alle tenen vrij. Leg extra watten op de enkelknobbels en de hiel. Elke slag bedekt de helft van de vorige.",
+  "bij": "leg"
+ },
+ "been_zorg": {
+  "tekst": "Been de eerste 24 tot 48 uur hoog leggen; kleur, gevoel en beweging van de tenen controleren.",
+  "status": "bron",
+  "bron": "WikiSM, Short Leg Cast (via samenvatting)",
+  "url": "https://wikism.org/Short_Leg_Cast",
+  "gewoon": "Het been moet de eerste twee dagen hoog. Controleer kleur, gevoel en beweging van de tenen.",
+  "bij": "leg"
+ },
+ "enkel_stabiel": {
+  "tekst": "Bij een stabiele enkelbreuk (Weber B) was 3 weken gips of brace niet slechter dan 6 weken gips.",
+  "status": "bron",
+  "bron": "Kortekangas e.a., BMJ 2019 (via samenvatting)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342249",
+  "gewoon": "Staat het gebroken bot goed? Dan was 3 weken gips of een brace in onderzoek net zo goed als 6 weken gips.",
+  "bij": "leg"
+ },
+ "enkel_verzwikt": {
+  "tekst": "Bij een ernstige verzwikking gaf 10 dagen onderbeengips of een Aircast-brace sneller herstel dan een steunkous.",
+  "status": "bron",
+  "bron": "CAST-trial, Lamb e.a., Lancet 2009 (via samenvatting)",
+  "url": "https://www.ndorms.ox.ac.uk/publications/109444",
+  "gewoon": "Bij een zware verzwikking hielp 10 dagen gips of een stevige brace in onderzoek beter dan een steunkous.",
+  "bij": "leg"
+ },
+ "enkel_verschoven": {
+  "tekst": "Een verschoven of instabiele enkelbreuk wordt vaak geopereerd; in het spel kan de arts het bot ook rechtzetten waarna gips volgt.",
+  "status": "vereenvoudigd",
+  "bron": "Vereenvoudiging; te toetsen aan FMS-richtlijn Enkelfracturen",
+  "url": "https://richtlijnendatabase.nl/richtlijn/enkelfracturen/conservatieve_behandeling_bij_enkelfracturen.html",
+  "gewoon": "Een enkelbreuk die scheef staat, wordt in het echt vaak geopereerd. In het spel mag de arts het bot ook rechtzetten.",
+  "bij": "leg"
+ },
+ "krukken": {
+  "tekst": "Greep op hoogte van de pols bij hangende armen; het zere been blijft van de grond; trap op met het goede been eerst, trap af met krukken en zere been eerst.",
+  "status": "vereenvoudigd",
+  "bron": "Algemeen gebruikt principe; bron nog door een expert te bevestigen",
+  "gewoon": "De greep van de kruk hoort op polshoogte, met de armen losjes omlaag.",
+  "bij": "leg"
+ },
+ "krukken_klachten": {
+  "tekst": "Hoe snel schouders en polsen zeer gaan doen bij verkeerd afgestelde krukken.",
+  "status": "fictief",
+  "bron": "Spelparameter",
+  "gewoon": "Hoe snel verkeerd afgestelde krukken klachten geven, is bedacht.",
+  "bij": "leg"
+ },
+ "been_belasting": {
+  "tekst": "Hoeveel een stap zonder krukken de breuk en de pijn belast, en hoeveel een walker daarvan overneemt.",
+  "status": "fictief",
+  "bron": "Spelparameter",
+  "gewoon": "Hoeveel lopen zonder krukken kwaad kan, is bedacht.",
+  "bij": "leg"
+ },
+ "been_hoek": {
+  "tekst": "De getoonde scheefstand van de enkel is een omgerekende modelwaarde.",
+  "status": "fictief",
+  "bron": "Spelparameter",
+  "gewoon": "Het aantal graden dat de enkel scheef staat, is een spelwaarde.",
+  "bij": "leg"
  }
 }

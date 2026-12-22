@@ -73,6 +73,16 @@ for sn, sw in (("L", "left"), ("R", "right")):
     LEGF[sn] = (f2, f3, an, kn)
     for k in raw:
         if GR[k] == f"foot_{sn.lower()}": fitted[f"voet_{k}_{sn}"] = (f3(raw[k][0]), raw[k][1], f"foot.{sn}")
+    # enkelgewricht sluiten: scheen- en kuitbeen zo ver verlengen dat de gewrichtsspleet 3,5 mm is
+    ax_ = (AJ - KJ) / np.linalg.norm(AJ - KJ); tb_ = fitted[f"tibia_{sn}"][0]; ft_ = np.concatenate([v[0] for k_, v in fitted.items() if k_.startswith("voet_") and k_.endswith("_" + sn)])
+    s_ = tb_ @ ax_; lo_ = tb_[s_ > s_.max() - .025]; gaps = []
+    for q_ in ft_[(ft_ @ ax_) < np.quantile(ft_ @ ax_, .04)]:
+        d_ = lo_ - q_; d_ = d_ - np.outer(d_ @ ax_, ax_); nr = np.linalg.norm(d_, axis=1) < .005
+        if nr.any(): gaps.append(float(q_ @ ax_ - (lo_[nr] @ ax_).max()))
+    if gaps:
+        g_ = float(np.median(gaps)) - .0035; k0 = tb_ @ ax_; k0 = k0.min(); L_ = s_.max() - k0; print("PROFIEL spleet", sn, round((g_ + .0035) * 1000, 1), "mm", len(gaps))
+        for t in ("tibia", "fibula"):
+            v_, f_, b_ = fitted[f"{t}_{sn}"]; fitted[f"{t}_{sn}"] = (v_ + np.outer(np.clip((v_ @ ax_ - k0) / L_, 0, 2) * g_, ax_), f_, b_)
 # romp + schedel
 C = lambda k: raw[one(k)][0].mean(0)
 cX = np.array([1., 0, 0])

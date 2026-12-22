@@ -31,6 +31,10 @@ var _toast_t: float = 0.0
 var game: Game
 var _tool_buttons: Dictionary = {}
 
+var _names: Dictionary = {}
+
+func _leg() -> bool: return game.session != null and game.state() != null and game.state().profile.leg
+
 func setup(g: Game) -> void:
 	game = g; root = Control.new(); root.theme = UiKit.theme(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
 	cross = Panel.new(); cross.add_theme_stylebox_override("panel", UiKit.box(Color(1, 1, 1, 0.75), 4, 0)); cross.size = Vector2(6, 6); cross.set_anchors_preset(Control.PRESET_CENTER); cross.position = Vector2(957, 537); cross.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(cross)
@@ -54,7 +58,7 @@ func _bench() -> void:
 		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 16)
 		for st: String in ["normal", "hover", "pressed"]:
 			var bx: StyleBoxFlat = (UiKit.theme().get_stylebox(st, "Button") as StyleBoxFlat).duplicate(); bx.content_margin_top = 5; bx.content_margin_bottom = 5; b.add_theme_stylebox_override(st, bx)
-		v.add_child(b); _tool_buttons[n[0]] = b
+		v.add_child(b); _tool_buttons[n[0]] = b; _names[n[0]] = n[1]
 	v.add_child(HSeparator.new()); tool_opts = UiKit.scroll(v)
 	undo_button = UiKit.button("Ongedaan maken (Ctrl+Z)", func() -> void: game.bench.undo()); v.add_child(undo_button)
 	v.add_child(UiKit.button("Klaar, terug (Esc)", func() -> void: game.close_bench()))
@@ -67,7 +71,7 @@ func _bench() -> void:
 func _steps() -> void:
 	UiKit.clear(steps); var b: Workbench = game.bench; steps_panel.visible = b.plan != &""; undo_button.disabled = not b.can_undo()
 	if b.plan == &"" or game.state() == null: return
-	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(d["naam"], 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast)
+	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(Words.fit(d["naam"], _leg()), 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast)
 	for s: String in d["stappen"]:
 		var x: Button = UiKit.button(("✓ " if TreatmentPlan.done(s, b.plan, game.state().cast) else "") + String(TreatmentPlan.STEP_NAMES[s]), func() -> void: b.go_step(s)); x.focus_mode = Control.FOCUS_NONE; x.add_theme_font_size_override("font_size", 17)
 		if s == nx: x.add_theme_stylebox_override("normal", UiKit.box(Color(0.13, 0.46, 0.46), 8, 10))
@@ -80,13 +84,15 @@ func bench_mode(on: bool) -> void:
 func options() -> void:
 	_steps()
 	UiKit.clear(tool_opts); var b: Workbench = game.bench
-	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool)
+	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool); (_tool_buttons[k] as Button).text = ("Krukken" if k == Workbench.Tool.AID else "Brace of walker omdoen" if k == Workbench.Tool.BRACE else _names[k]) if _leg() else _names[k]
 	hint.text = Workbench.HINTS[b.tool] if b.assist or b.tool != Workbench.Tool.WRAP else "Houd de linkermuisknop vast en beweeg op en neer over de arm: de rol gaat voorlangs en achterlangs. Schuif opzij om te vorderen. Muiswiel: spanning."; var g: ButtonGroup = ButtonGroup.new()
+	if _leg():
+		hint.text = {Workbench.Tool.TRICOT: "Klik bij de tenen en trek de kous over de hiel naar de knie.", Workbench.Tool.WRAP: "Houd de linkermuisknop vast: de rol draait vanzelf rond. Beweeg de muis langs voet en been om hem te sturen. Loslaten = stoppen. Muiswiel: spanning.", Workbench.Tool.SPLINT: "Klik op de voet en sleep over de hiel naar de knie. De spalk komt onder de voet en achter het been.", Workbench.Tool.AID: "Sleep omhoog of omlaag (of muiswiel) tot de grijze greep op polshoogte zit. Klik daarna op Meegeven.", Workbench.Tool.BRACE: "Klik op de enkel om hem om te doen."}.get(b.tool, Words.fit(hint.text, true))
 	var add: Callable = func(t: String, on: bool, cb: Callable) -> void:
 		var x: Button = UiKit.button(t, cb, true, on); x.button_group = g; x.add_theme_font_size_override("font_size", 17); tool_opts.add_child(x)
 	match b.tool:
 		Workbench.Tool.EXAM:
-			for e: String in Workbench.EXAMS: add.call(EXAM_NAMES[e], b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
+			for e: String in Workbench.EXAMS: add.call(Words.fit(EXAM_NAMES[e], _leg()), b.exam == e, func() -> void: b.exam = e; b.set_tool(Workbench.Tool.EXAM))
 		Workbench.Tool.WRAP:
 			tool_opts.add_child(UiKit.label("Materiaal", 16, UiKit.ACC))
 			for id: StringName in [&"watten", &"kunststof", &"kalkgips", &"softcast", &"zwachtel"]:
@@ -102,9 +108,19 @@ func options() -> void:
 					for st: String in ["normal", "hover", "pressed"]:
 						var sb: StyleBoxFlat = UiKit.box(CastView.COLORS[i].lightened(0.12), 17, 0, Color.WHITE if i == b.color else Color(1, 1, 1, 0.2)); sb.set_border_width_all(3 if i == b.color else 1); q.add_theme_stylebox_override(st, sb)
 					q.pressed.connect(func() -> void: b.color = i; b.set_tool(Workbench.Tool.WRAP)); cr.add_child(q)
+		Workbench.Tool.BRACE:
+			for id: StringName in ([&"brace", &"walker"] if _leg() else [&"brace"]) as Array:
+				add.call("%s  (%d)" % [("Walker" if id == &"walker" else "Enkelbrace" if _leg() else "Polsbrace"), int(game.session.stock.get(String(id), 0))], b.brace_id == id, func() -> void: b.brace_id = id; b.set_tool(Workbench.Tool.BRACE))
+		Workbench.Tool.AID when _leg():
+			var kr: AidDefinition = GameDatabase.aid(&"krukken"); add.call(kr.display_name, game.state().aid == &"krukken", func() -> void: b.start_aid(&"krukken")); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [kr.pros[0], kr.cons[0]], 14, UiKit.DIM, true))
+			if game.state().aid == &"krukken":
+				var up: HBoxContainer = UiKit.hbox(6); tool_opts.add_child(up); up.add_child(UiKit.button("Korter", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(-2.5))); up.add_child(UiKit.button("Langer", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(2.5)))
+				tool_opts.add_child(UiKit.button("Meegeven", func() -> void: b.give_crutches())); tool_opts.add_child(UiKit.button("Krukken terugzetten", func() -> void: b.remove_aid(); b.set_tool(Workbench.Tool.EXAM)))
 		Workbench.Tool.AID:
 			for id: StringName in GameDatabase.aids():
-				var a: AidDefinition = GameDatabase.aid(id); add.call(a.display_name, b.sling != null and b.sling.aid == id, func() -> void: b.start_aid(id)); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [a.pros[0], a.cons[0]], 14, UiKit.DIM, true))
+				var a: AidDefinition = GameDatabase.aid(id)
+				if a.limb == "leg": continue
+				add.call(a.display_name, b.sling != null and b.sling.aid == id, func() -> void: b.start_aid(id)); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [a.pros[0], a.cons[0]], 14, UiKit.DIM, true))
 			tool_opts.add_child(UiKit.button("Hulpmiddel afdoen", func() -> void: b.remove_aid()))
 	if b._new_rigid and game.state().cast.state.cure < 1.0:
 		tool_opts.add_child(UiKit.button("Wachten tot het hard is", func() -> void: game.state().cast.cure_step(30.0); b.minutes += 8.0; b._rebuild()))
@@ -115,13 +131,13 @@ func options() -> void:
 		o.item_selected.connect(func(i: int) -> void: game.actor.set_layers(i))
 
 func add_finding(f: ClinicalAssessment.Finding) -> void:
-	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [EXAM_NAMES.get(f.action, f.action), f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
+	var v: VBoxContainer = UiKit.vbox(1); v.add_child(UiKit.label("%s · %s" % [Words.fit(EXAM_NAMES.get(f.action, f.action), _leg()), f.place], 15, UiKit.DIM, true)); v.add_child(UiKit.label(f.text, 18, UiKit.WARN if f.abnormal else UiKit.TXT, true)); log_box.add_child(v); log_box.move_child(v, 0)
 
 func say(t: String, sec: float) -> void:
-	sub.text = t; sub_box.visible = true; _sub_t = sec + 0.6
+	sub.text = Words.fit(t, _leg()); sub_box.visible = true; _sub_t = sec + 0.6
 
 func notify_text(t: String) -> void:
-	toast.text = t; _toast_t = 4.0
+	toast.text = Words.fit(t, _leg()); _toast_t = 4.0
 
 var _goal_key: String = ""
 func set_goals(title: String, items: Array) -> void:

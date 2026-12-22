@@ -57,7 +57,7 @@ func fragment_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3
 	var tilt_axis: Vector3 = ax.cross(dv).normalized()
 	var b: Basis = Basis(tilt_axis, deg_to_rad(tilt(p) * scale_factor)) * Basis(ax.cross(rv).normalized(), deg_to_rad(radial_dev * p.tilt_scale * scale_factor)) * Basis(ax, deg_to_rad(rotation * scale_factor))
 	var c: Vector3 = p.fracture_center
-	return Transform3D(b, c - b * c + (dv * shift - ax * shortening * (0.4 if p.leg else 1.0)) * 0.001 * scale_factor)
+	return Transform3D(b, c - b * c + (dv * shift * (1.7 if p.leg else 1.0) - ax * shortening * (0.4 if p.leg else 1.0)) * 0.001 * scale_factor)
 
 ## Deel k van een standsafwijking, gedraaid om de breuk zelf (niet om de oorsprong van het lichaam).
 static func partial(f: Transform3D, c: Vector3, k: float) -> Transform3D:

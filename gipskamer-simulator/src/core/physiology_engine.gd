@@ -81,7 +81,7 @@ static func step(s: PatientState) -> void:
 	var a: AidDefinition = GameDatabase.aid(s.aid) if s.aid != &"" else null
 	if a != null and b.aid_worn:
 		s.aid_hours += dt
-		s.neck_strain = SimUtil.sat(s.neck_strain + a.neck_load * dt * 0.012 * (SimUtil.sat(absf(s.crutch_cm) / 7.0) * 1.6 if s.profile.leg else 1.0) - (0.004 * dt if s.profile.leg else 0.0))
+		s.neck_strain = SimUtil.sat(s.neck_strain + a.neck_load * dt * 0.012 * (SimUtil.sat(absf(s.crutch_cm) / 7.0) * 5.0 if s.profile.leg else 1.0) - (0.004 * dt if s.profile.leg else 0.0))
 	else:
 		s.neck_strain = maxf(0.0, s.neck_strain - 0.012 * dt)
 	var itch: float = 0.12 if sm.present and d > 6.0 else 0.0

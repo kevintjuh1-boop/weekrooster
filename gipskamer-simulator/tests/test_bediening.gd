@@ -22,21 +22,22 @@ func roll(t_a: float, t_b: float, sec: float, jitter: float, rng: RandomNumberGe
 	mouse(b._mouse, 0)
 func _run() -> void:
 	root.size = Vector2i(1280, 720); var rng: RandomNumberGenerator = RandomNumberGenerator.new(); rng.seed = 5
-	for id: StringName in [&"ria_van_dijk", &"henk_mulder"]:
+	for id: StringName in [&"ria_van_dijk", &"henk_mulder", &"els_vermeer", &"daan_visser"]:
 		var s: PatientState = PatientState.create(GameDatabase.patient_case(id), 1001); var a: PatientActor = PatientActor.new(); root.add_child(a); a.setup(s); a.sit(); a.set_process(false); var ses: Session = Session.create(Session.Mode.TRAINING, 3); var fx: Sfx = Sfx.new(); root.add_child(fx); b = Workbench.new(); root.add_child(b); b.setup(a, ses, fx); b.set_process(false); b.open(); a.set_arm(PatientActor.ArmPose.RAISED, true); await process_frame
 		var p: LimbProfile = s.profile; b.choose_plan(&"kunststof"); a.set_arm(PatientActor.ArmPose.RAISED, true)
 		for i: int in 40: b._process(1.0 / 60.0)
+		if p.leg: a._leg_k = 1.0; a._solve_leg()
 		ok(b.tool == Workbench.Tool.TRICOT, "%s: eerste stap is tricot" % id)
 		mouse(at(p.t_mcp - 0.01)); b._process(0.016); mouse(at(p.t_mcp - 0.01), 1)
 		for i: int in 30: mouse(at(lerpf(p.t_mcp, 0.03, i / 29.0), Vector2(0, rng.randf_range(-60, 60)))); b._process(1.0 / 60.0)
 		mouse(b._mouse, 0); ok(TreatmentPlan.next_step(&"kunststof", s.cast) == "watten", "daarna watten")
 		var lo: float = 0.055
-		b.go_step("watten"); roll(p.t_mcp, lo, 16.0, 45.0, rng); ok(TreatmentPlan.next_step(&"kunststof", s.cast) == "gips", "daarna gips")
-		b.go_step("gips"); roll(p.t_mcp + 0.03, lo + 0.012, 18.0, 45.0, rng); var m: PressureSimulation.Summary = s.refresh_summary()
+		b.go_step("watten"); roll(p.t_mcp, lo, 30.0 if p.leg else 16.0, 45.0, rng); ok(TreatmentPlan.next_step(&"kunststof", s.cast) == "gips", "daarna gips")
+		b.go_step("gips"); roll(p.t_mcp + 0.03, lo + 0.012, 34.0 if p.leg else 18.0, 45.0, rng); var m: PressureSimulation.Summary = s.refresh_summary()
 		print("     polstering %.2f  gips %.2f mm  cv %.2f  distaal %.4f  spanning %.2f lagen %d" % [m.pad_mean, m.rigid_mean, m.rigid_cv, m.distal_limit, m.tension_mean, s.cast.state.layers.size()])
 		var holes: int = 0; var span: int = 0
 		for i: int in p.nt:
-			if p.row_t(i) > lo + 0.03 and p.row_t(i) < p.t_mcp - 0.016:
+			if p.row_t(i) > lo + (0.05 if p.leg else 0.03) and p.row_t(i) < p.t_mcp - 0.016:
 				for j: int in p.na:
 					if not p.thumb_hole[i * p.na + j]: span += 1; holes += 1 if s.cast.rigid_at(i * p.na + j) < 0.3 else 0
 		ok(holes == 0, "geen gaten bij trillende muis (%d van %d)" % [holes, span]); ok(m.rigid_cv < 0.45, "gelijkmatige dikte"); ok(m.distal_limit <= 0.002, "blijft achter de knokkels"); ok(absf(m.tension_mean - 0.33) < 0.12, "spanning zoals ingesteld")

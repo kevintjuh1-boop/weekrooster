@@ -104,10 +104,12 @@ static func consult(g: Game, close: Callable) -> Control:
 			if s.compartment > 0.45:
 				out.text = "“Goed dat je belt. De patiënt gaat nu naar de operatiekamer.”"; s.cast.remove_all(); s.finish_cast(); s.compartment *= 0.15; s.constriction = 0.0; g.actor.sync_state()
 			else: out.text = "“Dank je. Op basis hiervan is er nu geen reden voor een ingreep, maar goed dat je het meldt.”"))
-	v.add_child(UiKit.label("Achtergrond (wat is zeker en wat is bedacht)", 20, UiKit.ACC)); var ref: VBoxContainer = UiKit.scroll(v)
+	var more: Button = UiKit.button("Meer weten? Uitleg en waar die vandaan komt", func() -> void: pass, true, false); v.add_child(more); var box: VBoxContainer = UiKit.vbox(4); box.size_flags_vertical = Control.SIZE_EXPAND_FILL; box.visible = false; v.add_child(box); more.toggled.connect(func(on: bool) -> void: box.visible = on); var ref: VBoxContainer = UiKit.scroll(box); var leg: bool = g.state().profile.leg
 	for k: String in GameDatabase.references():
 		if k.begins_with("_"): continue
-		var d: Dictionary = GameDatabase.references()[k]; ref.add_child(UiKit.label("[%s] %s" % [String(d["status"]).to_upper(), d["tekst"]], 16, STATUS_COL[d["status"]], true)); ref.add_child(UiKit.label("Bron: %s" % d["bron"], 14, UiKit.DIM, true))
+		var d: Dictionary = GameDatabase.references()[k]
+		if String(d["bij"]) == ("arm" if leg else "leg"): continue
+		ref.add_child(UiKit.label(Words.fit(d["gewoon"], leg) if d["bij"] == "" else String(d["gewoon"]), 18, UiKit.TXT, true)); ref.add_child(UiKit.label({"bron": "Uit onderzoek of een richtlijn: ", "vereenvoudigd": "Versimpeld: ", "fictief": "Bedacht voor het spel: "}[d["status"]] + String(d["bron"]), 14, STATUS_COL[d["status"]], true))
 	return u["root"]
 
 static func dialogue(g: Game, close: Callable) -> Control:
@@ -156,8 +158,8 @@ static func menu(g: Game) -> Control:
 ## Behandelkeuze: alle opties naast elkaar, met eigenschappen maar zonder oordeel.
 static func treatment(g: Game, close: Callable) -> Control:
 	var u: Dictionary = UiKit.screen("Behandeling kiezen voor %s" % g.state().case_def.patient_name, close); var v: VBoxContainer = UiKit.scroll(u["body"]); v.add_child(UiKit.label("Jij beslist op basis van je onderzoek en de röntgenfoto's. Je kunt later nog wisselen zolang het verband niet af is.", 18, UiKit.DIM, true)); var grid: GridContainer = GridContainer.new(); grid.columns = 3; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14); v.add_child(grid)
-	for id: StringName in TreatmentPlan.ORDER:
+	for id: StringName in TreatmentPlan.order(g.state().profile.leg):
 		var d: Dictionary = TreatmentPlan.PLANS[id]; var p: PanelContainer = PanelContainer.new(); p.custom_minimum_size = Vector2(530, 236); p.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.18, 0.21), 10, 16, UiKit.ACC if g.bench.plan == id else Color(1, 1, 1, 0.08))); grid.add_child(p); var w: VBoxContainer = UiKit.vbox(5); p.add_child(w)
-		w.add_child(UiKit.label(d["naam"], 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); w.add_child(UiKit.label("+ " + String(d["plus"]), 17, UiKit.TXT, true)); w.add_child(UiKit.label("− " + String(d["min"]), 17, UiKit.TXT, true)); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
+		w.add_child(UiKit.label(Words.fit(d["naam"], g.state().profile.leg), 24)); w.add_child(UiKit.label(d["soort"], 16, UiKit.DIM)); w.add_child(UiKit.label("+ " + String(d["plus"]), 17, UiKit.TXT, true)); w.add_child(UiKit.label("− " + String(d["min"]), 17, UiKit.TXT, true)); var n: int = int(g.session.stock.get(String(id), 0)); var sp: Control = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; w.add_child(sp)
 		var b: Button = UiKit.button("Kiezen" + ("" if id == &"geen" else "   (%d op voorraad)" % n), func() -> void: g.close_view(); g.bench.choose_plan(id)); b.disabled = id != &"geen" and n <= 0; w.add_child(b)
 	return u["root"]

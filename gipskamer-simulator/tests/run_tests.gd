@@ -129,6 +129,7 @@ func suite_data() -> void:
 		if not k.begins_with("_"):
 			var d: Dictionary = GameDatabase.references()[k]
 			ok(d["status"] in ["bron", "vereenvoudigd", "fictief"] and String(d["bron"]).length() > 3, "referentie " + k)
+			ok(String(d.get("gewoon", "")).length() > 10 and d.has("bij"), "gewone uitleg bij " + k)
 			ok(d["status"] != "bron" or String(d.get("url", "")).begins_with("https://"), "bron heeft url: " + k)
 	var s: PatientState = _new(); var dlg: PatientDialogue = PatientDialogue.new(s)
 	for ph: String in ["intake", "behandeling", "controle", "spoed"]:
@@ -199,3 +200,34 @@ func suite_letsel() -> void:
 	x = Session.create(Session.Mode.TRAINING, 3); x.add_patient(&"ria_van_dijk", 9, 0.0, true); x.patients[0] = PatientState.create(CaseGenerator.generate(ria, 77, "kneuzing_licht"), 77); x.patients[0].generated = true; x.offsets[0] = -2.0; x.start_visit(x.next_appointment()); Trajectories.apply_cast(x.patients[0], "A"); x.end_visit(0.5); w = x.leave_without_plan(0); ok(w != null, "met gips om komt de patient terug"); print("    terug: ", w.kind, " op ", Session.clock_text(w.at))
 	ok(a.fracture.dorsal == 0.0 and ClinicalAssessment.palpate(a, 12, true, false).pain > 0.2, "kneuzing: geen standsafwijking, wel drukpijn")
 	var q: PatientState = PatientState.from_dict(JSON.parse_string(JSON.stringify(a.to_dict()))) if a.generated else a; a.generated = true; q = PatientState.from_dict(JSON.parse_string(JSON.stringify(a.to_dict()))); ok(q.case_def.fracture.injury == a.case_def.fracture.injury and not q.fracture.is_fracture(), "letsel blijft na laden gelijk")
+
+
+## Beengips: gebogen hartlijn, trajecten, walker, krukken en gewone woorden.
+func suite_been() -> void:
+	for id: StringName in [&"daan_visser", &"els_vermeer", &"amir_rahimi"]:
+		var c: PatientCase = GameDatabase.patient_case(id); var s: PatientState = PatientState.create(c, 11); var p: LimbProfile = s.profile; var worst: float = 0.0
+		for i: int in range(4, p.nt - 4, 5):
+			for j: int in range(0, p.na, 9):
+				if p.bend_at(p.row_t(i)) > 0.0 and absf(angle_difference(TAU * j / p.na, 0.0)) < 0.6: continue
+				var q: Vector3 = p.to_limb(p.row_base(i) + p.row_dir(i, TAU * j / p.na) * p.radius[i * p.na + j]); worst = maxf(worst, absf(q.x - p.row_t(i)))
+		ok(p.leg and worst < 0.004, "%s: punt op het been is terug te vinden (fout %.1f mm)" % [id, worst * 1000.0])
+		for i: int in p.nt - 1: if p.row_base(i).distance_to(p.row_base(i + 1)) > 0.012: ok(false, "sprong in de hartlijn bij rij %d" % i)
+		Trajectories.apply_cast(s, "A"); ok(s.summary.circular and s.summary.rigid_mean > 2.0 and s.summary.distal_limit <= 0.002, "%s: gips rondom, tenen vrij (%.1f mm)" % [id, s.summary.rigid_mean])
+		s.cast.saw(p.t0, p.t1, 1.2); ok(s.cast.is_split(), "gips over de hiel heen open te zagen")
+	var el: PatientCase = GameDatabase.patient_case(&"els_vermeer"); var r: Dictionary = {}
+	for k: String in Trajectories.LIST:
+		var s: PatientState = Trajectories.start(k, el, 1001); var first: TimeSimulation.Result = TimeSimulation.advance(s, 168.0); var at: float = s.hours; TimeSimulation.advance(s, 24.0 * 35.0 - s.hours, false); r[k] = s
+		print("  been ", k, " contact=", first.reason == TimeSimulation.Stop.CONTACT, " uur=", at, " ", Trajectories.report(s)); s.set_meta("vroeg", first.reason == TimeSimulation.Stop.CONTACT) if false else null
+		if k == "A": ok(first.reason != TimeSimulation.Stop.CONTACT and s.complications.is_empty(), "been A: ongecompliceerd %s" % [s.complications.keys()])
+		if k == "B": ok(first.reason == TimeSimulation.Stop.CONTACT, "been B: komt eerder terug")
+	ok((r["C"] as PatientState).complications.has("dislocatie"), "been C: bot verschuift opnieuw"); ok((r["D"] as PatientState).complications.has("nek"), "been D: verkeerde krukken geven klachten"); ok((r["A"] as PatientState).functional_recovery > (r["C"] as PatientState).functional_recovery, "been A herstelt beter dan C")
+	# met en zonder krukken
+	var w: Array[float] = []
+	for aid: StringName in [&"krukken", &""]:
+		var s: PatientState = PatientState.create(CaseGenerator.generate(el, 41, "breuk_stabiel"), 41); s.cast.place_splint(&"walker", 0.0, 1.0, s.profile.t0 + 0.035, s.profile.t_mcp - 0.004, 2.0); s.cast.state.cure = 1.0; s.finish_cast(); s.aid = aid; TimeSimulation.advance(s, 24.0 * 7.0, false); w.append(s.pain)
+		ok(InjuryLibrary.treatment(s.cast.state) == "walker", "walker herkend")
+	ok(w[0] < w[1], "met krukken minder pijn dan zonder (%.2f < %.2f)" % [w[0], w[1]])
+	for a: Array in [["Klik op de pols.", "Klik op de enkel."], ["De vingers zijn warm.", "De tenen zijn warm."], ["De arm hoog leggen", "Het been hoog leggen"], ["Polsbrace", "Enkelbrace"], ["Neem de warmte weg", "Neem de warmte weg"]]: ok(Words.fit(a[0], true) == a[1], "%s -> %s" % [a[0], Words.fit(a[0], true)])
+	var arm: RegEx = RegEx.create_from_string("(?i)\\b(pols|vingers?|duim|elleboog|onderarm|handrug|handpalm)\\b")
+	for s: PatientState in r.values():
+		for e: Dictionary in s.timeline: if arm.search(e["text"]) != null: ok(false, "armwoord bij been: " + String(e["text"])); break

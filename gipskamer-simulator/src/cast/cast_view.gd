@@ -6,7 +6,7 @@ extends Node3D
 const LOOK: Dictionary = {
 	&"tricot": ["tricot", 0.024, 0.25, 0.42, 0.95, 0.95, 0.9, 0.02], &"watten": ["watten", 0.040, 0.45, 0.30, 0.98, 0.98, 0.8, 0.03], &"kalkgips": ["kalk", 0.048, 0.32, 0.22, 0.90, 0.24, 0.9, 0.05],
 	&"kunststof": ["kunststof", 0.036, 0.62, 0.62, 0.52, 0.22, 1.0, 0.03], &"softcast": ["softcast", 0.036, 0.50, 0.48, 0.66, 0.30, 0.9, 0.03], &"zwachtel": ["zwachtel", 0.030, 0.40, 0.45, 0.95, 0.95, 0.9, 0.03],
-	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
+	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"walker": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
 ## Kleuren zoals kunststofgips in de praktijk wordt geleverd.
 const COLORS: Array[Color] = [Color(0.055, 0.20, 0.52), Color(0.62, 0.03, 0.05), Color(0.045, 0.048, 0.055), Color(0.84, 0.83, 0.74), Color(0.06, 0.34, 0.16), Color(0.74, 0.12, 0.36), Color(0.27, 0.10, 0.42)]
 const COLOR_NAMES: PackedStringArray = ["Blauw", "Rood", "Zwart", "Naturel", "Groen", "Roze", "Paars"]

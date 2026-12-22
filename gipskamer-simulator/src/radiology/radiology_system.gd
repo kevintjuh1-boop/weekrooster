@@ -16,7 +16,7 @@ var _sources: Dictionary = {}
 func _ready() -> void:
 	vp = SubViewport.new(); vp.size = SIZE; vp.own_world_3d = true; vp.use_hdr_2d = true; vp.transparent_bg = false; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.msaa_3d = Viewport.MSAA_4X; vp.positional_shadow_atlas_size = 0
 	add_child(vp)
-	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = HEIGHT_M; cam.near = 0.3; cam.far = 0.7
+	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = HEIGHT_M; cam.near = 0.2; cam.far = 0.8
 	var e: Environment = Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; cam.environment = e
 	vp.add_child(cam); root = Node3D.new(); vp.add_child(root)
 
@@ -39,20 +39,23 @@ func _add(mesh: Mesh, t: Transform3D, m: Material, cap: Material = null) -> void
 	root.add_child(i)
 
 ## Bouwt de scene voor de huidige toestand.
-func _build(s: PatientState) -> void:
+func _build(s: PatientState, view: String = "") -> void:
 	for c: Node in root.get_children():
 		root.remove_child(c); c.free()
 	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var q: float = float(s.traits.get("bone_quality", 0.5))
+	var expo: float = clampf(0.0195 / p.radius[p.cell(int(p.t_row(p.t_fracture)), p.na / 4)], 0.58, 0.9) if p.leg else 1.0   # belichting past zich aan de dikte van het been aan
 	for n: String in p.bone_map:
 		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
 			continue
 		var t: Transform3D = Transform3D.IDENTITY if n in p.fixed_bones else f
 		var long: bool = n.begins_with("radius") or n == "ulna" or n.begins_with("fibula") or n == "tibia"; var small: bool = n.begins_with("falanx") or n.begins_with("teen")
 		var cortex: float = 0.0032 if n == "tibia" else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
-		_add(src[n], t, _mat(Vector3(0, 1.0, 0), 0.0, 0.0))
-		_add(src[n], t, _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), cortex * lerpf(0.8, 1.05, q), 0.13), _mat(Vector3(0, -lerpf(0.80, 0.62, q), 0), 0.0, 0.13))
+		var w: float = 0.22 if p.leg and view != "LAT" and (n.begins_with("teen") or n.begins_with("metatars") or n.begins_with("voetwortel")) else 0.55 if p.leg and view != "LAT" and n == "hielbeen" else 1.0
+		w *= expo   # voorvoet ligt van voren in elkaars verlengde: minder zwaar, zoals bij een gerichte opname
+		_add(src[n], t, _mat(Vector3(0, w, 0), 0.0, 0.0))
+		_add(src[n], t, _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), cortex * lerpf(0.8, 1.05, q), 0.13), _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), 0.0, 0.13))
 	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
-	var sk: ShaderMaterial = _mat(Vector3(1, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
+	var sk: ShaderMaterial = _mat(Vector3(0.5 if p.leg and view != "LAT" else 1.0, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
 	_add(src["lichaam"], Transform3D.IDENTITY, sk)
 	# callus: diffuse wolk rond de breuk, eerst toenemend, later compacter
 	var cal: float = s.fracture.callus
@@ -79,10 +82,10 @@ func _build(s: PatientState) -> void:
 
 ## Neemt een beeld op en voegt het toe aan het dossier. wobble = positioneringsfout (graden).
 func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
-	_build(s)
+	_build(s, view)
 	var p: LimbProfile = s.profile; var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
 	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
-	if p.leg: from = rv if view == "PA" else dv if view == "LAT" else (rv + dv * 0.32).normalized()
+	if p.leg: from = (rv + dv * 0.27).normalized() if view == "PA" else dv if view == "LAT" else (rv + dv * 0.8).normalized()   # van voren met de voet iets naar binnen gedraaid: het kuitbeen komt vrij
 	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = p.fracture_center + ax * 0.022
 	cam.global_transform = Transform3D(Basis(), c + from * 0.5).looking_at(c, -ax if p.leg else ax)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE

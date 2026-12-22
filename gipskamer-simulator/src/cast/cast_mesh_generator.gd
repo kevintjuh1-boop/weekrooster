@@ -11,18 +11,20 @@ class LayerMesh extends RefCounted:
 	var colors: PackedColorArray = PackedColorArray()
 	var outer: PackedFloat32Array = PackedFloat32Array()   ## buitenstraal (m) van deze laag
 
-static var _index: PackedInt32Array = PackedInt32Array()
+static var _cache: Dictionary = {}
 
-static func _indices(nt: int, na: int) -> PackedInt32Array:
-	if _index.size() == (nt - 1) * na * 6:
-		return _index
-	_index = PackedInt32Array()
+## Links en rechts zijn elkaars spiegelbeeld: de draairichting van de driehoeken moet dan om, anders telt de röntgenfoto het gips negatief.
+static func _indices(nt: int, na: int, flip: bool) -> PackedInt32Array:
+	var key: Vector3i = Vector3i(nt, na, int(flip))
+	if _cache.has(key):
+		return _cache[key]
+	var _index: PackedInt32Array = PackedInt32Array()
 	var w: int = na + 1
 	for i: int in nt - 1:
 		for j: int in na:
 			var a: int = i * w + j
-			_index.append_array(PackedInt32Array([a, a + w, a + 1, a + 1, a + w, a + w + 1]))
-	return _index
+			_index.append_array(PackedInt32Array([a, a + 1, a + w, a + 1, a + w + 1, a + w]) if flip else PackedInt32Array([a, a + w, a + 1, a + 1, a + w, a + w + 1]))
+	_cache[key] = _index; return _index
 
 static func create(p: LimbProfile) -> LayerMesh:
 	var m: LayerMesh = LayerMesh.new()
@@ -110,7 +112,7 @@ static func _smooth_inner(p: LimbProfile, src: PackedFloat32Array) -> PackedFloa
 
 static func commit(p: LimbProfile, m: LayerMesh) -> void:
 	var a: Array = []; a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = m.verts; a[Mesh.ARRAY_NORMAL] = m.normals; a[Mesh.ARRAY_TEX_UV] = m.uvs; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_COLOR] = m.colors; a[Mesh.ARRAY_INDEX] = _indices(p.nt, p.na)
+	a[Mesh.ARRAY_VERTEX] = m.verts; a[Mesh.ARRAY_NORMAL] = m.normals; a[Mesh.ARRAY_TEX_UV] = m.uvs; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_COLOR] = m.colors; a[Mesh.ARRAY_INDEX] = _indices(p.nt, p.na, p.dorsal.cross(p.radial).dot(p.axis) < 0.0)
 	m.mesh.clear_surfaces(); m.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 static func main_cut_column(p: LimbProfile, cs: CastState) -> int:

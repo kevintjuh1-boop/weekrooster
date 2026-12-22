@@ -8,3 +8,4 @@
 - De drukkaart is alleen zichtbaar in Opleiding/Sandbox en de nabespreking.
 - Modellen niet met de hand bewerken: pas `art/blender/*.py` aan en bouw opnieuw. BodyParts3D vereist naamsvermelding (`CREDITS.md`).
 - Geen commerciële scans (zoals Renderpeople) in de repository.
+- Speltekst in gewone taal, zonder vaktermen; schrijf voor een arm en laat `Words.fit` er een been van maken. Beencontrole: `tests/shots.sh shot_leg <map> bloot gips walker krukken loop foto`.
