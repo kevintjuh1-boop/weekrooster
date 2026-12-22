@@ -2,7 +2,7 @@ class_name WalkerView
 extends Node3D
 ## Walker om het onderbeen: ronde zool, zijstangen en klittenbanden, gebouwd op de maat van het been.
 
-static func build(p: LimbProfile, cv: CastView) -> WalkerView:
+static func build(p: LimbProfile, cv: CastView, sole_only: bool = false) -> WalkerView:
 	var w: WalkerView = WalkerView.new(); w.name = "Walker"
 	var shell: StandardMaterial3D = StandardMaterial3D.new(); shell.albedo_color = Color(0.20, 0.21, 0.23); shell.roughness = 0.42
 	var rub: StandardMaterial3D = StandardMaterial3D.new(); rub.albedo_color = Color(0.045, 0.045, 0.05); rub.roughness = 0.9
@@ -17,7 +17,11 @@ static func build(p: LimbProfile, cv: CastView) -> WalkerView:
 			low = minf(low, q.dot(up)); back = minf(back, q.dot(fd))
 			if p.row_t(i) > p.bend_t + p.bend_r * p.bend_a: half = maxf(half, absf(q.dot(rt) - p.center[i].y)); mid = p.center[i].y
 	half += 0.008; back -= 0.012; var front: float = 0.085; var c: Vector3 = o + rt * (mid - p.center[p.nt - 1].y)
+	if sole_only: shell.albedo_color = Color(0.10, 0.13, 0.18); half -= 0.003; front -= 0.012
 	w._sole(c, fd, up, rt, back, front, half, low, shell, rub)
+	if sole_only:
+		for t: float in [p.bend_t + p.bend_r * p.bend_a + 0.004, p.t_mcp - 0.045]: w._strap(p, cv, t, web)
+		return w
 	for s: float in [0.5, 1.5]: w._strut(p, cv, PI * s, c + up * (low - 0.006), up, shell)
 	for t: float in [p.t_wrist * 0.27, p.t_wrist * 0.48, p.t_wrist * 0.69, p.bend_t + p.bend_r * p.bend_a + 0.004, p.t_mcp - 0.045]: w._strap(p, cv, t, web)
 	return w

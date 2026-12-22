@@ -65,10 +65,13 @@ func check(c: String) -> bool:
 		_: v = s.instruct(k) > 0.0
 	return v != neg
 
+const WATER_SAY: String = "U mag met dit gips douchen. Laat het daarna goed uitlekken en drogen, en zwem niet in zee of een meer."
+
 func ask(t: Dictionary) -> Dictionary:
 	var id: String = t["id"]
 	var again: bool = asked.has(id)
 	asked[id] = true
+	if t.get("instruct", "") == "droog_houden" and state.cast.state.waterproof: t = t.duplicate(true); t["say"] = WATER_SAY; t["confused"] = "Waterdicht, dus ik hoef er verder niets mee."; t["replies"] = [{"text": "Dus douchen mag, daarna goed uit laten lekken en droog föhnen op koud. Fijn!"}]
 	var reply: String = ""; pending = {}; _count += 1; var confused: bool = false
 	for a: Dictionary in (t["replies"] as Array):
 		if _all(a.get("if", [])):

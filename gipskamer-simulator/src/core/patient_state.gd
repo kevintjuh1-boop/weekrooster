@@ -68,7 +68,7 @@ var _summary_rev: int = -1
 static func create(c: PatientCase, s: int) -> PatientState:
 	var p: PatientState = PatientState.new()
 	p.case_def = c; p.seed_value = s
-	p._load_profile(false)
+	p._load_profile(c.fracture.kind == "breuk" and InjurySites.near_joint(c.fracture.site))   # dan onderzoek je ook elleboog of knie zelf
 	p.cast = CastLayerSystem.new(p.profile, CastState.new(p.profile.nt * p.profile.na))
 	p.fracture = FractureSystem.from_definition(c.fracture)
 	p.skin_dose.resize(LimbProfile.ZONE_COUNT); p.zone_pressure.resize(LimbProfile.ZONE_COUNT); p.zone_peak.resize(LimbProfile.ZONE_COUNT); p.skin_stage.resize(LimbProfile.ZONE_COUNT)
@@ -100,6 +100,10 @@ func kink() -> float:
 	var f: FractureDefinition = case_def.fracture
 	if not fracture.is_fracture() or fracture.reduced or f.dorsal_angulation < 23.0 or f.soft_tissue < 0.55: return 0.0
 	return GameDatabase.params().fracture_kink * minf(1.0, 0.8 + (f.dorsal_angulation - 23.0) * 0.05)
+
+## Een breuk in dit handwortelbotje is op de eerste foto's vaak nog niet te zien; na ruim een week wel, doordat de breukrand oplost.
+func occult() -> bool:
+	return fracture.is_fracture() and profile.site == &"scafoid" and hours < 9.0 * 24.0 and InjuryLibrary.roll(seed_value, "verborgen") < 0.75
 
 func day() -> float:
 	return hours / 24.0

@@ -10,6 +10,7 @@ var shortening: float
 var rotation: float
 var callus: float = 0.0
 var reduced: bool = false
+var operated: bool = false
 var reduction_hour: float = -1.0
 
 static func from_definition(d: FractureDefinition) -> FractureSystem:
@@ -41,7 +42,13 @@ func shaft() -> bool:
 
 ## Beweegt de hand of voet mee met het losse stuk? Niet als het andere bot in de schacht nog heel is.
 func carries() -> bool:
-	return not shaft() or definition.both
+	return definition.both or not (shaft() or local())
+
+## Losse breukplek (scafoid, duim, elleboog, knieschijf): hand en voet blijven gewoon staan.
+func local() -> bool: return InjurySites.has(definition.site)
+
+## Geopereerd: plaat, schroeven of pennen houden het bot vast.
+func operate(hour: float) -> void: reduce(0.97, hour); operated = true
 
 ## Zichtbare scheefstand in graden.
 func tilt(p: LimbProfile) -> float:
@@ -64,7 +71,7 @@ func step(dt: float, day: float, support: float, stress: float, bone_quality: fl
 	var target: float = 1.0 / (1.0 + exp(-(day - mid) / (prm.callus_slope_days * (prm.child_healing if child() else 1.0))))
 	callus = maxf(callus, minf(target, callus + dt * (0.02 if child() else 0.012)))
 	var free: float = definition.instability * (1.0 - support) * pow(1.0 - callus, 2.0) * (0.55 + 0.9 * stress) * (1.0 + 0.25 * load_noise)
-	free = maxf(0.0, free - 0.10)
+	free = maxf(0.0, free * (0.12 if operated else 1.0) - 0.10)
 	var room: float = SimUtil.sat((maxf(definition.dorsal_angulation * 1.12, 26.0 * definition.instability) - dorsal) / maxf(definition.dorsal_angulation, 1.0))
 	var d: float = free * dt / 24.0
 	if child() and callus > 0.6: dorsal *= exp(-dt / 24.0 / prm.child_remodel_days)   # een groeiend bot trekt deels weer recht
@@ -79,6 +86,9 @@ func fragment_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3
 func bone_transform(p: LimbProfile, scale_factor: float = 1.0) -> Transform3D:
 	var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
 	if definition.forward: dv = -dv
+	if local():   # klein stuk: kantelt en wijkt; bij elleboogpunt en knieschijf trekt de spier het los
+		var lb: Basis = Basis(ax.cross(dv).normalized(), deg_to_rad(tilt(p) * scale_factor)); var lc: Vector3 = p.fracture_center; var pull: float = shortening * (1.0 if definition.site in [&"olecranon", &"knieschijf"] else -1.0)
+		return Transform3D(lb, lc - lb * lc + (ax * pull + dv * shift * 0.5) * 0.001 * scale_factor)
 	if not carries():   # het hele bot ernaast houdt de lengte: het stuk draait een beetje om het gewricht
 		var e: Vector3 = p.axis_point(p.t_wrist); var h: Basis = Basis(ax.cross(dv).normalized(), -deg_to_rad(tilt(p) * 0.4 * scale_factor)); return Transform3D(h, e - h * e)
 	# dorsale kanteling: distale fragment draait om de radio-ulnaire as naar dorsaal
@@ -101,10 +111,10 @@ func malalignment() -> float:
 	return SimUtil.sat(dorsal / 25.0 * 0.6 + shortening / 6.0 * 0.3 + radial_dev / 12.0 * 0.1)
 
 func to_dict() -> Dictionary:
-	return {"d": dorsal, "r": radial_dev, "s": shift, "k": shortening, "o": rotation, "c": callus, "red": reduced, "rh": reduction_hour}
+	return {"d": dorsal, "r": radial_dev, "s": shift, "k": shortening, "o": rotation, "c": callus, "red": reduced, "op": operated, "rh": reduction_hour}
 
 func load_dict(d: Dictionary) -> void:
-	dorsal = d["d"]; radial_dev = d["r"]; shift = d["s"]; shortening = d["k"]; rotation = d["o"]; callus = d["c"]; reduced = d["red"]; reduction_hour = d["rh"]
+	dorsal = d["d"]; radial_dev = d["r"]; shift = d["s"]; shortening = d["k"]; rotation = d["o"]; callus = d["c"]; reduced = d["red"]; operated = d.get("op", false); reduction_hour = d["rh"]
 
 func copy() -> FractureSystem:
 	var f: FractureSystem = FractureSystem.from_definition(definition); f.load_dict(to_dict()); return f

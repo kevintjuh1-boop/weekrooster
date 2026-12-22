@@ -17,7 +17,7 @@ var _sources: Dictionary = {}
 func _ready() -> void:
 	vp = SubViewport.new(); vp.size = SIZE; vp.own_world_3d = true; vp.use_hdr_2d = true; vp.transparent_bg = false; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.msaa_3d = Viewport.MSAA_4X; vp.positional_shadow_atlas_size = 0
 	add_child(vp)
-	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = HEIGHT_M; cam.near = 0.2; cam.far = 0.8
+	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = HEIGHT_M; cam.near = 0.1; cam.far = 1.8
 	var e: Environment = Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; cam.environment = e
 	vp.add_child(cam); root = Node3D.new(); vp.add_child(root)
 
@@ -53,24 +53,26 @@ func _child_bone(ms: Array[ShaderMaterial], mesh: Mesh, p: LimbProfile, n: Strin
 
 ## Hoogte van het beeldveld in meters.
 static func height(p: LimbProfile) -> float:
+	if p.site != &"": return InjurySites.ALL[p.site]["foto"]
 	return HEIGHT_M if not p.shaft else HEIGHT_SHIN if p.leg else 0.205
 
 ## Verschuiving van het midden van de foto ten opzichte van de breuk, langs de botas.
 static func offset(p: LimbProfile) -> float:
+	if p.site != &"": return 0.0
 	return 0.022 if not p.shaft else 0.0 if p.leg else 0.02
 
 ## Bouwt de scene voor de huidige toestand.
 func _build(s: PatientState, view: String = "") -> void:
 	for c: Node in root.get_children():
 		root.remove_child(c); c.free()
-	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var fb: Transform3D = s.fracture.bone_transform(p); var cut: Dictionary = BoneCutter.pieces(s.case_def.model, src, p, s.case_def.fracture); var q: float = float(s.traits.get("bone_quality", 0.5))
+	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var fb: Transform3D = s.fracture.bone_transform(p); var cut: Dictionary = {} if s.occult() else BoneCutter.pieces(s.case_def.model, src, p, s.case_def.fracture); var joint: bool = InjurySites.near_joint(p.site); var up: Transform3D = _upper(p, joint and view == "LAT" and not p.leg, s.summary.rigid_present); var q: float = float(s.traits.get("bone_quality", 0.5))
 	var expo: float = clampf(0.0195 / p.radius[p.cell(int(p.t_row(p.t_fracture)), p.na / 4)], 0.58, 0.9) if p.leg else 1.0   # belichting past zich aan de dikte van het been aan
 	for n: String in p.bone_map:
 		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
 			continue
-		var t: Transform3D = Transform3D.IDENTITY if n in p.fixed_bones else f
-		var long: bool = n.begins_with("radius") or n == "ulna" or n.begins_with("fibula") or n == "tibia"; var small: bool = n.begins_with("falanx") or n.begins_with("teen")
-		var cortex: float = 0.0032 if n == "tibia" else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
+		var t: Transform3D = up if n in ["humerus", "femur"] else Transform3D.IDENTITY if n in p.fixed_bones else f
+		var long: bool = n.begins_with("radius") or n == "ulna" or n.begins_with("fibula") or n in ["tibia", "femur", "humerus"]; var small: bool = n.begins_with("falanx") or n.begins_with("teen")
+		var cortex: float = 0.0032 if n in ["tibia", "femur"] else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
 		var w: float = 0.22 if p.leg and view != "LAT" and (n.begins_with("teen") or n.begins_with("metatars") or n.begins_with("voetwortel")) else 0.55 if p.leg and view != "LAT" and n == "hielbeen" else 1.0
 		w *= expo   # voorvoet ligt van voren in elkaars verlengde: minder zwaar, zoals bij een gerichte opname
 		var ms: Array[ShaderMaterial] = [_mat(Vector3(0, w, 0), 0.0, 0.0), _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), cortex * lerpf(0.8, 1.05, q), 0.13)]
@@ -78,11 +80,14 @@ func _build(s: PatientState, view: String = "") -> void:
 		var inner: Material = _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), 0.0, 0.13)
 		if cut.has(n):
 			for x: BoneCutter.Piece in cut[n]:
-				var pt: Transform3D = fb * x.extra if x.moves else x.extra; _add(x.mesh, pt, ms[0]); _add(x.mesh, pt, ms[1], inner)
+				var pt: Transform3D = fb * x.extra if x.moves else x.extra; if n == "humerus": pt = up * pt
+				_add(x.mesh, pt, ms[0]); _add(x.mesh, pt, ms[1], inner)
 		else: _add(src[n], t, ms[0]); _add(src[n], t, ms[1], inner)
 	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
 	var sk: ShaderMaterial = _mat(Vector3(0.5 if p.leg and (view != "LAT" or p.shaft) else 1.0, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
+	if joint: sk.set_shader_parameter("t_min", 0.0); sk.set_shader_parameter("upper", Projection(up)); sk.set_shader_parameter("upper_on", 1.0); sk.set_shader_parameter("keep", Vector4(p.joint.x, p.joint.y, p.joint.z, 0.20))
 	_add(src["lichaam"], Transform3D.IDENTITY, sk)
+	if s.fracture.operated: _implants(s, src, fb)
 	# callus: diffuse wolk rond de breuk, eerst toenemend, later compacter
 	var cal: float = s.fracture.callus
 	if cal > 0.12 and s.fracture.is_fracture():
@@ -108,6 +113,19 @@ func _build(s: PatientState, view: String = "") -> void:
 				_add(inner.mesh, Transform3D.IDENTITY, m2)
 		v.free()
 
+## Bovenarm of bovenbeen zoals dat staat: gestrekt, haaks voor de foto van opzij, of in de stand van het lange gips.
+func _upper(p: LimbProfile, bent: bool, fixed: bool) -> Transform3D:
+	if not (bent or p.long and fixed): return Transform3D.IDENTITY
+	return Transform3D(p.upper, p.joint - p.upper * p.joint)
+
+func _implants(s: PatientState, src: Dictionary, _fb: Transform3D) -> void:
+	var p: LimbProfile = s.profile; var m: Material = _mat(Vector3(0, 5.0, 0)); var ax: Vector3 = p.fracture_axes["axis"]; var side: Vector3 = p.fracture_axes["dorsal"]; var at: Array[Vector3] = [p.fracture_center]; var r: float = 0.007 if not p.leg else 0.012
+	if p.shaft: at.assign(_break_points(src, p, s.case_def.fracture))
+	if p.site == &"knieschijf": r = 0.008; side = p.dorsal
+	elif p.site == &"olecranon": r = 0.008; side = -p.radial
+	for i: int in at.size():
+		for x: Array in Implants.parts(p.site, at[i], ax, side, r * (0.55 if p.leg and (i == 1 or not p.shaft) and p.site == &"" else 1.0), p.leg): _add(x[0], x[1], m)
+
 ## Hartpunt van elk gebroken bot in de schacht: daar groeit het nieuwe bot.
 func _break_points(src: Dictionary, p: LimbProfile, d: FractureDefinition) -> Array[Vector3]:
 	var r: Array[Vector3] = []; var ax: Vector3 = p.fracture_axes["axis"]; var x: float = p.fracture_center.dot(ax)
@@ -122,18 +140,22 @@ func _break_points(src: Dictionary, p: LimbProfile, d: FractureDefinition) -> Ar
 ## Neemt een beeld op en voegt het toe aan het dossier. wobble = positioneringsfout (graden).
 func acquire(s: PatientState, view: String, wobble: float = 0.0) -> Dictionary:
 	_build(s, view)
-	var p: LimbProfile = s.profile; var ax: Vector3 = p.fracture_axes["axis"]; var dv: Vector3 = p.fracture_axes["dorsal"]; var rv: Vector3 = p.fracture_axes["radial"]
+	var p: LimbProfile = s.profile; var va: Dictionary = p.fracture_axes if p.site == &"" else p.view_axes; var ax: Vector3 = va["axis"]; var dv: Vector3 = va["dorsal"]; var rv: Vector3 = va["radial"]
 	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
 	if p.leg: from = (rv + dv * 0.27).normalized() if view == "PA" else dv if view == "LAT" else (rv + dv * 0.8).normalized()   # van voren met de voet iets naar binnen gedraaid: het kuitbeen komt vrij
+	if InjurySites.near_joint(p.site) and not p.leg:   # elleboog: van opzij haaks gebogen, van voren gestrekt
+		var straight: Vector3 = p.upper_axis.cross(dv).normalized(); if straight.dot(rv) < 0.0: straight = -straight
+		if p.long and s.summary.rigid_present: straight = (rv - ax * 0.9).normalized()   # in een haaks gips kan de arm niet recht: schuin van voren
+		from = dv if view == "LAT" else straight if view == "PA" else (straight + dv * 0.8).normalized()
 	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = p.fracture_center + ax * offset(p); cam.size = height(p)
-	cam.global_transform = Transform3D(Basis(), c + from * 0.5).looking_at(c, -ax if p.leg else ax)
+	cam.global_transform = Transform3D(Basis(), c + from * 0.9).looking_at(c, -ax if p.leg else ax)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var img: Image = vp.get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	img.convert(Image.FORMAT_RGBH)
-	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "hour": s.hours, "cast": s.summary.rigid_present, "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
+	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "hour": s.hours, "cast": s.summary.rigid_present, "verborgen": s.occult(), "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
 	img.save_exr(r["file"])
 	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s (simulatiebeeld)." % view_name(view, s.profile.leg).to_lower(), {"view": view})
 	return r

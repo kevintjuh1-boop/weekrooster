@@ -36,7 +36,7 @@ static func tint_of(m: StringName) -> Color:
 	return Color(0.34, 0.45, 0.55) if m == &"patient_ria" else Color(0.44, 0.30, 0.36) if m == &"patient_els" else Color.WHITE
 
 func setup(s: PatientState) -> void:
-	state = s; cloth_tint = tint_of(s.case_def.model)
+	state = s; cloth_tint = tint_of(s.case_def.model); outfit = Wardrobe.of(s)
 	load_model(s.case_def.model)
 	skin = (meshes["lichaam"] as MeshInstance3D).material_override
 	_skin_ranges(); var p: LimbProfile = s.profile
@@ -52,7 +52,7 @@ func setup(s: PatientState) -> void:
 
 func _skin_ranges() -> void:
 	var p: LimbProfile = state.profile
-	for kv: Array in [["limb_span", p.limb_span], ["t_wrist", p.t_wrist], ["t_end", p.t_mcp], ["t0", p.t0], ["leg", 1.0 if p.leg else 0.0], ["t_break", p.t_fracture if p.shaft else -1.0], ["seg_t", Vector4(p.seg_t[0], p.seg_t[1], p.seg_t[2], p.seg_t[3])]]:
+	for kv: Array in [["limb_span", p.limb_span], ["t_wrist", p.t_wrist], ["t_end", p.t_mcp], ["t0", p.t0], ["leg", 1.0 if p.leg else 0.0], ["t_break", p.t_fracture if p.shaft or InjurySites.near_joint(p.site) else -1.0], ["seg_t", Vector4(p.seg_t[0], p.seg_t[1], p.seg_t[2], p.seg_t[3])]]:
 		skin.set_shader_parameter(kv[0], kv[1])
 
 ## Na een wissel tussen kort en lang gips: andere maten en de vaste stand van elleboog of knie.
@@ -93,13 +93,12 @@ func _setup_bones() -> void:
 			mi.visible = false; mi.queue_free(); continue
 		if cut.has(n):
 			for x: BoneCutter.Piece in cut[n]:
-				var pc: MeshInstance3D = MeshInstance3D.new(); pc.mesh = x.mesh; pc.visible = mi.visible; pc.set_surface_override_material(0, bm); limb.add_child(pc); bones["%s#%d" % [n, bones.size()]] = pc
+				var pc: MeshInstance3D = MeshInstance3D.new(); pc.mesh = x.mesh; pc.visible = mi.visible; pc.set_surface_override_material(0, bm); (limb if state.profile.bone_map[n] == state.profile.bone_name else _holder(holders, state.profile.bone_map[n])).add_child(pc); bones["%s#%d" % [n, bones.size()]] = pc
 				if x.mesh.get_surface_count() > 1: pc.set_surface_override_material(1, marrow)
 				_broken.append([pc, x])
 			mi.visible = false; mi.queue_free(); meshes.erase(n); continue
 		var bn: String = state.profile.bone_map[n]
-		if not holders.has(bn):
-			holders[bn] = _attach(bn, "Bot_" + bn.replace(".", "_"))
+		_holder(holders, bn)
 		mi.get_parent().remove_child(mi); mi.owner = null; (holders[bn] as Node3D).add_child(mi); mi.transform = Transform3D.IDENTITY; mi.skeleton = NodePath()
 		mi.material_override = mus if n.begins_with("spieren") else null
 		if not n.begins_with("spieren"):
@@ -109,6 +108,10 @@ func _setup_bones() -> void:
 		bones[n] = mi
 	var sp: String = "spieren_onderbeen" if state.profile.leg else "spieren_onderarm"; bones[sp] = meshes[sp]; (meshes[sp] as MeshInstance3D).material_override = mus
 	(meshes["skelet"] as MeshInstance3D).material_override = bm
+
+func _holder(h: Dictionary, bn: String) -> Node3D:
+	if not h.has(bn): h[bn] = _attach(bn, "Bot_" + bn.replace(".", "_"))
+	return h[bn]
 
 var _bend_k: float = 0.55              ## deel van de scheefstand dat in de huid zichtbaar is
 
@@ -283,7 +286,7 @@ func react(p: float) -> void:
 	pain_flash = maxf(pain_flash, p)
 
 func sync_state(now: bool = true) -> void:
-	set_morph("zwelling", clampf(state.edema, 0.0, 1.3) * (0.3 if state.profile.shaft else 1.0)); skin.set_shader_parameter("shaft_swell", clampf(state.edema, 0.0, 1.3) * (0.0075 if state.profile.leg else 0.0048) if state.profile.shaft else 0.0)
+	set_morph("zwelling", clampf(state.edema, 0.0, 1.3) * (0.3 if state.profile.shaft else 0.12 if InjurySites.near_joint(state.profile.site) else 0.6 if state.profile.site != &"" else 1.0)); skin.set_shader_parameter("shaft_swell", clampf(state.edema, 0.0, 1.3) * (0.0075 if state.profile.leg else 0.0048) if state.profile.shaft or InjurySites.near_joint(state.profile.site) else 0.0)
 	for z: int in 20:   # de huidkaart in de shader kent alleen onderarm/onderbeen en hand/voet
 		var st: int = state.skin_stage[z]
 		_zone_img.set_pixel(z % 4, z / 4, Color(clampf(st * 0.33, 0.0, 1.0), 1.0 if st >= 3 else 0.0, clampf(state.macerat * 1.3, 0.0, 1.0), state.zone_pressure[z]))
@@ -346,6 +349,7 @@ func _update_walker() -> void:
 	if _walker != null: _walker.queue_free(); _walker = null
 	if state.profile.leg and state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"):
 		_walker = WalkerView.build(state.profile, cast_view); limb.add_child(_walker)
+	elif state.profile.leg and state.cast.state.sole: _walker = WalkerView.build(state.profile, cast_view, true); limb.add_child(_walker)
 
 ## Krukken tonen als de patient ze heeft (eigen of geleend).
 func update_crutches() -> void:
@@ -371,13 +375,31 @@ func _hold_crutches(delta: float) -> void:
 		return
 	grip = move_toward(grip, grip_goal, delta / 0.7); var k: float = smoothstep(0.0, 1.0, grip); var h: float = grip_height()
 	for i: int in 2:
-		var x: float = 1.0 if i == 0 else -1.0; var s: String = "L" if i == 0 else "R"; var tip: Vector3 = Vector3(x * lerpf(0.36, 0.34, k), 0.0, lerpf(0.02, 0.24, k)); var hand: Vector3 = Vector3(x * lerpf(0.36, 0.29, k), h, lerpf(0.02, 0.14, k))
-		crutches.place(i, tip, tip + (hand - tip).normalized() * h); _hand_to(s, crutches.top[i].position, k)
+		var x: float = 1.0 if i == 0 else -1.0; var tip: Vector3 = Vector3(x * lerpf(0.36, 0.31, k), 0.0, lerpf(0.02, 0.20, k)); var hand: Vector3 = Vector3(x * lerpf(0.36, 0.265, k), h, lerpf(0.02, 0.055, k))
+		crutches.place(i, tip, tip + (hand - tip).normalized() * h); _hand_to(i, k)
 
-func _hand_to(s: String, g: Vector3, k: float) -> void:
-	var x: float = 1.0 if s == "L" else -1.0; var sh: Vector3 = pose.pos("upperarm01." + s); var hang: Vector3 = Vector3(sh.x + x * 0.05, wrist_height(), sh.z + 0.04)
-	for n: String in ["upperarm01.", "lowerarm01."]: skeleton.set_bone_pose_rotation(pose.b(n + s), skeleton.get_bone_rest(pose.b(n + s)).basis.get_rotation_quaternion())
-	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, hang.lerp(g + Vector3(x * 0.012, 0.045, -0.045), k), sh + Vector3(x * 0.25, -0.35, -0.6)); relax_fingers(s, lerpf(0.3, 1.05, k))
+## Hand op de greep van kruk i: de palm rust erop, de knokkels wijzen naar voren, de vingers sluiten eromheen en de onderarm loopt door de manchet.
+func _hand_to(i: int, k: float) -> void:
+	var s: String = "L" if i == 0 else "R"; var x: float = 1.0 if i == 0 else -1.0; var ids: Array[int] = [pose.b("upperarm01." + s), pose.b("lowerarm01." + s), pose.b("lowerarm02." + s), pose.b("wrist." + s)]
+	for q: int in ids: skeleton.set_bone_pose_rotation(q, skeleton.get_bone_rest(q).basis.get_rotation_quaternion())
+	var sh: Vector3 = pose.pos("upperarm01." + s); var fw: Vector3 = crutches.top[i].basis.z; var low_: Array[Quaternion] = []
+	if k < 1.0:   # hangende arm
+		pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, Vector3(sh.x + x * 0.05, wrist_height(), sh.z + 0.04), sh + Vector3(x * 0.25, -0.35, -0.6))
+		for q: int in ids: low_.append(skeleton.get_bone_pose_rotation(q)); skeleton.set_bone_pose_rotation(q, skeleton.get_bone_rest(q).basis.get_rotation_quaternion())
+	var pr: Callable = pose.rest_pos; var len_h: float = ((pr.call("finger3-1." + s) as Vector3) - (pr.call("wrist." + s) as Vector3)).length(); var row: Vector3 = (pr.call("finger2-1." + s) as Vector3) - (pr.call("finger5-1." + s) as Vector3)
+	var dir: Vector3 = (Vector3(x * 0.38, -1.0, 0.10)).normalized(); dir = (dir - fw * dir.dot(fw) * 0.6).normalized(); var back: Vector3 = fw.cross(dir).normalized() * x   # handrug: naar buiten en boven
+	if back.x * x < 0.0: back = -back
+	var goal: Vector3 = crutches.handle(i) - dir * len_h * 0.78 + back * 0.031
+	pose.two_bone("upperarm01." + s, "lowerarm01." + s, "wrist." + s, goal, sh + Vector3(x * 0.16, -0.5, -0.9))
+	pose.twist("lowerarm02." + s, "wrist." + s, row, fw); pose.aim("wrist." + s, "finger3-1." + s, dir); pose.twist("wrist." + s, "finger3-1." + s, row, fw)
+	crutches.follow(i, pose.pos("wrist." + s), pose.pos("lowerarm01." + s))
+	if k < 1.0:
+		for q: int in 4: skeleton.set_bone_pose_rotation(ids[q], low_[q].slerp(skeleton.get_bone_pose_rotation(ids[q]), k))
+	relax_fingers(s, 0.3)
+	for f: int in range(2, 6):   # om de greep heen: eerst de knokkel, dan de twee kootjes erachter
+		pose.curl("finger%d" % f, s, lerpf(0.3, 0.95, k), finger_axis(s)); pose.curl("finger%d" % f, s, lerpf(0.3, 1.30, k), finger_axis(s), 2)
+	pose.curl("finger1", s, 0.35 * k, finger_axis(s), 2)
+	if k > 0.5: pose.aim("finger1-2." + s, "finger1-3." + s, Vector3(-x * 0.80, -0.62, 0.35).normalized())   # duim eroverheen
 
 func _gait() -> void:
 	if not state.profile.leg: super(); return
@@ -400,7 +422,7 @@ func _gait() -> void:
 			pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, Vector3(an.x, an.y + 0.10, an.z + 0.12 + cr.x * 0.35), hip + Vector3(x * 0.05, -0.4, 1.0))
 			if state.profile.long: _fixed_knee(Vector3(x * 0.04, -1.0, 0.40 + cr.x * 0.25))
 			_bend_joint("foot." + s)
-		var tip: Vector3 = Vector3(x * 0.33, cr.y, cr.x); crutches.place(i, tip, tip + (Vector3(x * 0.28, h, 0.10 + cr.x * 0.12) - tip).normalized() * h); _hand_to(s, crutches.top[i].position, 1.0)
+		var tip: Vector3 = Vector3(x * 0.33, cr.y, cr.x); crutches.place(i, tip, tip + (Vector3(x * 0.265, h, 0.03 + cr.x * 0.16) - tip).normalized() * h); _hand_to(i, 1.0)
 
 ## Bij het vertrek pakken de handen de greep waar de kruk op dat moment echt is.
 func _walk(delta: float) -> void:
@@ -408,7 +430,7 @@ func _walk(delta: float) -> void:
 	if crutches == null or not walking(): return
 	grip = move_toward(grip, 1.0, delta / 0.4)
 	if _start < 1.0:
-		for i: int in 2: _hand_to("L" if i == 0 else "R", crutches.top[i].position, smoothstep(0.0, 1.0, grip))
+		for i: int in 2: _hand_to(i, smoothstep(0.0, 1.0, grip))
 
 ## Zonder krukken: hinken, met een korte stap op het zere been.
 func _limp() -> void:

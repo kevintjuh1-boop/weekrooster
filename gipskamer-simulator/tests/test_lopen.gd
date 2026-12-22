@@ -29,7 +29,7 @@ func _initialize() -> void:
 			else:
 				for i: int in 2:
 					now.append(a.crutches.top[i].global_position); now.append(a.crutches.low[i].global_position)
-					if f > 100 and (there < 0 or f < there + 65): hold = maxf(hold, (a.skeleton.global_transform * a.pose.pos("wrist." + ("L" if i == 0 else "R"))).distance_to(a.crutches.top[i].global_position))
+					if f > 100 and (there < 0 or f < there + 65): hold = maxf(hold, (a.skeleton.global_transform * ((a.pose.pos("wrist." + ("L" if i == 0 else "R")) + a.pose.pos("finger3-1." + ("L" if i == 0 else "R"))) * 0.5)).distance_to(a.crutches.global_transform * a.crutches.handle(i)))
 			if prev.size() == now.size():
 				var v: Array[Vector3] = []
 				for i: int in now.size(): v.append((now[i] - prev[i]) / dt)
@@ -41,6 +41,6 @@ func _initialize() -> void:
 			prev = now
 		ok(worst < 0.012, "%s met %s: grootste schok %.1f mm (beeld %d)" % [k[0], k[1], worst * 1000.0, when])
 		if sl != null: ok(slip < 0.02, "%s: doek blijft bij de arm (%.1f mm)" % [k[1], slip * 1000.0])
-		else: ok(hold < 0.11, "%s: handen blijven aan de greep (%.0f mm)" % [k[0], hold * 1000.0])
+		else: ok(hold < 0.06, "%s: handen blijven aan de greep (%.0f mm)" % [k[0], hold * 1000.0])
 		a.free()
 	print("lopen: %s" % ("GESLAAGD" if bad == 0 else "MISLUKT")); quit(mini(bad, 1))

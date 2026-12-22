@@ -62,4 +62,14 @@ for i in range(n_):
 h = blur(acc, 1.1) * 2.2 + .8 * blur(acc, 9) + .16 * pn(10, 18); save("watten", h, .86 + .14 * blur(acc, 1.5), 40, .45)
 # schuimband met badstoflus (draagband)
 h = blur(rng.normal(size=(N, N)), 2.6); h = h / h.std() * .4 + .25 * pn(40, 19); save("schuim", h, .85 + .1 * h, 24, .35)
+# krukken: geborsteld aluminium (strepen in de lengte) en fijne korrel voor kunststof, greep en rubber
+rng = np.random.default_rng(23); ln = fft2(rng.normal(size=(N, N))); f_ = fftfreq(N); fy, fx = np.meshgrid(f_, f_, indexing="ij"); ln = np.real(ifft2(ln * np.exp(-2 * (np.pi * .7 * fx) ** 2 - 2 * (np.pi * 90 * fy) ** 2))); save("geborsteld", ln / ln.std() * .4, .5 + 0 * X, 36, .05)
+gr = blur(rng.normal(size=(N, N)), 3.2); gr = np.tanh(gr / gr.std() * 1.4); save("korrel", gr * .5, .5 + 0 * X, 24, .10)
+# katoen (mitella): plat weefsel met onregelmatige draden; canvas (sling): dichter en grover
+def weave(n, sl, seed, fuzz):
+    u, v = X * n + pn(7, seed) * .16, Y * n + pn(7, seed + 1) * .16; du, dv = wrap(u), wrap(v); ck = np.where((np.round(u) + np.round(v)) % 2 == 0, 1., -1.)
+    a = np.sqrt(np.clip(1 - (du / .5) ** 2, 0, 1)) * (1 + .22 * pn(n, seed + 2, 1, .1)) + sl * ck * np.cos(np.pi * dv); b = np.sqrt(np.clip(1 - (dv / .5) ** 2, 0, 1)) * (1 + .22 * pn(n, seed + 3, .1, 1)) - sl * ck * np.cos(np.pi * du)
+    return np.maximum(a, b) + fuzz * pn(150, seed + 4), .5 + .5 * np.where(a > b, 1., .55)
+h, m = weave(40, .45, 30, .10); save("katoen", blur(h, 1.0) - .8, blur(m, 1.), 24, .20)
+h, m = weave(26, .5, 40, .06); save("canvas", blur(h, 1.2) - .8, blur(m, 1.), 24, .32)
 print("texturen klaar")

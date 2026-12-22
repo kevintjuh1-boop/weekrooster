@@ -20,9 +20,10 @@ static var _order: PackedStringArray = PackedStringArray()
 ## Alle gebroken botten van deze patient: naam van het gave bot -> stukken.
 static func pieces(model: StringName, meshes: Dictionary, p: LimbProfile, d: FractureDefinition) -> Dictionary:
 	if d.kind != "breuk" or d.shape == "": return {}
-	var key: String = "%s/%s/%s/%.3f/%.2f/%.2f/%s%s%s%s/%d" % [model, d.site, d.shape, d.level, d.slope, d.slope_dir, d.both, d.tip, d.forward, d.intra_articular, d.cut_seed]
+	var key: String = "%s/%s/%s/%.3f/%.2f/%.2f/%s%s%s%s/%d/%s" % [model, d.site, d.shape, d.level, d.slope, d.slope_dir, d.both, d.tip, d.forward, d.intra_articular, d.cut_seed, d.extra]
 	if _cache.has(key): return _cache[key]
 	var r: Dictionary = {}; var shaft: bool = d.site == &"schacht"; var ax: Vector3 = p.fracture_axes["axis"]; var x0: float = p.fracture_center.dot(ax)
+	if InjurySites.has(d.site): _site(r, meshes, p, d, d.site, d.shape); _keep(key, r); return r
 	var main: String = ("tibia" if p.leg else "radius_gaaf" if d.both else "ulna") if shaft else "fibula_gaaf" if p.leg else "radius_gaaf"
 	if meshes.has(main): r[main] = _break(meshes[main], p, d, x0, d.shape, d.cut_seed)
 	if shaft and d.both:   # het tweede bot breekt een stukje hoger of lager, met een eigen vlak
@@ -31,9 +32,21 @@ static func pieces(model: StringName, meshes: Dictionary, p: LimbProfile, d: Fra
 	if d.tip and not shaft:
 		var side: String = "tibia" if p.leg else "ulna"
 		if meshes.has(side): r[side] = _tip(meshes[side], p, d)
+	if d.extra != &"": _site(r, meshes, p, d, d.extra, "dwars")
+	_keep(key, r); return r
+
+static func _keep(key: String, r: Dictionary) -> void:
 	_cache[key] = r; _order.append(key)
 	if _order.size() > 10: _cache.erase(_order[0]); _order.remove_at(0)
-	return r
+
+## Breuk in een los botje of bij elleboog of knie. Een tweede breuk (extra) blijft op zijn plek staan.
+static func _site(r: Dictionary, meshes: Dictionary, p: LimbProfile, d: FractureDefinition, site: StringName, shape: String) -> void:
+	var n: String = InjurySites.ALL[site]["bot"]
+	if not meshes.has(n) or r.has(n): return
+	var f: InjurySites.Frame = InjurySites.frame(p, site); var t: Array[Piece] = _break(meshes[n], p, d, f.center.dot(f.axes["axis"]), shape, d.cut_seed + (0 if site == d.site else 31), f.axes)
+	if site != d.site:
+		for x: Piece in t: x.moves = false
+	r[n] = t
 
 static func _soup(m: Mesh) -> Soup:
 	var s: Soup = Soup.new(); var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -68,8 +81,9 @@ static func _rough(y: float, z: float, s: int, amp: float) -> float:
 	var a: float = float(s % 97) * 0.37; var b: float = float(s % 53) * 0.61
 	return amp * (0.5 * sin(y * 900.0 + a) * cos(z * 760.0 + b) + 0.32 * sin((y + z) * 1900.0 + b) + 0.22 * sin((y * 0.7 - z) * 3300.0 + a))
 
-static func _break(mesh: Mesh, p: LimbProfile, d: FractureDefinition, x0: float, shape: String, s: int) -> Array[Piece]:
-	var ax: Vector3 = p.fracture_axes["axis"]; var u: Vector3 = p.fracture_axes["dorsal"]; u = (u - ax * u.dot(ax)).normalized(); var w: Vector3 = ax.cross(u).normalized(); var sp: Soup = _soup(mesh)
+static func _break(mesh: Mesh, p: LimbProfile, d: FractureDefinition, x0: float, shape: String, s: int, axes: Dictionary = {}) -> Array[Piece]:
+	if axes.is_empty(): axes = p.fracture_axes
+	var ax: Vector3 = axes["axis"]; var u: Vector3 = axes["dorsal"]; u = (u - ax * u.dot(ax)).normalized(); var w: Vector3 = ax.cross(u).normalized(); var sp: Soup = _soup(mesh)
 	var m: Vector4 = _middle(sp, ax, x0); var c: Vector3 = Vector3(m.x, m.y, m.z); var r0: float = m.w; var phi: float = d.slope_dir + (0.6 if s != d.cut_seed else 0.0); var cy: float = cos(phi); var cz: float = sin(phi); var tn: float = tan(deg_to_rad(d.slope)); var amp: float = minf(0.0007, r0 * 0.09)
 	var h: Callable = func(y: float, z: float) -> float: return _rough(y, z, s, amp)
 	var reach: float = 0.002

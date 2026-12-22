@@ -9,6 +9,13 @@ const LEG: Array[Array] = [
 	["vingeroefeningen", "teenoefeningen"], ["wijsvinger", "tweede teen"], ["middelvinger", "middelste teen"], ["ringvinger", "vierde teen"], ["pink", "kleine teen"], ["vingers", "tenen"], ["duimkant", "buitenkant"], ["duim", "grote teen"], ["knokkels", "tenen"],
 	["pols(?=beweging|kneuzing|verstuiking|breuk|brace)", "enkel"], ["pols", "enkel"], ["(de|een|De|Een) onderarm", "$1~onderbeen"], ["onderarm", "onderbeen"], ["elleboog", "knie"],
 	["(de|deze|die|De|Deze|Die) arm", "$1~been"], ["arm", "been"], ["hand", "voet"]]
+const SITE_HELP: Dictionary = {
+	&"scafoid": "Kijk naar het kleine botje aan de duimkant, net voorbij de pols. Het heeft de vorm van een bootje. Zoek een dunne donkere lijn door het midden. Let op: een verse breuk is hier vaak nog niet te zien. Doet het pijn in het kuiltje bij de duim, dan zegt een schone foto dus niet alles.",
+	&"duim": "Volg de duim van de top naar beneden. Het langste botje onderaan, vlak voor de pols, is hier belangrijk. Loopt de witte rand door, en staat het botje recht op zijn gewricht?",
+	&"olecranon": "Van opzij zie je de elleboog het best. De haak van de ellepijp pakt om de bovenarm heen. Zoek een donkere spleet in die haak en kijk of het puntje omhoog is getrokken.",
+	&"radiuskop": "Kijk naar het ronde kopje boven aan het spaakbeen, tegen de bovenarm aan. Zoek een dunne lijn of een klein trapje in de rand. Zo'n breukje is makkelijk te missen.",
+	&"bovenarm": "Kijk vlak boven de elleboog, waar het bovenarmbot breed en dun wordt. Zoek van opzij een lijn of een knikje in de rand.",
+	&"knieschijf": "De knieschijf ligt van voren over het bovenbeen heen en is dus wat vager. Van opzij ligt hij vrij. Zoek een donkere dwarse spleet en kijk of de twee helften nog tegen elkaar liggen."}
 static var _re: Array = []
 
 static func fit(t: String, leg: bool) -> String:
@@ -26,12 +33,17 @@ static func fit(t: String, leg: bool) -> String:
 
 ## Zit het letsel midden in de onderarm of het onderbeen, dan heet de zere plek ook zo (na fit).
 static func place(t: String, p: LimbProfile) -> String:
+	if p.site != &"":
+		var z: Dictionary = InjurySites.ALL[p.site]; var w: String = z["waar"]; var k: String = z["plek"]
+		for x: Array in ([["aan de buitenkant van mijn enkel", w], ["mijn enkel", "mijn knie"], ["de enkel", k], ["De enkel", "De knie"], ["enkelbreuk", "kniebreuk"]] if p.leg else [["net boven mijn pols", w], ["bij mijn pols", w], ["vlak boven de pols", "bij " + k]] + ([["mijn pols", "mijn elleboog"], ["de pols", k], ["De pols", "De elleboog"]] if InjurySites.near_joint(p.site) else [])): t = t.replace(x[0], x[1])
+		return t
 	if not p.shaft: return t
 	for x: Array in ([["aan de buitenkant van mijn enkel", "midden op mijn scheenbeen"], ["de enkel", "het onderbeen"], ["De enkel", "Het onderbeen"], ["mijn enkel", "mijn onderbeen"], ["enkelbreuk", "onderbeenbreuk"]] if p.leg else [["net boven mijn pols", "midden op mijn onderarm"], ["bij mijn pols", "midden op mijn onderarm"], ["bij de pols", "in mijn onderarm"], ["vlak boven de pols", "midden in de onderarm"], ["de pols", "de onderarm"], ["De pols", "De onderarm"], ["mijn pols", "mijn onderarm"]]): t = t.replace(x[0], x[1])
 	return t
 
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
-static func xray_help(view: String, leg: bool, child: bool = false, shaft: bool = false) -> String:
+static func xray_help(view: String, leg: bool, child: bool = false, shaft: bool = false, site: StringName = &"") -> String:
+	if SITE_HELP.has(site): return SITE_HELP[site]
 	if shaft:
 		return {"PA": "Volg elk bot van boven naar beneden, een voor een. ", "LAT": "Van opzij. Hier zie je of een bot naar voren of naar achteren knikt. ", "OBL": "Schuin. Handig als twee botten op de andere foto over elkaar liggen. "}[view] + ("Je ziet het dikke scheenbeen en het smalle kuitbeen. Een breuk loopt recht, schuin of als een kurkentrekker. Kijk of het tweede bot ook gebroken is, vaak een stukje hoger of lager." if leg else "Je ziet twee botten naast elkaar: spaakbeen (duimkant) en ellepijp (pinkkant). Kijk of er één of allebei gebroken zijn, en of ze nog in één lijn staan.")
 	return _xray_help(view, leg) + (" Let op bij een kind: de dunne donkere streep dwars door het botuiteinde is de groeischijf. Die hoort er en is geen breuk." if child else "")

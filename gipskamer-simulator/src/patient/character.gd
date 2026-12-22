@@ -17,6 +17,7 @@ var _head_base: Quaternion
 var _talk: float = 0.0
 var hair_tint: Color = Color.WHITE
 var cloth_tint: Color = Color.WHITE
+var outfit: Dictionary = {}            ## kleding uit Wardrobe; leeg = vast per model
 var sitting: bool = false
 var speed: float = 1.05                ## m/s
 var stride: float = 1.18               ## m per volledige loopcyclus
@@ -70,6 +71,8 @@ func _materials() -> void:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.8; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var hc: Color = _brow_color(); m.albedo_color = Color(hc.r, hc.g, hc.b, 1.0) if n == "wenkbrauwen" else Color(0.5, 0.45, 0.42, 0.8)
 			if n == "wenkbrauwen": m.emission_enabled = true; m.emission_texture = null; m.emission = hc * 0.12; m.albedo_texture = _alpha_only(m.albedo_texture)
+		elif n == "kleding" and model_name != &"handen" and ResourceLoader.exists("res://assets/textures/kleding/%s.png" % model_name):
+			mi.material_override = Wardrobe.material(model_name, _tex(mi), outfit if not outfit.is_empty() else Wardrobe.pick(hash(model_name))); continue
 		elif n == "kleding" or n == "doktersjas":
 			m.albedo_color = cloth_tint if n == "kleding" else m.albedo_color
 			var f: Dictionary = MaterialLibrary.texture_set("fabric")
@@ -208,7 +211,7 @@ func _gait() -> void:
 
 func finger_axis(s: String) -> Vector3:
 	# buigas = van pink- naar wijsvingerknokkel, teken zo gekozen dat positief = naar de handpalm
-	return (pose.rest_pos("finger2-1." + s) - pose.rest_pos("finger5-1." + s)).normalized() * (1.0 if s == "L" else -1.0)
+	return (pose.rest_pos("finger2-1." + s) - pose.rest_pos("finger5-1." + s)).normalized() * (-1.0 if s == "L" else 1.0)
 
 func relax_fingers(s: String, a: float) -> void:
 	for f: int in range(2, 6):

@@ -8,7 +8,7 @@ signal message(text: String)
 signal speech(text: String, seconds: float)
 signal changed
 
-enum Tool { EXAM, TRICOT, WRAP, SPLINT, MOLD, FOLD, TRIM, SAW, SPREAD, REMOVE, AID, BRACE, THUMB }
+enum Tool { EXAM, TRICOT, WRAP, SPLINT, MOLD, FOLD, TRIM, SAW, SPREAD, REMOVE, AID, BRACE, THUMB, SOLE }
 const EXAMS: PackedStringArray = ["Inspectie", "Palpatie", "Capillaire refill", "Kleur en temperatuur", "Sensibiliteit", "Motoriek", "Passief strekken", "Gewrichtsfunctie", "Pijnscore"]
 const HINTS: Dictionary = {
 	Tool.EXAM: "Klik op de plek die je wilt onderzoeken. Bij doorbloeding: vingertop indrukken, vasthouden en loslaten.",
@@ -22,6 +22,7 @@ const HINTS: Dictionary = {
 	Tool.SAW: "Houd ingedrukt en trek de zaag in de lengte over het gips.",
 	Tool.SPREAD: "Sleep opzij om de gezaagde spleet met de spreider te openen.",
 	Tool.REMOVE: "Klik om het verband te verwijderen. Hard gips moet eerst aan twee kanten open.",
+	Tool.SOLE: "Klik onder de voet om de loopzool vast te zetten.",
 	Tool.BRACE: "Klik op de pols om hem om te doen.",
 	Tool.AID: "Pak een uiteinde van het hulpmiddel en breng het naar een oplichtende ring."}
 
@@ -42,6 +43,8 @@ var pace: float = 1.0                   ## wikkeltempo (instelling)
 var color: int = 0                      ## kleur van kunststofgips
 var brace_id: StringName = &"brace"
 var plan: StringName = &""              ## gekozen behandeling (TreatmentPlan)
+var with_water: bool = false            ## waterdichte vulling
+var with_sole: bool = false             ## loopzool onder het gips
 var with_thumb: bool = false            ## gekozen vorm: duim mee in het gips
 var roll_left: float = 0.0              ## meters verband op de rol
 var hands: Dictionary = {}
@@ -96,7 +99,7 @@ var covered: float = 0.0                ## deel van het doelgebied dat dik genoe
 var _cover_clock: float = 0.0
 
 func setup(a: PatientActor, s: Session, fx: Sfx) -> void:
-	_seat_z = INF; _yaw = 0.25; _pitch = 0.62; _dist = 0.52; _focus = Vector3.ZERO; actor = a; state = a.state; session = s; sfx = fx; plan = &""; with_thumb = a.state.cast.state.thumb_fixed(); _undo.clear(); _dirty = false
+	_seat_z = INF; _yaw = 0.25; _pitch = 0.62; _dist = 0.52; _focus = Vector3.ZERO; actor = a; state = a.state; session = s; sfx = fx; plan = &""; with_thumb = a.state.cast.state.thumb_fixed(); with_water = a.state.cast.state.waterproof; with_sole = a.state.cast.state.sole; _undo.clear(); _dirty = false
 	if cam == null:
 		cam = Camera3D.new(); cam.fov = 42.0; cam.near = 0.02; add_child(cam)
 		_light = OmniLight3D.new(); _light.omni_range = 1.4; _light.light_energy = 0.22; _light.light_color = Color(1, 0.97, 0.92); _light.shadow_enabled = false; _light.visible = false; add_child(_light)
@@ -266,6 +269,7 @@ func _press() -> void:
 		Tool.REMOVE: _remove()
 		Tool.THUMB: _start_thumb()
 		Tool.BRACE: _put_brace()
+		Tool.SOLE: _put_sole()
 		Tool.AID:
 			if state.profile.leg: _down = true
 			else: _grab_corner()
@@ -330,7 +334,7 @@ func _process(delta: float) -> void:
 		Tool.THUMB: _thumb(delta)
 		Tool.EXAM: _exam_visuals(delta)
 		Tool.AID: _aid(delta)
-		Tool.TRIM, Tool.REMOVE, Tool.SPREAD, Tool.FOLD, Tool.BRACE: _hold_tool()
+		Tool.TRIM, Tool.REMOVE, Tool.SPREAD, Tool.FOLD, Tool.BRACE, Tool.SOLE: _hold_tool()
 	_blanch = move_toward(_blanch, 1.0 if _press_finger >= 0 else 0.0, delta * (8.0 if _press_finger >= 0 else 1.0 / maxf(0.4, _blanch_time)))
 	actor.skin.set_shader_parameter("blanch", _blanch)
 	if _blanch > 0.0:
@@ -365,7 +369,7 @@ func _start_roll() -> void:
 		roll_left = 2.7 if m.kind == MaterialDefinition.Kind.PADDING else 3.6; minutes += 0.4
 		if m.cure_minutes > 0.0: sfx.play("water")
 		else: sfx.play("pakken")
-	_snapshot(); var lim: Vector2 = _wrap_limits(); _stroke = state.cast.begin_stroke(material, width, clampf(h.x, lim.x, lim.y) if assist else h.x, h.y, state.hours, color); _front = true; _edge = false; _dir = 0.0; _still = 0.0; _spin = 0.0; _slide = 0.0
+	_snapshot(); var lim: Vector2 = _wrap_limits(); state.cast.state.waterproof = with_water if material == &"watten" and not state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"watten") else state.cast.state.waterproof; _stroke = state.cast.begin_stroke(material, width, clampf(h.x, lim.x, lim.y) if assist else h.x, h.y, state.hours, color); _front = true; _edge = false; _dir = 0.0; _still = 0.0; _spin = 0.0; _slide = 0.0
 	if m.stiffness > 0.0: _new_rigid = true
 	_grip_in = 0.0; _dirty = true; actor.cast_view.queue_all() if actor.cast_view.nodes.size() > state.cast.state.layers.size() else actor.cast_view._ensure(state.cast.state.layers.size() - 1); roll_view.set_layer_look(material, color, width * 0.01)
 
@@ -500,7 +504,7 @@ func _advance_step() -> void:
 	elif tool == Tool.THUMB and state.cast.state.thumb_fixed(): next = "De duim zit goed."
 	elif tool == Tool.WRAP and GameDatabase.material(material).stiffness > 0.0 and covered >= 0.97: message.emit("Het gips dekt overal. Nog een laag maakt het steviger; anders kun je het nu aandrukken."); return
 	if next == "": return
-	var st: String = TreatmentPlan.next_step(plan, state.cast, with_thumb)
+	var st: String = next_step()
 	if st != "": message.emit("%s Volgende stap: %s." % [next, String(TreatmentPlan.STEP_NAMES[st]).to_lower()]); go_step.call_deferred(st)
 
 ## Andere hand ondersteunt de vingers van de patient.
@@ -586,6 +590,13 @@ func _thumb(delta: float) -> void:
 		var b: Basis = Basis(ax, _thumb_a * 1.6) * Basis(Quaternion(ln, ax)) * Basis.from_scale(sc); _roll.visible = true; _roll.global_transform = Transform3D(b, f[0] + out * rr - b * ab.get_center())
 	var h: HandRig = hands["R"]; var c: Vector3 = f[0] + out * rr + cam.global_basis.x * 0.035 + cam.global_basis.z * 0.02; h.follow = 14.0; h.elbow = _elbow("R"); h.curl_goal = 0.8; h.thumb_goal = 0.5; h.place(c, _reach("R", cam.global_basis.z), -cam.global_basis.z, "palm"); _support_hand()
 
+## Loopzool: een ronde zool onder het harde gips, waarop de patient mag staan.
+func _put_sole() -> void:
+	if not state.profile.leg or state.cast.rigid_mean() <= 0.0: message.emit("Leg eerst het gips om het been aan; daarna zet je de zool eronder."); return
+	if state.cast.state.sole: message.emit("De loopzool zit er al onder."); return
+	_snapshot(); state.cast.state.sole = true; with_sole = true; _dirty = true; actor._update_walker(); sfx.play("klittenband"); minutes += 2.0; state.cast.revision += 1
+	message.emit("De loopzool zit vast. Leg uit dat staan pas mag als het gips echt hard is."); changed.emit()
+
 ## Afneembare polsbrace: in een keer om de pols, met de duim vrij.
 func _put_brace() -> void:
 	if not state.cast.state.is_empty() and state.cast.rigid_mean() > 0.0: message.emit("Er zit al een hard verband om. Verwijder dat eerst."); return
@@ -600,9 +611,11 @@ func _put_brace() -> void:
 # ------------------------------------------------------------------ behandelkeuze en ongedaan maken
 func choose_plan(id: StringName) -> void:
 	if id != plan and not id in TreatmentPlan.SHAPED: with_thumb = false; set_shape(false)
-	plan = id; state.log_event("behandelkeuze", "Gekozen: %s." % plan_name().to_lower(), {"keuze": String(id), "lang": state.profile.long, "duim": with_thumb})
+	if not id in TreatmentPlan.WATER: with_water = false
+	if not id in TreatmentPlan.SOLED: with_sole = false
+	plan = id; state.log_event("behandelkeuze", "Gekozen: %s." % plan_name().to_lower(), {"keuze": String(id), "lang": state.profile.long, "duim": with_thumb, "waterdicht": with_water, "loopgips": with_sole})
 	if id == &"geen": set_tool(Tool.EXAM); message.emit("Je kiest voor geen verband. Geef de patiënt duidelijke adviezen mee.")
-	else: go_step(TreatmentPlan.next_step(id, state.cast, with_thumb))
+	else: go_step(next_step())
 
 ## Kort of lang gips. Bij lang gips houdt de patiënt elleboog of knie meteen in de goede stand.
 func set_shape(extended: bool) -> bool:
@@ -614,11 +627,14 @@ func set_shape(extended: bool) -> bool:
 
 func plan_name() -> String:
 	var n: String = Words.fit(TreatmentPlan.PLANS[plan]["naam"], state.profile.leg)
-	if plan in TreatmentPlan.SHAPED: n += ", " + state.profile.side_word() + (" met duim" if with_thumb else "")
+	if plan in TreatmentPlan.SHAPED: n += ", " + state.profile.side_word() + (" met duim" if with_thumb else "") + (", waterdicht" if with_water else "") + (", loopgips" if with_sole else "")
 	return n
+
+func next_step() -> String: return TreatmentPlan.next_step(plan, state.cast, with_thumb, with_water, with_sole)
 
 func go_step(step: String) -> void:
 	match step:
+		"zool": set_tool(Tool.SOLE)
 		"duim": set_tool(Tool.THUMB)
 		"tricot": set_tool(Tool.TRICOT)
 		"watten": material = &"watten"; width = _wide(material); tension = 0.25; set_tool(Tool.WRAP)
@@ -711,7 +727,7 @@ func _remove() -> void:
 	for m: MeshInstance3D in actor.cast_view.nodes:   # losse schaal wordt weggetild
 		var g: MeshInstance3D = m.duplicate(); add_child(g); g.global_transform = m.global_transform
 		var tw: Tween = create_tween(); tw.tween_property(g, "global_position", g.global_position + _normal(0.0, 0.0) * 0.22 + cam.global_basis.x * 0.3, 0.9).set_trans(Tween.TRANS_CUBIC); tw.tween_callback(g.queue_free)
-	state.cast.remove_all(); state.finish_cast(); set_shape(false); with_thumb = false; _new_rigid = false; _dirty = false; _undo.clear(); state.log_event("verwijderd", "Verband verwijderd; huid geïnspecteerd."); actor.sync_state(); sfx.play("schaar"); sfx.play("stof"); minutes += 3.0; changed.emit()
+	state.cast.remove_all(); state.finish_cast(); set_shape(InjurySites.near_joint(state.profile.site) and state.fracture.callus < 0.4); with_thumb = false; with_water = false; with_sole = false; _new_rigid = false; _dirty = false; _undo.clear(); state.log_event("verwijderd", "Verband verwijderd; huid geïnspecteerd."); actor.sync_state(); sfx.play("schaar"); sfx.play("stof"); minutes += 3.0; changed.emit()
 
 # ------------------------------------------------------------------ onderzoek
 func _finger_name(f: int) -> String:
@@ -727,11 +743,18 @@ func _do_exam(h: Vector3) -> void:
 		"Palpatie":
 			if z >= 0:
 				var near: bool = absf(h.x - p.t_fracture) < (0.05 if p.leg else 0.025) if p.shaft else absf(h.x - p.t_fracture) < 0.018 if not p.leg else absf(h.x - p.t_fracture) < 0.028 and absf(angle_difference(h.y, float(p.landmarks["plek van de breuk"]["t_theta"][1]))) < 0.9; var name_l: String = ""
+				var spot: String = ""; var sites: Array[StringName] = []
+				for x: StringName in [p.site, p.extra_site]:
+					if x != &"": sites.append(x)
+				if p.site != &"": near = false
+				for i: int in sites.size():   # losse breukplekken hebben hun eigen drukpunt
+					var q0: Vector2 = p.tender[i]; var big: bool = InjurySites.near_joint(sites[i])
+					if absf(h.x - maxf(q0.x, p.t0 + 0.004)) < (0.042 if p.leg else 0.032 if big else 0.016) and absf(angle_difference(h.y, q0.y)) < (1.0 if big else 0.9): near = true; spot = InjurySites.ALL[sites[i]]["plek"]
 				for k: String in p.landmarks:
 					var q: Array = p.landmarks[k]["t_theta"]; var d: float = Vector2(h.x - float(q[0]), angle_difference(h.y, float(q[1])) * 0.028).length()
 					if d < 0.012: name_l = k
-				var r: ClinicalAssessment.Finding = ClinicalAssessment.palpate(state, z, near, name_l.begins_with("snuif"))
-				if name_l == "plek van de breuk": name_l = ""
+				var r: ClinicalAssessment.Finding = ClinicalAssessment.palpate(state, z, near, name_l.begins_with("snuif"), spot)
+				if name_l in ["plek van de breuk", "fractuurzone radius"] or spot != "": name_l = ""
 				if name_l != "": r.place += " (" + name_l + ")"
 				_report(r)
 		"Capillaire refill":
@@ -742,7 +765,7 @@ func _do_exam(h: Vector3) -> void:
 			var area: String = "n. medianus" if f in [1, 2, 3] else "n. ulnaris" if f in [4, 5] else ("n. medianus" if z % 4 == 2 else "n. ulnaris" if z % 4 == 1 else "n. radialis") if p.leg and z >= 16 else "n. radialis" if z >= 16 and z % 4 in [0, 1] else ""
 			if area != "": _report(ClinicalAssessment.sensibility(state, area))
 			else: message.emit("Raak een teen, de voetzool of de wreef aan met het draadje." if p.leg else "Raak een vingertop of de handrug bij de duim aan met het draadje.")
-		"Motoriek": _fist = 2.4; _report(ClinicalAssessment.motor_test(state, "vuist maken en strekken"))
+		"Motoriek": _fist = 2.4; _report(ClinicalAssessment.stretch_test(state) if InjurySites.near_joint(state.profile.site) and h.x < p.t_wrist * 0.5 else ClinicalAssessment.motor_test(state, "vuist maken en strekken"))
 		"Passief strekken": actor.flex_target = -0.1; _report(ClinicalAssessment.passive_stretch(state))
 		"Gewrichtsfunctie": _report(ClinicalAssessment.range_of_motion(state))
 		"Pijnscore":

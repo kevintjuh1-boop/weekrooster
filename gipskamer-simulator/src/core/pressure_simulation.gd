@@ -29,6 +29,8 @@ class Summary extends RefCounted:
 	var length_score: float = 0.0
 	var wrist_support: float = 0.0
 	var joint_fixed: bool = false     ## elleboog of knie zit mee vast
+	var joint_hold: float = -1.0       ## >= 0: breuk bij elleboog of knie, hoe goed dat gewricht vastzit
+	var thumb_factor: float = 1.0
 	var need_joint: bool = false      ## breuk in de schacht: zonder dat gewricht erbij houdt een gips hem niet stil
 
 static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
@@ -148,7 +150,9 @@ static func summarize(p: LimbProfile, cs: CastLayerSystem) -> Summary:
 		var hand: float = SimUtil.sat((p.row_t(last_row) - p.t_wrist) / ((p.t_mcp - p.t_wrist) * 0.62))
 		s.length_score = 0.5 * forearm + 0.5 * hand
 	s.joint_fixed = p.long and s.coverage[20] + s.coverage[22] > 0.9 and s.coverage[24] + s.coverage[26] > 0.3
-	s.need_joint = p.shaft_long
+	s.need_joint = p.need_joint; s.thumb_factor = 1.0 if p.site != &"duim" or st.thumb_fixed() else 0.4
+	if InjurySites.near_joint(p.site) and p.site != &"radiuskop":   # hier telt alleen of elleboog of knie stil zit, niet de pols of enkel
+		s.joint_hold = SimUtil.sat(((s.coverage[20] + s.coverage[21] + s.coverage[22] + s.coverage[23]) * 0.125 + (s.coverage[24] + s.coverage[25] + s.coverage[26] + s.coverage[27]) * 0.0625 + (s.coverage[0] + s.coverage[1] + s.coverage[2] + s.coverage[3]) * 0.0625) / 0.6) if p.long else 0.0
 	s.wrist_support = float(wrist_rig) / maxi(1, wrist_cells)
 	return s
 
@@ -181,7 +185,8 @@ static func support(s: Summary, loose: float, cure: float, wet: float, callus: f
 	if not s.rigid_present:
 		return 0.0
 	var strength: float = SimUtil.sat(s.rigid_mean / 2.1) * cure * (1.0 - wet * 0.45)
-	return SimUtil.sat((0.42 * s.wrist_support + 0.30 * s.mold_index + 0.28 * s.length_score) * strength * (1.0 - 0.75 * loose) * 1.06 * (1.0 if s.joint_fixed or not s.need_joint else lerpf(0.42, 1.0, SimUtil.sat(callus / 0.5))))
+	if s.joint_hold >= 0.0: return SimUtil.sat(s.joint_hold * strength * (1.0 - 0.75 * loose))
+	return SimUtil.sat(s.thumb_factor * (0.42 * s.wrist_support + 0.30 * s.mold_index + 0.28 * s.length_score) * strength * (1.0 - 0.75 * loose) * 1.06 * (1.0 if s.joint_fixed or not s.need_joint else lerpf(0.42, 1.0, SimUtil.sat(callus / 0.5))))
 
 ## Celkaart voor de opleidings-heatmap.
 static func cell_map(p: LimbProfile, cs: CastLayerSystem, s: Summary, edema: float, settle: float) -> PackedFloat32Array:

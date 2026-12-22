@@ -111,8 +111,8 @@ func _people() -> void:
 	doctor = _person(&"arts_yilmaz", "mk_arts", false); _tag(doctor, "arts", "Overleggen met dokter Yilmaz", 1.6); await loading.breathe(true)
 	visitors.append(_person(&"bezoeker_joost", "mk_bezoeker1", true)); await loading.breathe(true); visitors.append(_person(&"bezoeker_mevr_bos", "mk_bezoeker2", true))
 
-func _person(m: StringName, mk: String, sit_down: bool) -> Character:
-	var c: Character = Character.new(); add_child(c); c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
+func _person(m: StringName, mk: String, sit_down: bool, outfit: Dictionary = {}) -> Character:
+	var c: Character = Character.new(); add_child(c); c.outfit = outfit; c.cloth_tint = PatientActor.tint_of(m); c.load_model(m); c.global_transform = hospital.markers.get(mk, Transform3D.IDENTITY)
 	if sit_down: c.sit()
 	else: c.stand()
 	c.look_target = player.cam; return c
@@ -165,7 +165,7 @@ func _fill_seats(max_new: int = 1) -> void:
 		var used: Array = seats.values().map(func(d: Dictionary) -> int: return d["seat"]); var n: int = 0
 		while used.has(n): n += 1
 		if n >= SEATS.size(): return
-		max_new -= 1; var s: PatientState = session.patients[i]; var c: Character = _person(s.case_def.model, "mk_bezoeker%d" % int(SEATS[n][0]), true); c.position += SEATS[n][1] as Vector3
+		max_new -= 1; var s: PatientState = session.patients[i]; var c: Character = _person(s.case_def.model, "mk_bezoeker%d" % int(SEATS[n][0]), true, Wardrobe.of(s)); c.position += SEATS[n][1] as Vector3
 		for m: String in c.meshes:
 			if m in ["skelet"] or s.profile.bone_map.has(m) or m.begins_with("spieren"): (c.meshes[m] as MeshInstance3D).visible = false
 		c.expression["pijn"] = clampf(s.pain - 0.25, 0.0, 0.9); c.expression["zorgen"] = clampf(s.anxiety - 0.1, 0.0, 0.8); _tag(c, "wacht_%d" % i, "Vraag hoe het gaat met %s" % s.case_def.patient_name.get_slice(" ", 0), 1.15); seats[i] = {"who": c, "seat": n}
@@ -177,7 +177,7 @@ func _spawn_parent(s: PatientState, seat: Vector3, sx: float) -> void:
 	if s.case_def.parent == "": return
 	parent = Character.new(); add_child(parent)
 	if s.case_def.parent_model == &"ouder_karin": parent.cloth_tint = Color(0.36, 0.46, 0.44); parent.hair_tint = Color(0.50, 0.36, 0.30)
-	parent.load_model(s.case_def.parent_model); parent.stand(); parent.look_target = actor; parent.position = Vector3(4.55, 0, 3.4); var p: Character = parent
+	parent.outfit = Wardrobe.pick(s.seed_value + 5); parent.load_model(s.case_def.parent_model); parent.stand(); parent.look_target = actor; parent.position = Vector3(4.55, 0, 3.4); var p: Character = parent
 	parent.walk([Vector3(4.2, 0, 0.9), Vector3(4.2, 0, -1.6), Vector3(seat.x - 0.95 * sx, 0, seat.z + 0.9), Vector3(seat.x - 0.92 * sx, 0, seat.z + 0.12)] as Array[Vector3])
 	parent.arrived.connect(func() -> void: if is_instance_valid(p): create_tween().tween_property(p, "rotation:y", p.rotation.y + angle_difference(p.rotation.y, 0.35 * sx), 0.6), CONNECT_ONE_SHOT)
 
@@ -245,6 +245,13 @@ func reduce_fracture() -> void:
 	await hud.blackout(Words.fit("Dokter Yilmaz verdooft de breuk en zet de pols.", s.profile.leg), func() -> void:
 		s.fracture.reduce(s.case_def.reduction_quality, s.hours); s.pain = SimUtil.sat(s.pain * 0.6); s.perfusion = maxf(s.perfusion, minf(1.0, s.perfusion + GameDatabase.params().fracture_kink)) if s.constriction < 0.3 else s.perfusion; s.log_event("overleg", "De arts heeft het bot rechtgezet, met verdoving."); bench.minutes += 20.0; actor.sync_state(), 1.6)
 	busy = false; hud.notify_text("De breuk is gezet. Maak een controlefoto en kies hoe je hem vastzet.")
+
+## Operatie: de chirurg zet het bot vast. Daarna is het verband eraf en kiest de speler opnieuw.
+func operate_fracture() -> void:
+	var s: PatientState = state(); busy = true
+	await hud.blackout("De patiënt gaat naar de operatiekamer.\nDe chirurg zet het bot vast.", func() -> void:
+		s.cast.remove_all(); s.finish_cast(); s.fracture.operate(s.hours); s.pain = SimUtil.sat(s.pain * 0.8); s.edema = SimUtil.sat(s.edema + 0.08); s.constriction = 0.0; s.log_event("operatie", "Geopereerd: het bot is vastgezet met een plaat, schroeven of pennen."); bench.minutes += 90.0; actor.apply_profile(); actor.sync_state(), 2.4)
+	busy = false; hud.notify_text("De operatie is goed gegaan. Maak een controlefoto en geef het verband dat nu past.")
 
 func take_image(v: String) -> void:
 	if busy: return

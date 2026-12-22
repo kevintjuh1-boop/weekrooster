@@ -46,8 +46,8 @@ static func inspect_skin(s: PatientState, z: int) -> Finding:
 		parts.append("witte, verweekte huid")
 	return _f(s, "Inspectie", place, ", ".join(parts) + ".", s.edema > 0.4 or s.skin_stage[z] > 0 or s.fracture.dorsal > 12.0)
 
-static func palpate(s: PatientState, z: int, near_fracture: bool, near_snuffbox: bool) -> Finding:
-	var place: String = s.profile.zone_name(z)
+static func palpate(s: PatientState, z: int, near_fracture: bool, near_snuffbox: bool, where: String = "") -> Finding:
+	var place: String = s.profile.zone_name(z) if where == "" else where
 	if covered(s, z):
 		var t: String = "Het gips voelt stevig." if s.cast.state.cure > 0.9 and s.wetness < 0.2 else "Het gips voelt zacht of vochtig."
 		if s.looseness > 0.5:
@@ -58,6 +58,7 @@ static func palpate(s: PatientState, z: int, near_fracture: bool, near_snuffbox:
 	var p: float = s.pain * 0.25
 	if near_fracture:
 		p = SimUtil.sat((1.0 - s.fracture.callus) * _tender(s) + 0.1 + _n(s, "palp") * 0.09)
+	elif s.profile.site != &"" and near_snuffbox: p = 0.12
 	elif not s.fracture.is_fracture() and z / 4 >= 2:   # diffuse gevoeligheid rond de kneuzing
 		p = SimUtil.sat((1.0 - s.fracture.callus) * _tender(s) * 0.8 + _n(s, "diffuus%d" % z) * 0.1)
 	elif near_snuffbox:
@@ -89,6 +90,12 @@ static func motor_test(s: PatientState, move: String) -> Finding:
 	var ok: float = minf(s.motor, s.finger_mobility + 0.15)
 	var t: String = "lukt volledig" if ok > 0.8 else "lukt gedeeltelijk, traag" if ok > 0.5 else "lukt nauwelijks"
 	return _f(s, "Motoriek", move, t.capitalize() + (", met pijn." if p > 0.4 else "."), ok <= 0.8, p, ok)
+
+## Been gestrekt optillen of arm strekken: test of de strekspier nog aan het bot vastzit.
+static func stretch_test(s: PatientState) -> Finding:
+	var knee: bool = s.profile.leg; var torn: bool = String(s.case_def.fracture.injury) in ["elleboog_los", "knieschijf_los"] and not s.fracture.operated and s.fracture.callus < 0.6
+	var f: Finding = _f(s, "Motoriek", "strekken", ("Het been gestrekt optillen " if knee else "De arm strekken tegen de zwaartekracht in ") + ("lukt niet: de spier trekt wel, maar er beweegt niets." if torn else "lukt, met pijn." if s.pain > 0.35 else "lukt goed."), torn, s.pain * 0.6, 0.0 if torn else 1.0)
+	return f
 
 static func passive_stretch(s: PatientState) -> Finding:
 	var p: float = SimUtil.sat(s.compartment * 1.15 + s.pain * 0.25)

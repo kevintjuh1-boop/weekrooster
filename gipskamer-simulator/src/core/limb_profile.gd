@@ -44,7 +44,15 @@ var side: String = "L"
 var leg: bool = false
 var theta0: float = 0.0               ## richting waarin de breuk wegzakt (arm: bovenkant, been: buitenkant)
 var tilt_scale: float = 1.0           ## hoeveel graden het bot zichtbaar kantelt per graad in het model
-var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_proximaal_groei", "radius_gaaf", "ulna"]   ## botten aan de knie-/elleboogkant van de breuk
+var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_proximaal_groei", "radius_gaaf", "ulna", "humerus"]   ## botten aan de knie-/elleboogkant van de breuk
+var site: StringName = &""             ## breukplek buiten pols, enkel en schacht (InjurySites)
+var extra_site: StringName = &""       ## tweede, kleinere breuk in hetzelfde ledemaat
+var need_joint: bool = false           ## elleboog of knie moet mee vastzitten
+var tender: Array[Vector2] = []        ## plekken (t, hoek) met drukpijn op bot, alleen bij InjurySites
+var view_axes: Dictionary = {}         ## richting van het ledemaat zelf, voor de rontgenfoto
+var points: Dictionary = {}
+var joint: Vector3                     ## draaipunt van elleboog of knie in rusthouding
+var upper_axis: Vector3                ## richting van bovenarm of bovenbeen, naar het gewricht toe
 var shaft: bool = false                ## breuk midden in onderarm of onderbeen
 var shaft_long: bool = false           ## en dan alleen stil met elleboog of knie erbij in het gips
 var seg_t: PackedFloat32Array = PackedFloat32Array()   ## grenzen tussen de vijf segmenten
@@ -79,10 +87,13 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 	p.t_wrist = q["t_wrist"]; p.t_mcp = q["t_mcp"]; p.t_fracture = q["t_fracture"]
 	p.origin = _v(q["origin"]); p.axis = _v(q["axis"]).normalized(); p.dorsal = _v(q["dorsal"]).normalized(); p.radial = _v(q["radial"]).normalized()
 	p.bone_name = q["bone"]
+	for k: String in d.get("points", {}): p.points[k] = _v(d["points"][k])
+	var rest: Dictionary = d["rest"]; var up_n: String = ("upperleg02." if d.get("limb", "arm") == "leg" else "upperarm02.") + String(d["side"])
+	p.joint = _v(rest[up_n]["tail"]); p.upper_axis = (p.joint - _v(rest[up_n]["head"])).normalized()
+	if d.has("long"): p.upper = Basis(_v(d["long"]["upper"][0]), _v(d["long"]["upper"][1]), _v(d["long"]["upper"][2])).orthonormalized()
 	p.t_base = p.t0; p.thumb = d.get("thumb", {})
 	if extended and d.has("long"):
 		q = d["long"]; p.long = true; p.nt = int(q["nt"]); p.t0 = q["t0"]; p.top_t = q["te"]; p.top_r = q["r"]; p.top_a = q["a"]; p.top_pivot = _v(q["pivot"]); p.fold = _v(q["fold"]).normalized(); p.hinge = _v(q["hinge"]).normalized()
-		p.upper = Basis(_v(q["upper"][0]), _v(q["upper"][1]), _v(q["upper"][2])).orthonormalized()
 	var c: PackedFloat32Array = SimUtil.to_f32(q["center"])
 	for i: int in p.nt:
 		p.center.append(Vector2(c[i * 2], c[i * 2 + 1]))
@@ -95,7 +106,7 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 	p.limb_span = d["limb_span"]; p.side = d["side"]
 	p.leg = d.get("limb", "arm") == "leg"
 	if p.leg:
-		p.theta0 = PI * 0.5; p.tilt_scale = 0.36; p.fixed_bones = PackedStringArray(["tibia", "fibula_proximaal", "fibula_gaaf"])
+		p.theta0 = PI * 0.5; p.tilt_scale = 0.36; p.fixed_bones = PackedStringArray(["tibia", "fibula_proximaal", "fibula_gaaf", "femur", "patella"])
 		var e: Dictionary = d["profile"]; p.bend_t = e["bend_t"]; p.bend_r = e["bend_r"]; p.bend_a = e["bend_a"]; p.pivot = _v(e["pivot"])
 	p.seg_t = PackedFloat32Array([p.t_wrist * 0.30, p.t_wrist * 0.64, p.t_wrist - 0.05, p.t_wrist + 0.055] if p.leg else [p.t_wrist * 0.33, p.t_wrist * 0.62, p.t_wrist - 0.022, p.t_wrist + 0.018])
 	for i: int in p.nt:
@@ -105,16 +116,28 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 
 ## Past plek en richting van de breuk aan op dit letsel.
 func set_break(d: FractureDefinition) -> void:
+	view_axes = fracture_axes; site = d.site if InjurySites.has(d.site) else &""; extra_site = d.extra
+	if site != &"": _set_site(d)
+	for x: StringName in [site, extra_site]:
+		if x == &"": continue
+		var fr: InjurySites.Frame = InjurySites.frame(self, x); tender.append(Vector2(fr.t, fr.theta)); need_joint = need_joint or InjurySites.ALL[x]["joint"]
+	if site != &"": return
 	if d.injury == &"kind_groeischijf": _move_break(t_fracture + (growth_center - fracture_center).dot(axis), growth_center)
 	if d.site == &"schacht":
-		shaft = true; shaft_long = d.both or leg; tilt_scale = 0.55 if leg else 0.7
+		shaft = true; shaft_long = d.both or leg; need_joint = need_joint or shaft_long; tilt_scale = 0.55 if leg else 0.7
 		fracture_axes = {"axis": axis, "dorsal": radial if leg else dorsal, "radial": dorsal if leg else radial}
-		var t: float = lerpf(t_base, t_wrist, d.level); _move_break(t, axis_point(t)); fixed_bones = PackedStringArray(["tibia", "fibula_gaaf", "radius_gaaf", "ulna"])
+		var t: float = lerpf(t_base, t_wrist, d.level); _move_break(t, axis_point(t)); fixed_bones = PackedStringArray(["tibia", "fibula_gaaf", "radius_gaaf", "ulna", "humerus", "femur", "patella"])
 		for i: int in nt:   # de zwelling zit rond de breuk, niet bij pols of enkel
 			var k: float = exp(-pow((row_t(i) - t) / (0.06 if leg else 0.035), 2.0)) * (0.0075 if leg else 0.0048)
 			swell[i] = swell[i] * 0.3 + k
 	elif d.shape != "" and d.level != 0.0: _move_break(t_fracture + d.level * 0.001, fracture_center + (fracture_axes["axis"] as Vector3) * d.level * 0.001)
 	if d.forward: theta0 += PI
+
+func _set_site(d: FractureDefinition) -> void:
+	var f: InjurySites.Frame = InjurySites.frame(self, site); fracture_axes = f.axes; tilt_scale = 0.5; var c: Vector3 = f.center; var z: Dictionary = InjurySites.ALL[site]
+	_move_break(maxf(f.t, t_base + 0.004), c)
+	for i: int in nt:
+		var k: float = (row_t(i) - f.t) / float(z["zwel_t"]); swell[i] = swell[i] * (0.45 if not InjurySites.near_joint(site) else 0.15) + exp(-k * k) * float(z["zwel"])
 
 func _move_break(t: float, c: Vector3) -> void:
 	t_fracture = t; fracture_center = c; var k: String = "plek van de breuk" if leg else "fractuurzone radius"

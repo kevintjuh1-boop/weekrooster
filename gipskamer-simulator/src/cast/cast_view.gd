@@ -8,8 +8,9 @@ const LOOK: Dictionary = {
 	&"kunststof": ["kunststof", 0.036, 0.62, 0.62, 0.52, 0.22, 1.0, 0.03], &"softcast": ["softcast", 0.036, 0.50, 0.48, 0.66, 0.30, 0.9, 0.03], &"zwachtel": ["zwachtel", 0.030, 0.40, 0.45, 0.95, 0.95, 0.9, 0.03],
 	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"walker": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
 ## Kleuren zoals kunststofgips in de praktijk wordt geleverd.
-const COLORS: Array[Color] = [Color(0.055, 0.20, 0.52), Color(0.62, 0.03, 0.05), Color(0.045, 0.048, 0.055), Color(0.84, 0.83, 0.74), Color(0.06, 0.34, 0.16), Color(0.74, 0.12, 0.36), Color(0.27, 0.10, 0.42)]
-const COLOR_NAMES: PackedStringArray = ["Blauw", "Rood", "Zwart", "Naturel", "Groen", "Roze", "Paars"]
+const COLORS: Array[Color] = [Color(0.055, 0.20, 0.52), Color(0.62, 0.03, 0.05), Color(0.045, 0.048, 0.055), Color(0.84, 0.83, 0.74), Color(0.06, 0.34, 0.16), Color(0.74, 0.12, 0.36), Color(0.27, 0.10, 0.42),
+	Color(0.93, 0.93, 0.92), Color(0.90, 0.30, 0.03), Color(0.90, 0.68, 0.05), Color(0.02, 0.42, 0.45), Color(0.22, 0.55, 0.86), Color(0.92, 0.42, 0.62), Color(0.42, 0.78, 0.06), Color(0.94, 0.08, 0.40), Color(0.03, 0.06, 0.20), Color(0.36, 0.04, 0.10), Color(0.42, 0.43, 0.45), Color(0.55, 0.42, 0.74)]
+const COLOR_NAMES: PackedStringArray = ["Blauw", "Rood", "Zwart", "Naturel", "Groen", "Roze", "Paars", "Wit", "Oranje", "Geel", "Turquoise", "Lichtblauw", "Lichtroze", "Fluorgroen", "Fluorroze", "Donkerblauw", "Bordeaux", "Grijs", "Lila"]
 var state: PatientState
 var gen: Array[CastMeshGenerator.LayerMesh] = []
 var nodes: Array[MeshInstance3D] = []
@@ -113,14 +114,15 @@ func _ensure(i: int) -> void:
 	while nodes.size() <= i:
 		var k: int = nodes.size()
 		var m: MeshInstance3D = MeshInstance3D.new(); var g: CastMeshGenerator.LayerMesh = CastMeshGenerator.create(state.profile)
-		var l: CastState.Layer = state.cast.state.layers[k]; var sm: ShaderMaterial = layer_material(l)
+		var l: CastState.Layer = state.cast.state.layers[k]; var sm: ShaderMaterial = layer_material(l, state.cast.state.waterproof)
 		var p: LimbProfile = state.profile; sm.set_shader_parameter("t_range", Vector2(p.t0, p.t1)); sm.set_shader_parameter("circ", p.mean_circumference())
 		m.mesh = g.mesh; m.material_override = sm; m.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; add_child(m)
 		m.set_meta("key", _key(l)); sm.set_shader_parameter("wetness", 1.0 - state.cast.state.cure); nodes.append(m); gen.append(g)
 
-static func layer_material(l: CastState.Layer) -> ShaderMaterial:
+static func layer_material(l: CastState.Layer, water: bool = false) -> ShaderMaterial:
 	var d: MaterialDefinition = GameDatabase.material(l.material); var k: Array = LOOK[l.material]; var sm: ShaderMaterial = ShaderMaterial.new(); sm.shader = load("res://src/cast/bandage.gdshader")
 	var col: Color = COLORS[l.color] if l.material in [&"kunststof", &"softcast"] else d.color
+	if water and l.material == &"watten": col = Color(0.80, 0.88, 0.93); k = ["schuim", 0.024, 0.45, 0.25, 0.55, 0.30, 0.7, 0.02]   # waterafstotende vulling: glad en lichtblauw
 	if l.material == &"softcast": col = col.lerp(Color(0.75, 0.74, 0.70), 0.18)
 	sm.set_shader_parameter("base_color", col); sm.set_shader_parameter("weave_tex", load("res://assets/textures/cast/%s.png" % k[0])); sm.set_shader_parameter("tile", k[1]); sm.set_shader_parameter("edge_mm", k[2]); sm.set_shader_parameter("contrast", k[3]); sm.set_shader_parameter("rough", k[4]); sm.set_shader_parameter("rough_wet", k[5]); sm.set_shader_parameter("relief", k[6]); sm.set_shader_parameter("mottling", k[7])
 	sm.set_shader_parameter("alpha_cut", 0.4 if d.stiffness > 0.0 or l.fold else 0.03); sm.set_shader_parameter("half_w", l.lap_w * 0.5); return sm

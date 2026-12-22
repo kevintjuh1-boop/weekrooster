@@ -51,7 +51,7 @@ func _shadow(l: Label) -> void:
 func _bench() -> void:
 	bench_ui = Control.new(); bench_ui.set_anchors_preset(Control.PRESET_FULL_RECT); bench_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; bench_ui.visible = false; root.add_child(bench_ui)
 	var p: PanelContainer = UiKit.panel(bench_ui, Rect2(28, 28, 340, 1020)); var v: VBoxContainer = UiKit.vbox(6); p.add_child(v); var pb: Button = UiKit.button("Behandeling kiezen", func() -> void: game.open_view("behandeling")); (pb as Button).add_theme_stylebox_override("normal", UiKit.box(Color(0.10, 0.42, 0.42), 8, 12)); v.add_child(pb); v.add_child(UiKit.label("Handelingen", 20, UiKit.ACC)); var grp: ButtonGroup = ButtonGroup.new()
-	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.THUMB, "Duim inwikkelen"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
+	var names: Array = [[Workbench.Tool.EXAM, "Onderzoeken"], [Workbench.Tool.TRICOT, "Kous aantrekken"], [Workbench.Tool.WRAP, "Wikkelen"], [Workbench.Tool.SPLINT, "Spalk aanleggen"], [Workbench.Tool.THUMB, "Duim inwikkelen"], [Workbench.Tool.SOLE, "Loopzool eronder"], [Workbench.Tool.BRACE, "Brace omdoen"], [Workbench.Tool.MOLD, "Aandrukken in vorm"], [Workbench.Tool.FOLD, "Randen omslaan"], [Workbench.Tool.TRIM, "Rand inkorten"], [Workbench.Tool.SAW, "Gips zagen"], [Workbench.Tool.SPREAD, "Spleet wijder maken"], [Workbench.Tool.REMOVE, "Verband verwijderen"], [Workbench.Tool.AID, "Mitella en hulpmiddelen"]]
 	for n: Array in names:
 		var b: Button = UiKit.button(n[1], func() -> void: game.bench.set_tool(n[0]), true, n[0] == Workbench.Tool.EXAM); b.button_group = grp; b.add_theme_font_size_override("font_size", 16)
 		for st: String in ["normal", "hover", "pressed"]:
@@ -70,8 +70,8 @@ func _bench() -> void:
 func _steps() -> void:
 	UiKit.clear(steps); var b: Workbench = game.bench; steps_panel.visible = b.plan != &""; undo_button.disabled = not b.can_undo()
 	if b.plan == &"" or game.state() == null: return
-	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(b.plan_name(), 18, UiKit.ACC)); var nx: String = TreatmentPlan.next_step(b.plan, game.state().cast, b.with_thumb)
-	for s: String in TreatmentPlan.steps(b.plan, b.with_thumb):
+	var d: Dictionary = TreatmentPlan.PLANS[b.plan]; steps.add_child(UiKit.label(b.plan_name(), 18, UiKit.ACC)); var nx: String = b.next_step()
+	for s: String in TreatmentPlan.steps(b.plan, b.with_thumb, b.with_water, b.with_sole):
 		var x: Button = UiKit.button(("✓ " if TreatmentPlan.done(s, b.plan, game.state().cast) else "") + String(TreatmentPlan.STEP_NAMES[s]), func() -> void: b.go_step(s)); x.focus_mode = Control.FOCUS_NONE; x.add_theme_font_size_override("font_size", 17)
 		if s == nx: x.add_theme_stylebox_override("normal", UiKit.box(Color(0.13, 0.46, 0.46), 8, 10))
 		steps.add_child(x)
@@ -82,7 +82,7 @@ func bench_mode(on: bool) -> void:
 
 func options() -> void:
 	_steps()
-	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.THUMB] as Button).visible = not _leg()
+	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.THUMB] as Button).visible = not _leg(); (_tool_buttons[Workbench.Tool.SOLE] as Button).visible = _leg()
 	for k: int in _tool_buttons: (_tool_buttons[k] as Button).set_pressed_no_signal(k == b.tool); (_tool_buttons[k] as Button).text = ("Krukken" if k == Workbench.Tool.AID else "Brace of walker omdoen" if k == Workbench.Tool.BRACE else _names[k]) if _leg() else _names[k]
 	hint.text = Workbench.HINTS[b.tool] if b.assist or b.tool != Workbench.Tool.WRAP else "Houd de linkermuisknop vast en beweeg op en neer over de arm: de rol gaat voorlangs en achterlangs. Schuif opzij om te vorderen. Muiswiel: spanning."; var g: ButtonGroup = ButtonGroup.new()
 	if _leg():
@@ -102,7 +102,7 @@ func options() -> void:
 			for w: float in GameDatabase.material(b.material).widths_cm:
 				var x: Button = UiKit.button("%s cm" % str(w).trim_suffix(".0"), func() -> void: b.width = w; b.set_tool(Workbench.Tool.WRAP), true, is_equal_approx(b.width, w)); x.button_group = wg; x.add_theme_font_size_override("font_size", 16); wr.add_child(x)
 			if b.material in [&"kunststof", &"softcast"]:
-				tool_opts.add_child(UiKit.label("Kleur: %s" % CastView.COLOR_NAMES[b.color], 16, UiKit.ACC)); var cr: HBoxContainer = UiKit.hbox(5); tool_opts.add_child(cr)
+				tool_opts.add_child(UiKit.label("Kleur: %s" % CastView.COLOR_NAMES[b.color], 16, UiKit.ACC)); var cr: GridContainer = GridContainer.new(); cr.columns = 7; cr.add_theme_constant_override("h_separation", 5); cr.add_theme_constant_override("v_separation", 5); tool_opts.add_child(cr)
 				for i: int in CastView.COLORS.size():
 					var q: Button = Button.new(); q.custom_minimum_size = Vector2(34, 34); q.tooltip_text = CastView.COLOR_NAMES[i]; q.focus_mode = Control.FOCUS_NONE
 					for st: String in ["normal", "hover", "pressed"]:

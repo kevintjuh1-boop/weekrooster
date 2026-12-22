@@ -110,7 +110,7 @@ func start_visit(a: Appointment) -> void:
 func end_visit(duration: float) -> void:
 	if visit == null:
 		return
-	visit.done = true; var now_on: String = InjuryLibrary.treatment(patients[current].cast.state); patients[current].log_event("verband", "Patiënt vertrekt met: %s." % String(TreatmentPlan.PLANS[StringName(now_on)]["naam"]).to_lower(), {"keuze": now_on})
+	visit.done = true; var now_on: String = InjuryLibrary.treatment(patients[current].cast.state); patients[current].log_event("verband", "Patiënt vertrekt met: %s." % String(TreatmentPlan.PLANS[StringName(now_on)]["naam"]).to_lower(), {"keuze": now_on, "waterdicht": patients[current].cast.state.waterproof, "loopgips": patients[current].cast.state.sole})
 	var s: PatientState = patients[current]; TimeSimulation.advance(s, maxf(0.25, duration), false); now = offsets[current] + s.hours
 	# kloktijd op kwartieren houden
 	visit = null; current = -1

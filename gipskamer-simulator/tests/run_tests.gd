@@ -180,10 +180,10 @@ func _heal(injury: String, plan: String, days: float, total: float = 42.0) -> Pa
 ## Willekeurige letsels: spreiding, reproduceerbaarheid en gevolgen van te veel of te weinig behandelen.
 func suite_letsel() -> void:
 	var n: Dictionary = {}; var stories: Dictionary = {}
-	for i: int in 400:
+	for i: int in 1200:
 		var c: PatientCase = CaseGenerator.generate(ria, 5000 + i); n[c.fracture.injury] = int(n.get(c.fracture.injury, 0)) + 1; stories[c.mechanism] = true
 		if i < 20: ok(CaseGenerator.generate(ria, 5000 + i).fracture.injury == c.fracture.injury and not c.mechanism.contains("{"), "letsel reproduceerbaar")
-	print("    ", n); ok(n.size() == InjuryLibrary.TYPES.size() and stories.size() == InjuryLibrary.STORIES.size(), "alle letsels en verhalen komen voor")
+	print("    ", n); ok(n.size() == InjuryLibrary.TYPES.size() and stories.size() == InjuryLibrary.STORIES.size() + InjuryLibrary.STORIES_ELBOW.size(), "alle letsels en verhalen komen voor")
 	for k: Variant in n: ok(int(n[k]) > 15, "letsel %s komt geregeld voor" % k)
 	var r: Dictionary = {}
 	for x: Array in [["kneuzing_licht", "zwachtel", 5.0], ["kneuzing_licht", "kunststof", 28.0], ["kneuzing_ernstig", "spalk", 7.0], ["kneuzing_ernstig", "kunststof", 7.0], ["kneuzing_ernstig", "kunststof", 35.0], ["breuk_stabiel", "kunststof", 28.0], ["breuk_verplaatst", "kunststof", 35.0], ["breuk_verplaatst", "zwachtel", 14.0]]:
@@ -328,6 +328,34 @@ func _meshes(m: StringName) -> Dictionary:
 	n.free(); return r
 
 ## Botten breken in het spel: gesloten stukken, veel variatie, en breuken midden in onderarm en scheenbeen.
+## Breuken bij duim, handwortel, elleboog en knie: zaagvlak, verborgen breuk, steun, operatie en tweede breuk.
+func suite_plek() -> void:
+	var who: Dictionary = {"scafoid": &"sanne_de_wit", "duim_stabiel": &"henk_mulder", "duim_los": &"ria_van_dijk", "radiuskop": &"henk_mulder", "elleboog_stabiel": &"ria_van_dijk", "elleboog_los": &"sanne_de_wit", "kind_elleboog": &"noor_bakker", "knieschijf_stabiel": &"daan_visser", "knieschijf_los": &"els_vermeer"}
+	for k: String in who:
+		var c0: PatientCase = GameDatabase.patient_case(who[k]); var ms: Dictionary = _meshes(c0.model); var c: PatientCase = CaseGenerator.generate(c0, 41, k); var s: PatientState = PatientState.create(c, 41); s.generated = true; var n: String = InjurySites.ALL[c.fracture.site]["bot"]
+		var cut: Dictionary = BoneCutter.pieces(c.model, ms, s.profile, c.fracture); ok(cut.has(n) and cut[n].size() >= 2, "%s: %s is gebroken" % [k, n])
+		if not cut.has(n): continue
+		var all: float = BoneCutter.volume(ms[n]); var part: float = BoneCutter.volume((cut[n][-1] as BoneCutter.Piece).mesh) / all; print("    %-18s %s los deel %.2f, plek t %.3f" % [k, n, part, s.profile.t_fracture])
+		ok(part > 0.03 and part < 0.9 if n in ["scaphoid", "patella", "metacarpaal1"] else part > 0.004 and part < 0.35, "%s: los deel heeft een logische grootte (%.3f)" % [k, part])
+		ok(c.fracture.display_name != "" and not c.story.contains("{") and not c.mechanism.contains("{"), "teksten kloppen"); ok(PatientState.from_dict(s.to_dict()).profile.site == s.profile.site, "plek overleeft opslaan")
+		var a: Vector3 = s.fracture.bone_transform(s.profile) * s.profile.fracture_center - s.profile.fracture_center
+		if k in ["elleboog_los", "knieschijf_los"]: ok(a.dot(s.profile.fracture_axes["axis"]) > 0.005, "%s: spier trekt het stuk weg" % k)
+		if s.profile.need_joint:
+			var goed: PatientState = PatientState.from_dict(s.to_dict()); goed.generated = true; goed.set_long(true); Trajectories.apply_cast(goed, "A"); TimeSimulation.advance(goed, 72.0, false); var kort: PatientState = PatientState.from_dict(s.to_dict()); kort.set_long(false); Trajectories.apply_cast(kort, "A"); TimeSimulation.advance(kort, 72.0, false)
+			print("        steun lang %.2f kort %.2f" % [goed.support, kort.support]); ok(goed.support > 0.5 and kort.support < 0.1, "%s: alleen met het gewricht erin zit de breuk stil" % k)
+		if k.ends_with("_los"): ok(Views.may_operate(s), k + ": arts wil opereren"); s.fracture.operate(s.hours); ok(s.fracture.dorsal < 2.0 and PatientState.from_dict(s.to_dict()).fracture.operated, "operatie zet recht en wordt bewaard")
+	var hid: int = 0
+	for i: int in 60:
+		var s: PatientState = PatientState.create(CaseGenerator.generate(ria, 700 + i, "scafoid"), 700 + i); hid += 1 if s.occult() else 0; s.hours = 12.0 * 24.0; ok(not s.occult(), "na twaalf dagen zichtbaar")
+	ok(hid > 30 and hid < 56, "breuk in de handwortel is eerst vaak onzichtbaar (%d van 60)" % hid)
+	var z: PatientState = PatientState.create(CaseGenerator.generate(ria, 700, "scafoid"), 700); var y: PatientState = PatientState.create(CaseGenerator.generate(ria, 700, "verstuiking"), 700)
+	ok(ClinicalAssessment.palpate(z, 12, true, true, "het kuiltje bij de duim").pain > ClinicalAssessment.palpate(y, 12, false, true).pain, "drukpijn in het kuiltje onderscheidt")
+	var ex: Dictionary = {}
+	for i: int in 500:
+		var c: PatientCase = CaseGenerator.generate(ria if i % 2 else GameDatabase.patient_case(&"daan_visser"), 9000 + i)
+		if c.fracture.extra != &"": ex[c.fracture.extra] = int(ex.get(c.fracture.extra, 0)) + 1; var cut: Dictionary = BoneCutter.pieces(c.model, _meshes(c.model), PatientState.create(c, 9000 + i).profile, c.fracture); ok(cut.has(InjurySites.ALL[c.fracture.extra]["bot"]) or c.fracture.extra == &"radiuskop", "tweede breuk zit ook in het bot")
+	print("    tweede breuken: ", ex); ok(ex.size() == 3, "dubbele breuken komen voor")
+
 func suite_breuk() -> void:
 	var shapes: Dictionary = {}
 	for x: Array in [[&"ria_van_dijk", "breuk_verplaatst"], [&"ria_van_dijk", "schacht_verplaatst"], [&"ria_van_dijk", "schacht_stabiel"], [&"daan_visser", "breuk_verplaatst"], [&"els_vermeer", "breuk_stabiel"], [&"amir_rahimi", "schacht_verplaatst"], [&"els_vermeer", "schacht_stabiel"], [&"noor_bakker", "kind_schacht"], [&"sem_jansen", "kind_twijg"]]:

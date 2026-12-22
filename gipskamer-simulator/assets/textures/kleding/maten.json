@@ -1,0 +1,86 @@
+{
+ "arts_yilmaz": {
+  "broek": 1.519,
+  "top": 1.154,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "bezoeker_henk": {
+  "broek": 1.637,
+  "top": 1.667,
+  "riem": false,
+  "plooi": "outfit_male_casualsuit04"
+ },
+ "bezoeker_joost": {
+  "broek": 1.768,
+  "top": 1.769,
+  "riem": false,
+  "plooi": "outfit_male_casualsuit04"
+ },
+ "bezoeker_mevr_bos": {
+  "broek": 1.43,
+  "top": 1.059,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "bezoeker_sanne": {
+  "broek": 0.967,
+  "top": 1.268,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit02"
+ },
+ "ouder_karin": {
+  "broek": 1.53,
+  "top": 1.145,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "patient_amir": {
+  "broek": 1.663,
+  "top": 1.684,
+  "riem": false,
+  "plooi": "outfit_male_casualsuit03"
+ },
+ "patient_daan": {
+  "broek": 2.369,
+  "top": 2.375,
+  "riem": true,
+  "plooi": "outfit_male_casualsuit01"
+ },
+ "patient_els": {
+  "broek": 1.528,
+  "top": 1.073,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "patient_henk": {
+  "broek": 1.637,
+  "top": 1.677,
+  "riem": false,
+  "plooi": "outfit_male_casualsuit04"
+ },
+ "patient_noor": {
+  "broek": 1.198,
+  "top": 0.891,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "patient_ria": {
+  "broek": 1.396,
+  "top": 1.051,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit01"
+ },
+ "patient_sanne": {
+  "broek": 0.967,
+  "top": 1.272,
+  "riem": false,
+  "plooi": "outfit_female_casualsuit02"
+ },
+ "patient_sem": {
+  "broek": 1.306,
+  "top": 1.38,
+  "riem": false,
+  "plooi": "outfit_male_casualsuit06"
+ }
+}

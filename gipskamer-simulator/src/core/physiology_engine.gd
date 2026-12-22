@@ -27,9 +27,10 @@ static func step(s: PatientState) -> void:
 		s.settle = minf(0.45, s.settle + prm.pad_settle_per_day * dt / 24.0)
 		if fmod(s.hours, 24.0) < dt:
 			var wet_risk: float = 0.20 * (1.0 - s.instruct("droog_houden") * s.adherence) - 0.07
-			if SimUtil.noise(s.seed_value, "wet/%d" % int(d)) * 0.5 + 0.5 < wet_risk:
+			if st.waterproof: s.wetness = maxf(s.wetness, 0.10 + 0.40 * (1.0 - s.instruct("droog_houden") * s.adherence))   # doucht gewoon; zonder uitleg droogt het niet goed na
+			elif SimUtil.noise(s.seed_value, "wet/%d" % int(d)) * 0.5 + 0.5 < wet_risk:
 				s.wetness = SimUtil.sat(s.wetness + 0.55); s.log_event("thuis", "Het gips is nat geworden bij het douchen.")
-		s.wetness = maxf(0.0, s.wetness - dt / 60.0)
+		s.wetness = maxf(0.0, s.wetness - dt / (14.0 if st.waterproof else 60.0))
 	else:
 		s.wetness = 0.0
 
@@ -53,7 +54,7 @@ static func step(s: PatientState) -> void:
 		s.skin_stage[z] = 4 if x > 0.72 else 3 if x > 0.46 else 2 if x > 0.24 else 1 if x > 0.08 else 0
 	s.constriction = maxf(maxf(seg[2], seg[3]), seg[4])
 	s.looseness = PressureSimulation.looseness(sm, s.edema, st.edema_at_application, s.settle, st.split_gap_mm) if sm.present else 1.0
-	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness, s.fracture.callus)
+	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness * (0.2 if st.waterproof else 1.0), s.fracture.callus)
 	s.macerat = SimUtil.sat(s.macerat + ((s.wetness * 0.022) if sm.present else -0.02) * dt - 0.0015 * dt)
 
 	# --- circulatie, compartiment, zenuwen
@@ -85,7 +86,7 @@ static func step(s: PatientState) -> void:
 		s.neck_strain = SimUtil.sat(s.neck_strain + a.neck_load * dt * 0.012 * (SimUtil.sat(absf(s.crutch_cm) / 7.0) * 5.0 if s.profile.leg else 1.0) - (0.004 * dt if s.profile.leg else 0.0))
 	else:
 		s.neck_strain = maxf(0.0, s.neck_strain - 0.012 * dt)
-	var itch: float = 0.12 if sm.present and d > 6.0 else 0.0
+	var itch: float = (0.05 if st.waterproof else 0.12) if sm.present and d > 6.0 else 0.0
 	s.comfort = lerpf(s.comfort, SimUtil.sat(1.0 - s.pain * 0.7 - s.neck_strain * 0.25 - s.wetness * 0.3 - itch - (0.10 if sm.hard and sm.joint_fixed else 0.0) - (0.08 if sm.distal_limit > 0.004 and sm.present else 0.0)), dt / 8.0)
 	if b.asleep:
 		s.sleep = lerpf(s.sleep, SimUtil.sat(1.0 - s.pain * 0.85 - s.anxiety * 0.2 - (a.sleep_discomfort if a != null and b.aid_worn else 0.0)), dt / 10.0)
@@ -97,7 +98,7 @@ static func step(s: PatientState) -> void:
 	s.finger_mobility = clampf(s.finger_mobility + k * (use * 3.2 * (1.0 - block) - 1.0 - s.edema * 1.1 - s.pain * 0.7 - block * 1.4), 0.15, 1.0)
 	if sm.hard:
 		s.wrist_mobility = maxf(0.18, s.wrist_mobility - k * 0.9)
-		s.atrophy = SimUtil.sat(s.atrophy + prm.atrophy_per_day * dt / 24.0 * (1.2 - 0.6 * b.exercise))
+		s.atrophy = SimUtil.sat(s.atrophy + prm.atrophy_per_day * dt / 24.0 * (1.2 - 0.6 * b.exercise) * (0.7 if st.sole else 1.0))
 	else:
 		s.wrist_mobility = minf(1.0 - 0.35 * s.fracture.malalignment(), s.wrist_mobility + k * (0.9 if sm.rigid_present else 1.5) * s.fracture.callus * (0.4 + b.exercise))
 		s.atrophy = maxf(0.0, s.atrophy - prm.atrophy_per_day * 0.7 * dt / 24.0 * s.fracture.callus)

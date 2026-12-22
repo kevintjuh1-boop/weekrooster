@@ -353,5 +353,85 @@
   "url": "",
   "gewoon": "Elke breuk in dit spel ziet er anders uit. Hoe vaak een soort voorkomt is bedacht.",
   "bij": ""
+ },
+ "scafoid_verborgen": {
+  "tekst": "Een verse scafoïdbreuk is op de eerste foto's soms niet te zien. Bij drukpijn in het kuiltje bij de duim wordt behandeld als breuk en na 10-14 dagen opnieuw gekeken; een MRI of CT heeft tegenwoordig vaak de voorkeur.",
+  "status": "bron",
+  "bron": "AAFP 2004; PMC3293310; PMC7047900 (via samenvatting gelezen)",
+  "url": "https://www.aafp.org/pubs/afp/issues/2004/0901/p879.html",
+  "gewoon": "Doet het kuiltje bij de duim pijn maar zie je niets op de foto? Behandel het als een breuk en maak later een nieuwe foto. In een echt ziekenhuis maken ze vaak meteen een uitgebreidere scan.",
+  "bij": "arm"
+ },
+ "duimbreuk": {
+  "tekst": "Een breuk van het onderste duimbot die niet te scheef staat, krijgt een gips met de duim erin, vaak 4-6 weken. Breuken tot in het gewricht (Bennett) worden vaak geopereerd.",
+  "status": "bron",
+  "bron": "StatPearls; Royal Children's Hospital Melbourne (via samenvatting gelezen)",
+  "url": "https://www.rch.org.au/clinicalguide/guideline_index/fractures/Thumb_Fractures_-_Emergency_Department/",
+  "gewoon": "Een gebroken duim moet zelf mee in het gips.",
+  "bij": "arm"
+ },
+ "radiuskop": {
+  "tekst": "Een breuk van het kopje van het spaakbeen die goed staat (Mason I): een mitella voor de pijn en snel weer bewegen. Gips geeft geen voordeel.",
+  "status": "bron",
+  "bron": "American Family Physician 2009; PMC11099579 (via samenvatting gelezen)",
+  "url": "https://www.aafp.org/pubs/afp/issues/2009/1115/p1096.html",
+  "gewoon": "Dit breukje geneest vanzelf. Te lang stilhouden maakt de elleboog juist stijf.",
+  "bij": "arm"
+ },
+ "elleboogpunt": {
+  "tekst": "Een breuk van de elleboogpunt die goed staat: ongeveer drie weken vast, daarna oefenen. Is het stuk losgetrokken, dan werkt de strekspier niet meer en wordt meestal geopereerd.",
+  "status": "bron",
+  "bron": "PMC3492613; PubMed 10951115 (via samenvatting gelezen)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3492613/",
+  "gewoon": "Kan iemand de arm nog strekken? Dan houdt het bot meestal zonder operatie.",
+  "bij": "arm"
+ },
+ "kind_elleboog": {
+  "tekst": "Breuk vlak boven de elleboog bij een kind die goed staat (Gartland I): bovenarmgips, 3-4 weken. Het bewijs voor de beste duur is zwak.",
+  "status": "bron",
+  "bron": "Richtlijn Fracturen bij kinderen, 2019; PMC9160664 (via samenvatting gelezen)",
+  "url": "https://richtlijnendatabase.nl/richtlijn/fracturen_bij_kinderen/distale_humerusfractuur/behandeling_distale_humerusfractuur.html",
+  "gewoon": "Bij een kind met een breuk vlak boven de elleboog hoort de elleboog mee in het gips, drie tot vier weken.",
+  "bij": "arm"
+ },
+ "knieschijf": {
+  "tekst": "Een knieschijfbreuk die goed staat, waarbij het been gestrekt optillen nog lukt: knie gestrekt vast, ongeveer 4-6 weken. Anders meestal opereren.",
+  "status": "bron",
+  "bron": "PMC11144377; AAOS OrthoInfo (via samenvatting gelezen)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11144377",
+  "gewoon": "Laat de patiënt het gestrekte been optillen. Lukt dat niet, dan is de spier los en moet de arts naar opereren kijken.",
+  "bij": "leg"
+ },
+ "waterdicht_gips": {
+  "tekst": "Gips met een waterafstotende laag mag nat worden, maar moet daarna goed drogen.",
+  "status": "bron",
+  "bron": "PMC3593019; PubMed 27418889 (via samenvatting gelezen)",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3593019",
+  "gewoon": "Met waterdichte vulling mag je douchen. Laat het daarna goed drogen.",
+  "bij": ""
+ },
+ "loopgips": {
+  "tekst": "Lopen op gips mag alleen als de arts of gipsverbandmeester dat zegt, en alleen met een zool eronder. Opbouwen gaat geleidelijk.",
+  "status": "bron",
+  "bron": "Patiëntenfolders Maasstad, Amstelland en Jeroen Bosch Ziekenhuis (via samenvatting gelezen)",
+  "url": "https://www.maasstadziekenhuis.nl/media/14308/02019-nl-uw-arm-of-been-in-het-gips.pdf",
+  "gewoon": "Loop alleen op gips als dat mag, en altijd met een zool.",
+  "bij": "leg"
+ },
+ "operatie_keuze": {
+  "tekst": "Wanneer de arts in dit spel opereert (losgetrokken stuk, beide schachtbotten, scheve enkelbreuk, of zetten dat niet lukt) en hoe goed het daarna geneest.",
+  "status": "vereenvoudigd",
+  "bron": "Versimpelde regel op basis van bovenstaande bronnen",
+  "url": "",
+  "gewoon": "In het echt kijkt de arts naar veel meer: leeftijd, gezondheid, huid en wat iemand zelf wil.",
+  "bij": ""
+ },
+ "nieuwe_plekken_getallen": {
+  "tekst": "Hoe vaak de nieuwe breuken voorkomen, wanneer een verborgen breuk zichtbaar wordt en hoe loopzool of waterdicht vulsel herstel beïnvloeden.",
+  "status": "fictief",
+  "bron": "Gameplayparameter",
+  "url": "",
+  "gewoon": "Deze getallen zijn bedacht voor het spel.",
+  "bij": ""
  }
 }
