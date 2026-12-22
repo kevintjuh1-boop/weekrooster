@@ -2,7 +2,7 @@
 
 - **Skelet en spieren:** BodyParts3D, © The Database Center for Life Science, licentie CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Bewerkt: geselecteerd, vereenvoudigd en passend gemaakt op het lichaamsmodel.
 - **Mensen en kleding:** MakeHuman-basismodel en -assets, CC0. Het haar is voor dit project gemaakt met `art/blender/hair.py` en `art/make_hair_texture.py`.
-- **Texturen:** Poly Haven (https://polyhaven.com), CC0: beige_wall_001, linoleum_brown, leather_white, caban, rough_linen, ash_veneer, terrazzo_tiles, cotton_jersey. Kledingstoffen (via `art/make_cloth.py`): cotton_jersey, denim_fabric, denim_fabric_03, denim_fabric_06, rough_linen, knitted_fleece, jogging_melange, stretch_poplin, polar_fleece, bi_stretch, ribbed_corduroy, scuba_suede. Bewerkt met `art/make_textures.py`.
+- **Texturen:** Poly Haven (https://polyhaven.com), CC0: linoleum_brown, leather_white, caban, rough_linen, ash_veneer, terrazzo_tiles, cotton_jersey. Uitzicht door de ramen: HDRI quadrangle_sunny (via `art/make_room_textures.py`). Plafondplaat en muurverf zijn zelf berekend. Kledingstoffen (via `art/make_cloth.py`): cotton_jersey, denim_fabric, denim_fabric_03, denim_fabric_06, rough_linen, knitted_fleece, jogging_melange, stretch_poplin, polar_fleece, bi_stretch, ribbed_corduroy, scuba_suede. Bewerkt met `art/make_textures.py`.
 - **Engine:** Godot Engine, MIT-licentie.
 - **Geluidsopnames** (geknipt, gefilterd en gemengd met `art/make_audio.py`; opgehaald uit het Ubuntu-pakket `minetest-data`):
   - Voetstappen: Erdie, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), https://freesound.org/people/Erdie/sounds/41579/

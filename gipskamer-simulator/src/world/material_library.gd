@@ -5,8 +5,8 @@ extends RefCounted
 
 ## naam -> [textureset, tegelgrootte (m), kleurtint, ruwheid, metaal, normaalsterkte]
 const TABLE: Dictionary = {
-	"wall": ["wall", 1.2, Color(0.93, 0.93, 0.90), 0.85, 0.0, 0.8], "wall_accent": ["wall", 1.6, Color(0.34, 0.55, 0.58), 0.7, 0.0, 0.3],
-	"floor": ["floor", 1.6, Color(0.66, 0.74, 0.75), 0.34, 0.0, 0.35], "ceiling": ["ceiling", 1.2, Color(0.95, 0.95, 0.94), 0.95, 0.0, 0.6],
+	"wall": ["wall", 0.7, Color(0.95, 0.95, 0.92), 0.85, 0.0, 0.9], "wall_accent": ["wall", 0.7, Color(0.34, 0.55, 0.58), 0.62, 0.0, 0.8],
+	"floor": ["floor", 1.3, Color(0.64, 0.72, 0.73), 0.34, 0.0, 0.5], "ceiling": ["ceiling", 0.6, Color(0.97, 0.97, 0.96), 0.95, 0.0, 0.9],
 	"skirting": ["plastic", 0.6, Color(0.30, 0.36, 0.38), 0.5, 0.0, 0.2], "wood": ["wood", 1.0, Color(1, 1, 1), 0.5, 0.0, 0.5],
 	"white_lam": ["plastic", 0.8, Color(0.90, 0.91, 0.91), 0.38, 0.0, 0.12], "steel": ["metal", 0.7, Color(0.80, 0.82, 0.84), 0.32, 1.0, 0.25], "dark_metal": ["plastic", 0.4, Color(0.07, 0.075, 0.08), 0.45, 0.0, 0.25],
 	"vinyl": ["leather", 0.5, Color(0.10, 0.34, 0.42), 0.42, 0.0, 0.5], "vinyl2": ["leather", 0.5, Color(0.5, 0.2, 0.16), 0.42, 0.0, 0.5], "fabric": ["fabric", 0.35, Color(0.30, 0.42, 0.55), 0.95, 0.0, 0.9], "curtain": ["fabric", 0.5, Color(0.55, 0.76, 0.76), 0.95, 0.0, 0.5],
@@ -26,7 +26,7 @@ static func get_material(n: String) -> Material:
 	m.resource_name = n
 	match n:
 		"glass":
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.82, 0.93, 0.95, 0.14); m.roughness = 0.04; m.metallic_specular = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.86, 0.94, 0.95, 0.05); m.roughness = 0.04; m.metallic_specular = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"screen":
 			m.albedo_color = Color(0.01, 0.015, 0.02); m.roughness = 0.12
 		"light_panel":

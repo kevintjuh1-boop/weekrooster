@@ -3,7 +3,7 @@ Bronmap: <set>/{color,normal,roughness}.jpg. Getinte sets worden neutraal grijs,
 import sys, os, numpy as np
 from PIL import Image
 src, dst = sys.argv[1:3]
-SETS = {"wall": ("wall", 1024, 1, .7), "ceiling": ("wall", 1024, 1, .7), "floor": ("floor", 2048, 1, .55), "leather": ("leather", 1024, 1, .8), "fabric": ("fabric", 1024, 1, 1.0),
+SETS = {"floor": ("floor", 2048, 1, 1.5), "leather": ("leather", 1024, 1, .8), "fabric": ("fabric", 1024, 1, 1.0),
         "gauze": ("gauze", 1024, 1, 1.0), "wood": ("wood", 2048, 0, 1), "terrazzo": ("terrazzo", 2048, 1, .9), "jersey": ("jersey", 1024, 1, 1.0)}
 for name, (s, n, grey, contrast) in SETS.items():
     o = f"{dst}/{name}"; os.makedirs(o, exist_ok=True)

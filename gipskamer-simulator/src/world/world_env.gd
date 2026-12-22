@@ -13,7 +13,7 @@ var rt: RayTracing
 
 func build(h: Hospital) -> void:
 	hospital = h; we = WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we)
-	var sky: Sky = Sky.new(); var pm: PhysicalSkyMaterial = PhysicalSkyMaterial.new(); pm.turbidity = 6.0; pm.energy_multiplier = 1.0; sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
+	var sky: Sky = Sky.new(); var pm: ShaderMaterial = ShaderMaterial.new(); pm.shader = load("res://src/world/view_sky.gdshader"); pm.set_shader_parameter("view_tex", load("res://assets/textures/uitzicht/campus.jpg")); sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.background_mode = Environment.BG_SKY; env.sky = sky; env.background_energy_multiplier = 0.9; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.90, 0.95, 1.0); env.ambient_light_energy = 0.34; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.12; env.tonemap_white = 6.0; env.adjustment_enabled = true; env.adjustment_contrast = 1.04; env.adjustment_saturation = 1.08
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.3

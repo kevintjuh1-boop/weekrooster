@@ -21,6 +21,7 @@ Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op 
 ## Af (mijlpaal 3, tweede deel: versie 10)
 - Zware val: Daan, Sanne en Amir met een willekeurige combinatie van een tot vier gewonde armen en benen; elk ledemaat apart behandelen, rolstoel bij twee gewonde benen.
 - Gipszaag met trillend, getand blad.
+- Kamers: fotografisch uitzicht door de ramen, plafondplaten, muurverf, vloer en verzonken wasbak.
 
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.

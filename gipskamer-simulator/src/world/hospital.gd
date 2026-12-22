@@ -27,8 +27,6 @@ func build(loading: LoadingScreen = null) -> void:
 	_lights()
 	if loading != null: await loading.breathe(true)
 	_signs()
-	if loading != null: await loading.breathe(true)
-	_environment_props()
 
 func marker(n: String) -> Vector3:
 	return (markers.get(n, Transform3D.IDENTITY) as Transform3D).origin
@@ -115,15 +113,3 @@ func _signs() -> void:
 	for i: int in 4:
 		if markers.has("mk_monitor%d" % i):
 			var l2: Label3D = _label("HF 72   SpO2 98\n120/80   —–^–—", markers["mk_monitor%d" % i], 0.045, Color(0.3, 1.0, 0.5), Vector3(0, 0, 0.004)); l2.shaded = false
-
-func _environment_props() -> void:
-	# buitenwereld achter de ramen: gazon en zachte bomenrij
-	var g: MeshInstance3D = MeshInstance3D.new(); var pm: PlaneMesh = PlaneMesh.new(); pm.size = Vector2(240, 240); g.mesh = pm; g.position = Vector3(14, -0.35, 0)
-	var gm: StandardMaterial3D = StandardMaterial3D.new(); gm.albedo_color = Color(0.21, 0.33, 0.12); gm.roughness = 1.0; g.material_override = gm; add_child(g)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new(); rng.seed = 4
-	var tm: StandardMaterial3D = StandardMaterial3D.new(); tm.albedo_color = Color(0.13, 0.25, 0.09); tm.roughness = 1.0
-	var mm: MultiMesh = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var sm: SphereMesh = SphereMesh.new(); sm.radial_segments = 14; sm.rings = 8; sm.material = tm; mm.mesh = sm; mm.instance_count = 160
-	for i: int in 160:
-		var s: float = rng.randf_range(2.0, 4.6); var side: float = 1.0 if i % 2 == 0 else -1.0
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(s, s * 1.5, s)), Vector3(rng.randf_range(-25, 55), s * 0.9, side * rng.randf_range(24, 44))))
-	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new(); mi.multimesh = mm; add_child(mi)

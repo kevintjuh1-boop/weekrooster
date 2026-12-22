@@ -151,13 +151,30 @@ def desk(n, x, y, rz, wd=1.5, pc=True):
     if pc: g.box((-.1, -.2, .757), (.44, .14, .018), "dark_metal", .004); g.ball((.22, -.2, .762), .03, "dark_metal", 12, (1, 1.6, .6))
     return g.done()
 def counter(n, x0, x1, y, rz_front=-1, sink=None, uppers=True):
-    L = x1 - x0; g = G(n, ((x0 + x1) / 2, y, 0)); f = rz_front; g.box((0, 0, .46), (L, .58, .76), "white_lam", .003); g.box((0, f * .01, .88), (L + .02, .64, .04), "terrazzo", .006); g.box((0, 0, .05), (L, .5, .1), "dark_metal", .002)
+    L = x1 - x0; g = G(n, ((x0 + x1) / 2, y, 0)); f = rz_front
+    if sink is None: g.box((0, 0, .46), (L, .58, .76), "white_lam", .003); g.box((0, f * .01, .88), (L + .02, .64, .04), "terrazzo", .006)
+    else:   # blad en kast rond een verzonken roestvrijstalen bak
+        sy, a, b = f * .03, .23, .18; x0_, x1_ = -L / 2, L / 2
+        for (p, q, r, s_), (z, h_), m_, e in (((x0_ - .01, x1_ + .01, f * .01 - .32, f * .01 + .32), (.88, .04), "terrazzo", .0), ((x0_, x1_, -.29, .29), (.46, .76), "white_lam", .0)):
+            for u, v_, w_, x_ in ((p, sink - a, r, s_), (sink + a, q, r, s_), (sink - a, sink + a, r, sy - b), (sink - a, sink + a, sy + b, s_)): g.box(((u + v_) / 2, (w_ + x_) / 2, z), (v_ - u, x_ - w_, h_), m_, e)
+        t = bmesh.new(); prof = [(.018, .9015), (.012, .9045), (.0, .9035), (-.006, .897), (-.012, .78), (-.03, .757), (-.06, .750)]; rings = []
+        for o_, z in prof:
+            w2, d2 = a + o_, b + o_; rr = .035 + max(o_, 0); ring = []
+            for cx, cy, st in ((w2 - rr, d2 - rr, 0), (-w2 + rr, d2 - rr, 90), (-w2 + rr, -d2 + rr, 180), (w2 - rr, -d2 + rr, 270)):
+                for k_ in range(7): q_ = math.radians(st + k_ * 15); ring.append(t.verts.new((sink + cx + rr * math.cos(q_), sy + cy + rr * math.sin(q_), z)))
+            rings.append(ring)
+        for A, B in zip(rings, rings[1:]):
+            for i in range(28): t.faces.new((A[i], A[(i + 1) % 28], B[(i + 1) % 28], B[i]))
+        bodem = t.faces.new(rings[-1]); bmesh.ops.recalc_face_normals(t, faces=t.faces[:])
+        if bodem.normal.z < 0: bmesh.ops.reverse_faces(t, faces=t.faces[:])
+        g._add(t, "steel", True); g.cyl((sink, sy, .7495), (sink, sy, .7535), .036, "steel", seg=28); g.cyl((sink, sy, .7535), (sink, sy, .7545), .024, "dark_metal", seg=24)
+    g.box((0, 0, .05), (L, .5, .1), "dark_metal", .002)
     k = max(1, round(L / .6))
     for i in range(k):
         cx = -L / 2 + L * (i + .5) / k; g.box((cx, f * .295, .47), (L / k - .008, .014, .72), "white_lam", .003); g.box((cx, f * .31, .77), (.16, .016, .014), "steel", .004)
         if uppers: g.box((cx, -f * .12, 1.78), (L / k - .008, .34, .62), "white_lam", .004); g.box((cx, f * .056, 1.52), (.16, .012, .012), "steel", .003)
     if sink is not None:
-        g.lathe([(.16, .905), (.17, .902), (.155, .885), (.13, .80), (.03, .79), (0, .79)], (sink, f * .03, 0), "steel"); g.tube([(sink, -f * .2, .9), (sink, -f * .2, 1.14), (sink, -f * .02, 1.16), (sink, f * .02, 1.11)], .012, "steel")
+        yk = f * .03 - f * .225; g.cyl((sink, yk, .9), (sink, yk, .915), .026, "steel", .022, 28); g.tube([(sink, yk, .91), (sink, yk, 1.13)] + [(sink, yk + f * (.075 - .075 * math.cos(math.radians(q))), 1.13 + .075 * math.sin(math.radians(q))) for q in range(15, 181, 15)] + [(sink, yk + f * .15, 1.09)], .011, "steel", 16); g.cyl((sink, yk, .955), (sink + .06, yk, .975), .0055, "steel", seg=12); g.ball((sink + .062, yk, .976), .0075, "steel")
     return g.done()
 def bin_(n, x, y, m="steel"): g = G(n, (x, y, 0)); g.lathe([(0, 0), (.15, 0), (.16, .02), (.17, .55), (.165, .58), (.12, .63), (0, .64)], (0, 0, 0), m); g.box((0, -.17, .03), (.09, .05, .02), "rubber"); g.done()
 def shelf(n, x, y, rz, wd=1.2, h=2.0, fill=True):
