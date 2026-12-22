@@ -11,6 +11,6 @@ widths_cm = PackedFloat32Array(7.5)
 ply_mm = 0.5
 cushioning = 0.35
 elasticity = 0.2
-color = Color(0.93, 0.92, 0.88, 1)
+color = Color(0.83, 0.82, 0.78, 1)
 tool_mesh = &"rol_tricot"
 info = "Zachte kous die de huid beschermt. Laat de duim vrij."

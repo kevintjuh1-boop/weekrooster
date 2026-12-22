@@ -33,7 +33,7 @@ static func create(p: LimbProfile) -> LayerMesh:
 	return m
 
 ## inner = buitenstraal van de laag eronder (of de huid). cs = lagensysteem, li = laagindex.
-static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32Array, m: LayerMesh, i0: int, i1: int, j0: int = 0, j1: int = -1, span: PackedFloat32Array = PackedFloat32Array(), smoothed: bool = false) -> void:
+static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32Array, m: LayerMesh, i0: int, i1: int, j0: int = 0, j1: int = -1, span: PackedFloat32Array = PackedFloat32Array(), smoothed: bool = false, raw_in: PackedFloat32Array = PackedFloat32Array()) -> void:
 	var l: CastState.Layer = cs.layers[li]
 	var d: MaterialDefinition = GameDatabase.material(l.material)
 	var rigid: bool = d.stiffness > 0.0
@@ -44,6 +44,7 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 	var cut_col: int = -1
 	if (rigid or l.fold) and cs.split_gap_mm > 0.0:
 		cut_col = main_cut_column(p, cs)
+	var src_in: PackedFloat32Array = raw_in if not raw_in.is_empty() else inner
 	if l.fold and not smoothed: inner = _smooth_inner(p, inner)
 	var ang: float = TAU / na
 	var wet: float = 1.0 if d.cure_minutes > 0.0 else 0.0   # hoe nat het nu is, regelt de shader (uniform wetness)
@@ -74,8 +75,9 @@ static func update(p: LimbProfile, cs: CastState, li: int, inner: PackedFloat32A
 			if cut_col >= 0:
 				var dd: float = angle_difference(ang * cut_col, a)
 				a += signf(dd) * cs.split_gap_mm * 0.0005 / maxf(r, 0.01) * (1.0 - absf(dd) / PI); r += cs.split_gap_mm * 0.001 / TAU * 0.8
-			m.outer[c] = rin if th <= 0.0 else r
-			var v: Vector3 = base + p.row_dir(i, a) * (r if th > 0.0 else rin + 0.0002)
+			if l.fold and th > 0.0: r = lerpf(r, src_in[c] - 0.0011, l.tension[c])   # onder de gipsrand door
+			m.outer[c] = maxf(src_in[c], r) if l.fold else rin if th <= 0.0 else r
+			var v: Vector3 = base + p.row_dir(i, a) * (r if th > 0.0 else src_in[c] - 0.0016 if l.fold else rin + 0.0002)
 			var col: Color = Color(minf(raw / 8.0, 1.0), l.tension[c], wet, cs.finger_dents[c] if rigid else 0.0)
 			var k: int = i * w + j
 			m.verts[k] = v; m.colors[k] = col; m.uvs[k] = Vector2(float(j) / na, p.row_t(i))
@@ -107,7 +109,14 @@ static func _smooth_inner(p: LimbProfile, src: PackedFloat32Array) -> PackedFloa
 			for j: int in na:
 				var c: int = i * na + j; var u: float = q[mini(i + 1, p.nt - 1) * na + j]; var d: float = q[maxi(i - 1, 0) * na + j]; var l: float = q[i * na + posmod(j - 1, na)]; var r: float = q[i * na + (j + 1) % na]
 				a[c] = maxf(q[c], maxf(maxf(u, d), maxf(l, r)) - 0.0006) if k < 2 else 0.4 * q[c] + 0.15 * (u + d + l + r)
-	for c: int in a.size(): a[c] = maxf(a[c], src[c] - 0.0001)
+	var rise: PackedFloat32Array = PackedFloat32Array(); rise.resize(a.size())   # knokkels en duimplooi steken plaatselijk uit: de zoom glijdt daar vloeiend overheen
+	for c: int in a.size(): rise[c] = maxf(0.0, src[c] - 0.0001 - a[c])
+	for k: int in 3:
+		var q: PackedFloat32Array = rise.duplicate()
+		for i: int in p.nt:
+			for j: int in na:
+				var c: int = i * na + j; rise[c] = maxf(q[c], 0.25 * (q[mini(i + 1, p.nt - 1) * na + j] + q[maxi(i - 1, 0) * na + j] + q[i * na + posmod(j - 1, na)] + q[i * na + (j + 1) % na]))
+	for c: int in a.size(): a[c] += rise[c]
 	return a
 
 static func commit(p: LimbProfile, m: LayerMesh) -> void:

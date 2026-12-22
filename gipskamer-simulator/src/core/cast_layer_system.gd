@@ -89,7 +89,9 @@ func pull_stockinette(material_id: StringName, t_from: float, t_to: float, hour:
 					l.thickness[c] = m.ply_mm; l.tension[c] = 0.12
 	revision += 1
 
-## Randen afwerken: de kous (met polstering) om iedere gipsrand terugslaan, ook rond de duim. Geeft een dikke, zachte boord.
+## Randen afwerken: kous en watten worden teruggeslagen en verdwijnen onder de rand van het gips, ook rond de duim.
+## Er steekt een zachte, ronde rol van ruim een centimeter onder het gips uit. tension = hoe ver de rol onder het gips ligt.
+const ROLL_MM: float = 13.0
 func fold_edges(hour: float) -> bool:
 	var p: LimbProfile = profile
 	if state.layers.is_empty() or not state.layers.any(func(x: CastState.Layer) -> bool: return x.material == &"tricot") or state.layers.any(func(x: CastState.Layer) -> bool: return x.fold):
@@ -112,8 +114,12 @@ func fold_edges(hour: float) -> bool:
 		if absf(p.thumb_sd[c]) < 0.020: d[c] = p.thumb_sd[c] if d[c] > 0.015 or absf(p.thumb_sd[c]) < 0.004 else minf(d[c], p.thumb_sd[c])
 		if state.thumb_fixed() and p.thumb_sd[c] < 0.024: continue   # daar loopt het gips door in de duimkoker
 		var x: float = d[c] * 1000.0      # mm: + = op het gips, - = erbuiten
-		if x > -4.5 and x < 12.0:
-			l.thickness[c] = 3.7 * sqrt(maxf(0.0, 1.0 - pow((x - 3.75) / 8.2, 2.0))); l.tension[c] = 0.1
+		var out: float = 4.5 if absf(p.thumb_sd[c]) < 0.020 else ROLL_MM   # bij de duim is weinig ruimte; voorbij de rand loopt de dikte naar nul, zodat de zoom vloeiend is
+		if x > -out - 5.0 and x < 5.0:   # half ovaal: bol tegen het gips aan, rond af naar de huid
+			l.thickness[c] = maxf(0.02, 3.4 * sqrt(maxf(0.0, 1.0 - pow(minf(0.0, x + 2.0) / (out - 2.0), 2.0)))); l.tension[c] = smoothstep(-2.5, 0.5, x)
+		if x <= -3.0:
+			for q: CastState.Layer in state.layers:   # wat eerst uitstak zit nu in de rol
+				if q != l and q.material in [&"tricot", &"watten"]: q.thickness[c] = 0.0
 	revision += 1
 	return true
 

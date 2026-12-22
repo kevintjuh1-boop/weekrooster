@@ -4,7 +4,7 @@ func _init() -> void:
 	var K: Dictionary = MaterialDefinition.Kind
 	var rows: Array = [
 		# id, naam, kind, breedtes, dikte, demping, stijfheid, uitharding(min), elasticiteit, modelleerbaar, kleur, tool, voorraad, info
-		[&"tricot", "Kous (tricot)", K.STOCKINETTE, [7.5], 0.5, 0.35, 0.0, 0.0, 0.2, false, Color(0.93, 0.92, 0.88), &"rol_tricot", 20, "Zachte kous die de huid beschermt. Laat de duim vrij."],
+		[&"tricot", "Kous (tricot)", K.STOCKINETTE, [7.5], 0.5, 0.35, 0.0, 0.0, 0.2, false, Color(0.83, 0.82, 0.78), &"rol_tricot", 20, "Zachte kous die de huid beschermt. Laat de duim vrij."],
 		[&"watten", "Synthetische watten", K.PADDING, [7.5, 10.0], 0.85, 1.0, 0.0, 0.0, 0.55, false, Color(0.96, 0.96, 0.95), &"rol_watten", 30, "Zachte laag tegen drukplekken. Elke slag half over de vorige; extra op plekken waar bot uitsteekt."],
 		[&"kalkgips", "Gipsverband (kalk)", K.RIGID, [8.0, 10.0], 0.75, 0.0, 0.85, 14.0, 0.8, true, Color(0.94, 0.94, 0.92), &"rol_gips", 24, "Laat zich goed in vorm drukken; zwaar; mag niet nat worden."],
 		[&"kunststof", "Kunststofgips", K.RIGID, [5.0, 7.5, 10.0, 12.5], 0.8, 0.0, 1.0, 7.0, 1.0, true, Color(0.16, 0.36, 0.62), &"rol_kunststof", 24, "Licht en sterk; hardt snel uit; strak wikkelen telt zwaar door in de druk."],

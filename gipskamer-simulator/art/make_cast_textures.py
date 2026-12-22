@@ -51,7 +51,7 @@ def jersey(cols, rows, r):
     for s in (-1, 1):
         q = v + 0.; f = s * (.24 + .15 * np.cos(P2 * q)); d = (c - f) / r; h = np.maximum(h, np.where(np.abs(d) < 1, np.sqrt(np.clip(1 - d ** 2, 0, 1)) + .35 * np.sin(P2 * q) + .06 * np.cos(d * 12), -1.))
     return h
-h = blur(jersey(24, 30, .25), 2.); save("tricot", h + .07 * pn(120, 14), .72 + .28 * (h > -.4), 24, .22)
+h = blur(jersey(26, 34, .27), 1.8) + .55 * np.cos(P2 * X * 13); save("tricot", h + .10 * pn(120, 14) + .10 * pn(14, 21, .4, 2.), .72 + .28 * (h > -.4), 30, .30)
 # elastische zwachtel: dwarsribbels (crepe) met lengtedraden
 rip = Y * 34 + pn(9, 15, 1.5, .6) * .13; th_ = X * 88; h = .55 * np.sin(P2 * rip) + .22 * np.cos(P2 * th_ + np.pi * np.floor(rip * 2)) + .10 * pn(60, 16); save("zwachtel", blur(h, 1.3), .8 + .2 * (h > -.2), 30, .30)
 # synthetische watten: vilt van losse vezels

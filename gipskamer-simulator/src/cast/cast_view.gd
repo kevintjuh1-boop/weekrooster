@@ -4,7 +4,7 @@ extends Node3D
 
 ## materiaal -> textuur, tegel (m), randhoogte, garencontrast, ruwheid droog/nat, relief, vlekkerigheid
 const LOOK: Dictionary = {
-	&"tricot": ["tricot", 0.024, 0.25, 0.42, 0.95, 0.95, 0.9, 0.02], &"watten": ["watten", 0.040, 0.45, 0.30, 0.98, 0.98, 0.8, 0.03], &"kalkgips": ["kalk", 0.048, 0.32, 0.22, 0.90, 0.24, 0.9, 0.05],
+	&"tricot": ["tricot", 0.030, 0.25, 0.75, 0.97, 0.97, 1.5, 0.03], &"watten": ["watten", 0.040, 0.45, 0.30, 0.98, 0.98, 0.8, 0.03], &"kalkgips": ["kalk", 0.048, 0.32, 0.22, 0.90, 0.24, 0.9, 0.05],
 	&"kunststof": ["kunststof", 0.036, 0.62, 0.62, 0.52, 0.22, 1.0, 0.03], &"softcast": ["softcast", 0.036, 0.50, 0.48, 0.66, 0.30, 0.9, 0.03], &"zwachtel": ["zwachtel", 0.030, 0.40, 0.45, 0.95, 0.95, 0.9, 0.03],
 	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"walker": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
 ## Kleuren zoals kunststofgips in de praktijk wordt geleverd.
@@ -90,7 +90,7 @@ func _work(budget: int) -> void:
 				elif WorkerThreadPool.is_task_completed(_fold_task): WorkerThreadPool.wait_for_task_completion(_fold_task); _fold_task = -1; _fold_in = _fold_out[0]
 				if _fold_in.is_empty(): return
 		while r.size.x > 0 and Time.get_ticks_usec() - t0 < budget:
-			var n: int = mini(CHUNK, r.size.x); CastMeshGenerator.update(p, state.cast.state, i, _fold_in if fold else inner, gen[i], r.position.x, r.position.x + n - 1, r.position.y, r.end.y - 1, _span, fold); r.position.x += n; r.size.x -= n
+			var n: int = mini(CHUNK, r.size.x); CastMeshGenerator.update(p, state.cast.state, i, _fold_in if fold else inner, gen[i], r.position.x, r.position.x + n - 1, r.position.y, r.end.y - 1, _span, fold, inner); r.position.x += n; r.size.x -= n
 		_dirty[i] = r
 		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = i <= visible_upto
 		if r.size.x > 0: return
@@ -125,7 +125,7 @@ static func layer_material(l: CastState.Layer, water: bool = false) -> ShaderMat
 	if water and l.material == &"watten": col = Color(0.80, 0.88, 0.93); k = ["schuim", 0.024, 0.45, 0.25, 0.55, 0.30, 0.7, 0.02]   # waterafstotende vulling: glad en lichtblauw
 	if l.material == &"softcast": col = col.lerp(Color(0.75, 0.74, 0.70), 0.18)
 	sm.set_shader_parameter("base_color", col); sm.set_shader_parameter("weave_tex", load("res://assets/textures/cast/%s.png" % k[0])); sm.set_shader_parameter("tile", k[1]); sm.set_shader_parameter("edge_mm", k[2]); sm.set_shader_parameter("contrast", k[3]); sm.set_shader_parameter("rough", k[4]); sm.set_shader_parameter("rough_wet", k[5]); sm.set_shader_parameter("relief", k[6]); sm.set_shader_parameter("mottling", k[7])
-	sm.set_shader_parameter("alpha_cut", 0.4 if d.stiffness > 0.0 or l.fold else 0.03); sm.set_shader_parameter("half_w", l.lap_w * 0.5); return sm
+	sm.set_shader_parameter("fold", 1.0 if l.fold else 0.0); sm.set_shader_parameter("alpha_cut", 0.4 if d.stiffness > 0.0 or l.fold else 0.03); sm.set_shader_parameter("half_w", l.lap_w * 0.5); return sm
 
 ## Zet hartlijn, volgorde en zaagsnede van de bovenste slag klaar voor de shader.
 func _lap_texture(i: int, r0: int, r1: int) -> void:
