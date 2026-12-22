@@ -70,3 +70,12 @@ Een kindercasus heeft `fracture.age_group = "kind"`, `parent` en `parent_model`.
 - Plaatjes van personen moeten VRAM-gecomprimeerd zijn (`compress/mode=2`); `test_bediening` bewaakt dat. Nieuwe modellen: pas de `.import` aan en importeer opnieuw.
 - Een object dat een WorkerThreadPool-taak start, wacht daarop in `_exit_tree`.
 - `tests/duurtest.gd -- niveau=0 achtergrond zaad=1 duur=40` speelt willekeurig en kapt handelingen midden in het werk af.
+
+## Bewegingen van de patiënt
+`Movement` (`src/patient/movement.gd`) hangt aan `PatientActor` en draait vóór (`pre`: romp, planning) en na (`post`: gewrichten) het bepalen van de houding. Uitslag en tempo volgen uit `wrist_mobility`, `finger_mobility`, `joint_mobility` en `thumb_mobility`; de klasse verandert de toestand niet. `PhysiologyEngine.practise` rekent het effect van samen oefenen uit. Test: `tests/test_beweging.gd`.
+
+## Schermen
+`UiKit` bevat kleuren, lettertypen, pictogrammen en bouwstenen (kaart, kop, hoofdknop, ring). `Hud.GROUPS` deelt de handelingen in vijf groepen in. Schermbeelden zonder ziekenhuis (30 s): `X2="niveau=0 vlug alleen_ui" tests/shots.sh shot_ui <map> ui1 ui2`.
+
+## Draagdoeken
+`sling.gdshader` legt weefsel, zoom, stiksel en kreukels over de doek; UV is in meters, UV2 loopt van rand tot rand. `SlingView._stack` houdt de voorste laag boven de laag op de borst.

@@ -15,11 +15,14 @@ Gips aanleggen zonder haperingen (opbouw in kleine stukjes per beeld), kous met 
 ## Af (mijlpaal 2, vierde deel)
 Gipsvormen: onderarm of bovenarm, met of zonder duim, onderbeen of bovenbeen. Doorpraten in gesprekken: de patiënt reageert, stelt zelf vragen en komt later terug op wat je zei. Nieuw haar en huid, richtpunt, rustige draagdoek en krukken bij het lopen, doorlopend wikkelgeluid.
 
+## Af (mijlpaal 3, eerste deel: versie 9)
+Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op de tweede foto), elleboog, knieschijf en dubbele breuken binnen een arm of been. Röntgen per gebied. Opereren via de chirurg. Waterdichte vulling, loopzool, 19 kleuren, wisselende kleding. Krukken met scharnierende beugel en meerdere looppatronen. Oefenen na het gips, wrijven, verzitten en zwaaien. Nieuwe schermstijl met pictogrammen en groepen.
+
 ## Nog niet gebouwd
+- Zware val: meerdere gewonde armen en benen bij dezelfde persoon.
 - Alle botten afzonderlijk beweegbaar met spieren.
-- Andere fracturen (scaphoïd, onderarmschacht, scheenbeen, voet, knie). Het bovenarm- en bovenbeengips is er al, maar geen van de huidige letsels heeft het echt nodig.
+- Breuken van schouder, bovenarm, vingers, voet en heup.
 - Drukverband, looprek, rolstoel en overige orthesen; traplopen met krukken.
-- Operatie bij een verschoven enkelbreuk.
 - Kinderen met beenletsel; andere leeftijden dan 9 en 10 jaar.
 - Patiënt zelf naar de röntgenkamer begeleiden; opnames worden nu aan het werkstation gemaakt.
 - Ingesproken stemmen; patiënten spreken via ondertitels met korte geluiden.
@@ -29,5 +32,5 @@ Gipsvormen: onderarm of bovenarm, met of zonder duim, onderbeen of bovenbeen. Do
 
 ## Volgorde
 1. Validatie van regels en parameters met een gipsverbandmeester en traumachirurg.
-2. Breuken midden in de onderarm en het scheenbeen, en scaphoïdfracturen: daar hoort een lang gips of duimgips bij.
+2. Zware val met meerdere gewonde ledematen.
 3. Meer omgeving: verloop van de dag, collega's, stemmen.
