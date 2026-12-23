@@ -59,7 +59,7 @@ class Overlay extends Control:
 			draw_string(f, Vector2(0, size.y * 0.5), "Kies links een foto", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, UiKit.DIM); return
 		draw_rect(Rect2(0, 0, size.x, 62), Color(0, 0, 0, 0.62)); draw_rect(Rect2(0, size.y - 38, size.x, 38), Color(0, 0, 0, 0.62))
 		draw_string(f, Vector2(14, 28), pane.owner_view.patient_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.8, 0.9, 1))
-		draw_string(f, Vector2(14, 52), "%s   %s   zoom %.1f×" % [RadiologySystem.view_name(pane.rec["view"], pane.owner_view.state.profile.leg), pane.owner_view.when(pane.rec), pane.zoom], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.8, 0.9))
+		draw_string(f, Vector2(14, 52), "%s   %s   zoom %.1f×" % [RadiologySystem.view_name(pane.rec["view"], pane.owner_view.state.profile.leg, pane.rec.get("gebied", "")), pane.owner_view.when(pane.rec), pane.zoom], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.8, 0.9))
 		draw_string(f, Vector2(14, size.y - 13), "SIMULATIEBEELD: berekend uit een 3D-model, geen echte patiënt", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.WARN)
 		draw_string(f, Vector2(size.x - 60, 110), pane.owner_view.side_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.9))
 		for m: Dictionary in pane.marks:
@@ -86,6 +86,11 @@ var _list: VBoxContainer
 var _note: Label
 var area: String = ""                  ## gebied voor de volgende foto
 
+## Ander gebied: de richting van de foto heet daar soms anders.
+func _pick_area(k: String, shots: Dictionary) -> void:
+	area = k
+	for v: String in shots: (shots[v] as Button).text = RadiologySystem.view_name(v, state.profile.leg, k)
+
 func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 	state = s; set_anchors_preset(Control.PRESET_FULL_RECT); side_mark = s.profile.side
 	patient_line = "%s   %s" % [s.case_def.patient_name, s.case_def.birth_date]
@@ -94,12 +99,12 @@ func setup(s: PatientState, can_request: bool, can_help: bool = true) -> void:
 	l.add_child(UiKit.head("Foto's", "scan-line")); _list = UiKit.scroll(l); (_list.get_parent() as Control).custom_minimum_size.y = 150
 	if can_request:
 		l.add_child(UiKit.label("Nieuwe foto maken", 18, UiKit.DIM))
-		area = RadiologySystem.home(s.profile); var ar: HBoxContainer = HBoxContainer.new(); l.add_child(ar); var ag: ButtonGroup = ButtonGroup.new(); var names: Dictionary = RadiologySystem.areas(s.profile.leg)
+		area = RadiologySystem.home(s.profile); var ar: HBoxContainer = HBoxContainer.new(); l.add_child(ar); var ag: ButtonGroup = ButtonGroup.new(); var names: Dictionary = RadiologySystem.areas(s.profile.leg); var shots: Dictionary = {}
 		for k: String in names:
-			var ab: Button = UiKit.button(names[k], func() -> void: area = k, true, k == area); ab.button_group = ag; _small(ab); ar.add_child(ab)
+			var ab: Button = UiKit.button(names[k], func() -> void: _pick_area(k, shots), true, k == area); ab.button_group = ag; _small(ab); ar.add_child(ab)
 		var vr: HBoxContainer = HBoxContainer.new(); l.add_child(vr)
 		for v: String in RadiologySystem.VIEWS:
-			var vb: Button = UiKit.button(RadiologySystem.view_name(v, s.profile.leg), func() -> void: request_image.emit(v, area)); UiKit.fill(vb, UiKit.FILL.darkened(0.25), UiKit.FILL, 10); _small(vb); vr.add_child(vb)
+			var vb: Button = UiKit.button(RadiologySystem.view_name(v, s.profile.leg, area), func() -> void: request_image.emit(v, area)); UiKit.fill(vb, UiKit.FILL.darkened(0.25), UiKit.FILL, 10); _small(vb); vr.add_child(vb); shots[v] = vb
 	else: l.add_child(UiKit.label("Nieuwe foto's maak je op de röntgenafdeling.", 16, UiKit.DIM, true))
 	for i: int in 2:
 		var v2: VBoxContainer = UiKit.vbox(6); body.add_child(v2); var p: Pane = Pane.new(); p.owner_view = self; v2.add_child(p); panes.append(p)
@@ -144,11 +149,11 @@ func refresh(show_last: bool = true) -> void:
 	UiKit.clear(_list)
 	for i: int in range(state.images.size() - 1, -1, -1):
 		var r: Dictionary = state.images[i]
-		_list.add_child(UiKit.button("%s, %s · %s" % [RadiologySystem.areas(state.profile.leg)[r.get("gebied", "") if r.get("gebied", "") != "" else RadiologySystem.home(state.profile)], RadiologySystem.view_name(r["view"], state.profile.leg).to_lower(), when(r)], func() -> void: panes[target].show_image(r); target = 1 - target; explain(r)))
+		_list.add_child(UiKit.button("%s, %s · %s" % [RadiologySystem.areas(state.profile.leg)[r.get("gebied", "") if r.get("gebied", "") != "" else RadiologySystem.home(state.profile)], RadiologySystem.view_name(r["view"], state.profile.leg, r.get("gebied", "")).to_lower(), when(r)], func() -> void: panes[target].show_image(r); target = 1 - target; explain(r)))
 	if state.images.is_empty(): _list.add_child(UiKit.label("Nog geen foto's.", 18, UiKit.DIM))
 	elif show_last:
 		var n: int = state.images.size(); panes[0].show_image(state.images[n - 2 if n > 1 else 0]); panes[1].show_image(state.images[n - 1] if n > 1 else {}); explain(state.images[n - 1])
 
 func measured(p: Pane, m: Dictionary) -> void:
 	var t: String = "%.0f graden" % p.angle_of(m) if m["k"] == "hoek" else "%.1f mm" % p.mm(m["p"][0], m["p"][1]); _note.text = "Meting vastgelegd: %s." % t
-	state.log_event("meting", "Gemeten op de foto %s: %s." % [RadiologySystem.view_name(p.rec["view"], state.profile.leg).to_lower(), t], {"soort": m["k"]})
+	state.log_event("meting", "Gemeten op de foto %s: %s." % [RadiologySystem.view_name(p.rec["view"], state.profile.leg, p.rec.get("gebied", "")).to_lower(), t], {"soort": m["k"]})

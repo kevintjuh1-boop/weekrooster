@@ -221,10 +221,12 @@ func acquire(s: PatientState, view: String, wobble: float = 0.0, area: String = 
 	img.convert(Image.FORMAT_RGBH)
 	var r: Dictionary = {"file": "%s/%s_%d_%d_%s.exr" % [DIR, s.case_def.id, s.seed_value, Time.get_ticks_usec(), view], "view": view, "gebied": area, "hour": s.hours, "cast": s.summary.rigid_present, "verborgen": s.occult(), "dorsal": s.fracture.dorsal, "shortening": s.fracture.shortening, "notes": ""}
 	img.save_exr(r["file"])
-	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s, %s (simulatiebeeld)." % [String(areas(p.leg)[area if area != "" else home(p)]).to_lower(), view_name(view, p.leg).to_lower()], {"view": view, "gebied": area if area != "" else home(p)})
+	s.images.append(r); s.log_event("beeld", "Röntgenfoto gemaakt: %s, %s (simulatiebeeld)." % [String(areas(p.leg)[area if area != "" else home(p)]).to_lower(), view_name(view, p.leg, area if area != "" else home(p)).to_lower()], {"view": view, "gebied": area if area != "" else home(p)})
 	return r
 
-static func view_name(v: String, leg: bool) -> String:
+static func view_name(v: String, leg: bool, area: String = "") -> String:
+	if v == "PA" and area == "schouder": return "Van voren"
+	if v == "PA" and area == "voet": return "Van boven"
 	return "Van voren" if leg and v == "PA" else VIEWS[v]
 
 ## Plek van de meest gebroken zone op elke foto (0..1). Buiten beeld (-9) als er in dit gebied niets te zien is.
