@@ -71,7 +71,10 @@ func _arm_r_at(s: float) -> float:
 ## Plek naast de hals waar punt i hoort: 0 = borstzijde over de schouder van de aangedane zijde, 1 = voorzijde over de andere schouder.
 func neck_point(i: int) -> Vector3:
 	var n: Vector3 = actor.pose.pos("neck01"); var s: float = _side()
-	return n + (Vector3(s * 0.068, 0.018, 0.012) if i == 0 else Vector3(-s * 0.068, 0.018, 0.012))
+	return n + _lean() * (Vector3(s * 0.068, 0.018, 0.012) if i == 0 else Vector3(-s * 0.068, 0.018, 0.012))
+
+## Achterover op het bed kantelt alles wat om de romp hangt mee.
+func _lean() -> Basis: return actor._torso() if actor.lying and actor.sitting else Basis.IDENTITY
 
 ## Waar de speler punt i naartoe brengt.
 func target_point(i: int) -> Vector3:
@@ -82,13 +85,14 @@ static func create(id: StringName) -> SlingView:
 
 func free_point(i: int) -> Vector3:
 	var c: Vector3 = _elbow.lerp(_hand, 0.55)
-	return c + (Vector3(0, 0.12, -0.02) if i == 0 else Vector3(0, -0.30, 0.10))
+	return c + _lean() * (Vector3(0, 0.12, -0.02) if i == 0 else Vector3(0, -0.24, 0.12))
 
 func set_corner(i: int, p: Vector3) -> void:
 	corner[i] = p; attached[i] = false; _settle = 2.0
 
-func release_corner(i: int) -> bool:
-	if corner[i].distance_to(neck_point(i)) < 0.11:
+## aimed: op het scherm bij het doel losgelaten; dan telt de diepte niet mee.
+func release_corner(i: int, aimed: bool = false) -> bool:
+	if aimed or corner[i].distance_to(neck_point(i)) < 0.11:
 		corner[i] = neck_point(i); attached[i] = true; _settle = 2.5; corner_attached.emit(i); return true
 	return false
 

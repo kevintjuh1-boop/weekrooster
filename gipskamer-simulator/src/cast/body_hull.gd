@@ -11,8 +11,8 @@ var at: Transform3D            ## stand van de borst toen de vorm werd gemaakt
 
 var round_: bool = false      ## band rond flank en rug: daar telt het oppervlak recht opzij vanuit de ruggengraat, zonder armen
 
-## arm = "L" of "R": alleen boven- en onderarm van die kant.
-static func build(a: PatientActor, no_arms: bool = false, arm: String = "") -> BodyHull:
+## lean = hoe ver de romp achterover ligt.  arm = "L" of "R": alleen boven- en onderarm van die kant.
+static func build(a: PatientActor, no_arms: bool = false, arm: String = "", lean: Basis = Basis.IDENTITY) -> BodyHull:
 	var h: BodyHull = BodyHull.new(); h.round_ = no_arms; var sk: Skeleton3D = a.skeleton; var faces: PackedVector3Array = PackedVector3Array()
 	h.bone = a.pose.b("spine02"); h.at = sk.get_bone_global_pose(h.bone); h.center = a.pose.pos("neck01") + Vector3(0, -0.07, 0.015)
 	for n: String in ["lichaam", "kleding"]:
@@ -36,6 +36,8 @@ static func build(a: PatientActor, no_arms: bool = false, arm: String = "") -> B
 				o[i] = p
 			for f: int in range(0, ix.size(), 3):
 				if ok[ix[f]] and ok[ix[f + 1]] and ok[ix[f + 2]]: faces.append(o[ix[f]]); faces.append(o[ix[f + 1]]); faces.append(o[ix[f + 2]])
+	if lean != Basis.IDENTITY:   # achterover: de vorm rechtop zetten, want voor, achter en hoogte tellen vanuit de romp
+		var up: Transform3D = Transform3D(lean.inverse(), Vector3.ZERO); faces = up * faces; h.center = up * a.pose.pos("neck01") + Vector3(0, -0.07, 0.015); h.at = up * h.at
 	h.faces = faces; h.tri.create_from_faces(faces); return h
 
 ## Op borst en buik telt het oppervlak recht van voren (een band valt eroverheen en glijdt niet zijwaarts weg);

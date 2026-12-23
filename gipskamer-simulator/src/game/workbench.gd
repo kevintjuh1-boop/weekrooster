@@ -23,7 +23,7 @@ const HINTS: Dictionary = {
 	Tool.REMOVE: "Klik om het verband te verwijderen. Hard gips moet eerst aan twee kanten open.",
 	Tool.SOLE: "Klik onder de voet om de loopzool vast te zetten.",
 	Tool.BRACE: "Klik op de pols om hem om te doen.",
-	Tool.AID: "Pak een uiteinde van het hulpmiddel en breng het naar een oplichtende ring."}
+	Tool.AID: "Pak een gele stip en sleep die naar een groene ring. In de buurt loslaten is genoeg. Doe dat met beide uiteinden."}
 
 var actor: PatientActor
 var state: PatientState
@@ -78,6 +78,7 @@ var _blanch_time: float = 1.0
 var _blanch_finger: int = 2
 var _drag_corner: int = -1
 var _rings: Array[MeshInstance3D] = []
+var _grips: Array[MeshInstance3D] = []   ## gele stip op een uiteinde dat nog los is, ook zichtbaar als de arm ervoor zit
 var _dust: GPUParticles3D
 var _fist: float = 0.0
 var _new_rigid: bool = false
@@ -177,7 +178,7 @@ func _hide_tools() -> void:
 	if roll_view != null: roll_view.hide_all()
 	for h: String in hands:
 		(hands[h] as HandRig).hide_hand()
-	for r: MeshInstance3D in _rings:
+	for r: MeshInstance3D in _rings + _grips:
 		r.visible = false
 	if sfx != null:
 		sfx.stop_loops()
@@ -293,7 +294,7 @@ func _release() -> void:
 		Tool.MOLD, Tool.SAW: actor.update_cover(); changed.emit()
 		Tool.AID:
 			if _drag_corner >= 0 and sling != null:
-				if sling.release_corner(_drag_corner): sfx.play("klittenband" if state.aid == &"draagband" else "stof")
+				if sling.release_corner(_drag_corner, _screen(sling.target_point(_drag_corner)).distance_to(_mouse) < AID_REACH): sfx.play("klittenband" if state.aid == &"draagband" else "stof")
 				if sling.attached[0] and sling.attached[1]: _aid_done()
 			_drag_corner = -1
 	if _press_finger >= 0:
@@ -765,8 +766,8 @@ func _do_exam(h: Vector3) -> void:
 					if x != &"": sites.append(x)
 				if p.site != &"": near = false
 				for i: int in sites.size():   # losse breukplekken hebben hun eigen drukpunt
-					var q0: Vector2 = p.tender[i]; var big: bool = InjurySites.near_joint(sites[i])
-					if absf(h.x - maxf(q0.x, p.t0 + 0.004)) < (0.042 if p.leg else 0.032 if big else 0.016) and absf(angle_difference(h.y, q0.y)) < (1.0 if big else 0.9): near = true; spot = InjurySites.ALL[sites[i]]["plek"]
+					var q0: Vector2 = p.tender[i]; var big: bool = InjurySites.high(sites[i])
+					if absf(h.x - maxf(q0.x, p.t0 + 0.004)) < (0.042 if p.leg else 0.032 if big else 0.016) and (sites[i] == &"schouder" or absf(angle_difference(h.y, q0.y)) < (1.0 if big else 0.9)): near = true; spot = InjurySites.ALL[sites[i]]["plek"]
 				for k: String in p.landmarks:
 					var q: Array = p.landmarks[k]["t_theta"]; var d: float = Vector2(h.x - float(q[0]), angle_difference(h.y, float(q[1])) * 0.028).length()
 					if d < 0.012: name_l = k
@@ -877,19 +878,27 @@ func remove_aid() -> void:
 	if state.aid != &"":
 		state.aid = &""; state.log_event("hulpmiddel", "Hulpmiddel afgedaan.")
 
+const AID_REACH: float = 95.0          ## zo dichtbij (schermpunten) loslaten is raak
+
+func _screen(p: Vector3) -> Vector2: return cam.unproject_position(actor.skeleton.global_transform * p)
+
 func _grab_corner() -> void:
 	if sling == null:
 		message.emit("Kies eerst een hulpmiddel in de lijst."); return
-	var bd: float = 90.0
-	for i: int in 2:
-		var d: float = cam.unproject_position(actor.skeleton.global_transform * sling.corner[i]).distance_to(_mouse)
+	var bd: float = 150.0
+	for i: int in 2:   # een uiteinde dat al vastzit pak je alleen als je er precies op klikt
+		var d: float = _screen(sling.corner[i]).distance_to(_mouse) + (90.0 if sling.attached[i] else 0.0)
 		if d < bd:
 			bd = d; _drag_corner = i
 
 func _aid(_delta: float) -> void:
 	if state.profile.leg: return
+	if _grips.is_empty():
+		for i: int in 2:
+			var g: MeshInstance3D = MeshInstance3D.new(); var sm: SphereMesh = SphereMesh.new(); sm.radius = 0.013; sm.height = 0.026; g.mesh = sm; var gm: StandardMaterial3D = StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(1.0, 0.78, 0.2, 0.92); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.no_depth_test = true; gm.render_priority = 10; g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); _grips.append(g)
 	for i: int in 2:
-		var on: bool = sling != null and not sling.attached[i]
+		var on: bool = sling != null and not sling.attached[i]; _grips[i].visible = on
+		if on: _grips[i].global_position = actor.skeleton.global_transform * sling.corner[i]
 		_rings[i].visible = on
 		if on:
 			_rings[i].global_position = actor.skeleton.global_transform * sling.target_point(i); _rings[i].look_at(cam.global_position); _rings[i].rotate_object_local(Vector3.RIGHT, PI * 0.5)

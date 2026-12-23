@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	var a: PackedStringArray = OS.get_cmdline_user_args(); root.size = Vector2i(1600, 1000)
-	var s: PatientState = PatientState.create(CaseGenerator.generate(GameDatabase.patient_case(&"noor_bakker" if a[1].begins_with("kind_") else &"ria_van_dijk"), 7, a[1]) if InjuryLibrary.by_id(StringName(a[1])).size() > 0 else GameDatabase.patient_case(StringName(a[1])), 7)
+	var s: PatientState = PatientState.create(CaseGenerator.generate(GameDatabase.patient_case(&"noor_bakker" if a[1].begins_with("kind_") else &"daan_visser" if a[1] in ["middenvoet", "jones"] else &"ria_van_dijk"), 7, a[1]) if InjuryLibrary.by_id(StringName(a[1])).size() > 0 else GameDatabase.patient_case(StringName(a[1])), 7)
 	var r: RadiologySystem = RadiologySystem.new(); root.add_child(r)
 	var k: int = 0
 	for cfg: Array in [["PA", false], ["LAT", false], ["LAT", true]]:

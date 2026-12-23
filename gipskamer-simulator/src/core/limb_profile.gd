@@ -47,6 +47,7 @@ var theta0: float = 0.0               ## richting waarin de breuk wegzakt (arm: 
 var tilt_scale: float = 1.0           ## hoeveel graden het bot zichtbaar kantelt per graad in het model
 var fixed_bones: PackedStringArray = ["radius_proximaal", "radius_proximaal_groei", "radius_gaaf", "ulna", "humerus"]   ## botten aan de knie-/elleboogkant van de breuk
 var site: StringName = &""             ## breukplek buiten pols, enkel en schacht (InjurySites)
+var foot_bone: String = ""
 var extra_site: StringName = &""       ## tweede, kleinere breuk in hetzelfde ledemaat
 var need_joint: bool = false           ## elleboog of knie moet mee vastzitten
 var tender: Array[Vector2] = []        ## plekken (t, hoek) met drukpijn op bot, alleen bij InjurySites
@@ -101,7 +102,7 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 	p.radius = SimUtil.to_f32(q["radius"]); p.bone_depth = SimUtil.to_f32(q["bone_depth"]); p.swell = SimUtil.to_f32(q["swell"])
 	for x: Variant in (q["thumb_hole"] as Array):
 		p.thumb_hole.append(int(x))
-	p.landmarks = d["landmarks"]; p.fracture_center = _v(d["fracture_center"]); p.growth_center = _v(d["growth_center"]) if (d.get("growth_center", []) as Array).size() == 3 else p.fracture_center; p.bone_map = d["bones"]
+	p.foot_bone = d.get("foot_bone", ""); p.landmarks = d["landmarks"]; p.fracture_center = _v(d["fracture_center"]); p.growth_center = _v(d["growth_center"]) if (d.get("growth_center", []) as Array).size() == 3 else p.fracture_center; p.bone_map = d["bones"]
 	for k: String in (d["fracture_axes"] as Dictionary):
 		p.fracture_axes[k] = _v(d["fracture_axes"][k]).normalized()
 	p.limb_span = d["limb_span"]; p.side = d["side"]

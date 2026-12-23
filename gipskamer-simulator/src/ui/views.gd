@@ -85,7 +85,13 @@ const SITE_SAID: Dictionary = {
 	"elleboog_los": "Mee eens. De spier trekt het puntje los, dus gips houdt dit niet. Dit wordt opereren.",
 	"kind_elleboog": "Mee eens, en het staat goed. Een gips met de elleboog erin, drie tot vier weken. Let extra op de doorbloeding van de hand.",
 	"knieschijf_stabiel": "Mee eens. Het been gestrekt optillen lukt nog, dus zonder operatie kan. Houd de knie zo goed als gestrekt vast.",
-	"knieschijf_los": "Mee eens. De twee helften zijn uit elkaar getrokken. Dit wordt opereren."}
+	"knieschijf_los": "Mee eens. De twee helften zijn uit elkaar getrokken. Dit wordt opereren.",
+	"pink_stabiel": "Mee eens. Een breuk vlak onder de knokkel van de pink. Een beetje scheef is hier niet erg. Geef hem steun en laat de vingers bewegen. Kijk wel of de pink niet over de ringvinger heen draait.",
+	"pink_scheef": "Mee eens. Het kopje is flink gezakt, dat wil ik eerst rechtzetten. Daarna kies jij waarmee je hem vastzet.",
+	"kootje": "Mee eens, en hij staat goed. Steun van de vinger ernaast is vaak genoeg. Laat hem snel weer buigen.",
+	"schouder": "Mee eens, en hij staat goed. Geen gips: de arm mag rusten in een mitella of draagband. Na een week of twee rustig gaan slingeren.",
+	"middenvoet": "Mee eens. Het puntje is afgescheurd, dat geneest bijna altijd goed. Een zwachtel of walker, en lopen op geleide van de pijn.",
+	"jones": "Mee eens. Dit stuk van het botje geneest slecht. Dus een gips, krukken en niet op de voet staan. Controleer na zes weken."}
 
 ## Wanneer de arts opereren overweegt. Vereenvoudigd: in het echt telt veel meer mee.
 static func may_operate(s: PatientState) -> bool:

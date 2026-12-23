@@ -40,6 +40,7 @@ func program() -> Array[StringName]:
 		if near or s.joint_mobility < 0.95: r.push_front(&"knie")
 	else:
 		r = [&"pols", &"vuist", &"polsrond"]
+		if s.profile.site == &"schouder": return [&"schouder", &"elleboog", &"vuist"]
 		if near or s.joint_mobility < 0.95: r.push_front(&"elleboog")
 		if s.thumb_mobility < 0.95 or s.profile.site == &"duim": r.append(&"duim")
 	return r
@@ -68,6 +69,7 @@ func mobility(kind: StringName) -> float:
 		&"vuist", &"tenen", &"wriemelen": return s.finger_mobility
 		&"elleboog", &"knie": return s.joint_mobility
 		&"duim": return s.thumb_mobility
+		&"schouder": return s.shoulder_mobility
 	return s.wrist_mobility
 
 ## Heen en weer met een rustpunt aan het eind; een stijf gewricht komt er langzaam en trillend.
@@ -127,7 +129,7 @@ func _pick() -> void:
 
 ## Stijf geworden en sterk genoeg genezen om te mogen bewegen.
 func stiff() -> bool:
-	var s: PatientState = a.state; return bare() and s.fracture.callus > 0.6 and minf(minf(s.wrist_mobility, s.finger_mobility), minf(s.joint_mobility, s.thumb_mobility)) < 0.88 and s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "verwijderd")
+	var s: PatientState = a.state; return bare() and s.fracture.callus > 0.6 and minf(minf(s.wrist_mobility, s.finger_mobility), minf(s.joint_mobility, minf(s.thumb_mobility, s.shoulder_mobility))) < 0.88 and s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "verwijderd")
 
 ## Na het bepalen van de houding: het gewricht zelf bewegen.
 func post(_delta: float) -> void:
@@ -144,6 +146,8 @@ func post(_delta: float) -> void:
 		&"tenen": ang = w * lerpf(0.12, 0.6, mob); a._toes(ang)
 		&"wriemelen":
 			for f: int in range(1 if p.leg else 2, 6): var z: float = (0.5 + 0.5 * sin(_t * 5.0 - f * 0.9)) * lerpf(0.15, 0.7, mob) * _k; a.pose.curl(("toe%d" if p.leg else "finger%d") % f, side, 0.18 + z, Vector3.RIGHT if p.leg else a.finger_axis(side))
+		&"schouder":   # arm rustig van het lichaam af heffen en laten zakken
+			ang = (0.5 - 0.5 * cos(_t / per * TAU)) * _k * lerpf(0.12, 0.75, mob) + tremble; _hinge("upperarm01.", Vector3.RIGHT, -ang)
 		&"elleboog":
 			var e: Vector3 = a.pose.pos("lowerarm01." + side); var up: Vector3 = (e - a.pose.pos("upperarm01." + side)).normalized(); var fore: Vector3 = (a.pose.pos("wrist." + side) - e).normalized()
 			ang = (0.5 - 0.5 * cos(_t / per * TAU)) * _k * lerpf(0.15, 0.85, mob) + tremble; _hinge("lowerarm01.", up.cross(fore), ang)

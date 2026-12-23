@@ -44,7 +44,7 @@ static func _keep(key: String, r: Dictionary) -> void:
 
 ## Breuk in een los botje of bij elleboog of knie. Een tweede breuk (extra) blijft op zijn plek staan.
 static func _site(r: Dictionary, meshes: Dictionary, p: LimbProfile, d: FractureDefinition, site: StringName, shape: String) -> void:
-	var n: String = InjurySites.ALL[site]["bot"]
+	var n: String = InjurySites.bone(p, site)
 	if not meshes.has(n) or r.has(n): return
 	var f: InjurySites.Frame = InjurySites.frame(p, site); var t: Array[Piece] = _break(meshes[n], p, d, f.center.dot(f.axes["axis"]), shape, d.cut_seed + (0 if site == d.site else 31), f.axes)
 	if site != d.site:

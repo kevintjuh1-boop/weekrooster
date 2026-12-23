@@ -55,6 +55,7 @@ static func step(s: PatientState) -> void:
 	s.constriction = maxf(maxf(seg[2], seg[3]), seg[4])
 	s.looseness = PressureSimulation.looseness(sm, s.edema, st.edema_at_application, s.settle, st.split_gap_mm) if sm.present else 1.0
 	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness * (0.2 if st.waterproof else 1.0), s.fracture.callus)
+	if s.profile.site == &"schouder": s.support = 0.62 if s.aid in [&"mitella", &"draagband"] and b.aid_worn else 0.06   # hier helpt alleen de arm laten hangen in een doek
 	s.macerat = SimUtil.sat(s.macerat + ((s.wetness * 0.022) if sm.present else -0.02) * dt - 0.0015 * dt)
 
 	# --- circulatie, compartiment, zenuwen

@@ -15,7 +15,12 @@ const SITE_HELP: Dictionary = {
 	&"olecranon": "Van opzij zie je de elleboog het best. De haak van de ellepijp pakt om de bovenarm heen. Zoek een donkere spleet in die haak en kijk of het puntje omhoog is getrokken.",
 	&"radiuskop": "Kijk naar het ronde kopje boven aan het spaakbeen, tegen de bovenarm aan. Zoek een dunne lijn of een klein trapje in de rand. Zo'n breukje is makkelijk te missen.",
 	&"bovenarm": "Kijk vlak boven de elleboog, waar het bovenarmbot breed en dun wordt. Zoek van opzij een lijn of een knikje in de rand.",
-	&"knieschijf": "De knieschijf ligt van voren over het bovenbeen heen en is dus wat vager. Van opzij ligt hij vrij. Zoek een donkere dwarse spleet en kijk of de twee helften nog tegen elkaar liggen."}
+	&"knieschijf": "De knieschijf ligt van voren over het bovenbeen heen en is dus wat vager. Van opzij ligt hij vrij. Zoek een donkere dwarse spleet en kijk of de twee helften nog tegen elkaar liggen.",
+	&"pink": "Kijk naar het lange botje in de hand dat naar de pink loopt. Vlak onder de knokkel zit de breuk vaak. Van opzij zie je of het ronde kopje naar de handpalm is gezakt.",
+	&"kootje": "Volg de pink van de knokkel naar de top. Het eerste kootje na de knokkel is hier belangrijk. Zoek een dunne donkere lijn dwars door het botje.",
+	&"schouder": "De ronde kop van de bovenarm hoort als een bal tegen de kom te liggen. Kijk vlak onder die kop, waar het bot smaller wordt. Zoek een lijn of een trapje in de rand.",
+	&"middenvoet": "Kijk naar het buitenste lange botje van de voet. Aan de kant van de hiel steekt een puntje uit. Zoek daar een donkere lijn dwars door het bot.",
+	&"jones": "Kijk naar het buitenste lange botje van de voet. Zoek een donkere lijn, ongeveer een duimbreedte van het puntje bij de hiel. Dat stuk geneest langzaam, dus de precieze plek telt."}
 static var _re: Array = []
 
 static func fit(t: String, leg: bool) -> String:
@@ -45,13 +50,13 @@ static func place(t: String, p: LimbProfile) -> String:
 static func _place(t: String, p: LimbProfile) -> String:
 	if p.site != &"":
 		var z: Dictionary = InjurySites.ALL[p.site]; var w: String = z["waar"]; var k: String = z["plek"]
-		for x: Array in ([["aan de buitenkant van mijn enkel", w], ["mijn enkel", "mijn knie"], ["de enkel", k], ["De enkel", "De knie"], ["enkelbreuk", "kniebreuk"]] if p.leg else [["net boven mijn pols", w], ["bij mijn pols", w], ["vlak boven de pols", "bij " + k]] + ([["mijn pols", "mijn elleboog"], ["de pols", k], ["De pols", "De elleboog"]] if InjurySites.near_joint(p.site) else [])): t = t.replace(x[0], x[1])
+		for x: Array in ([["aan de buitenkant van mijn enkel", w], ["mijn enkel", "mijn voet" if InjurySites.foot(p.site) else "mijn knie"], ["de enkel", k], ["De enkel", "De voet" if InjurySites.foot(p.site) else "De knie"], ["enkelbreuk", "voetbreuk" if InjurySites.foot(p.site) else "kniebreuk"]] if p.leg else [["net boven mijn pols", w], ["bij mijn pols", w], ["vlak boven de pols", "bij " + k]] + ([["mijn pols", "mijn elleboog"], ["de pols", k], ["De pols", "De elleboog"]] if InjurySites.near_joint(p.site) else [["mijn pols", "mijn schouder"], ["de pols", "de schouder"], ["De pols", "De schouder"]] if p.site == &"schouder" else [["mijn pols", "mijn hand"], ["de pols", "de hand"], ["De pols", "De hand"]] if p.site in [&"pink", &"kootje"] else [])): t = t.replace(x[0], x[1])
 		return t
 	if not p.shaft: return t
 	for x: Array in ([["aan de buitenkant van mijn enkel", "midden op mijn scheenbeen"], ["de enkel", "het onderbeen"], ["De enkel", "Het onderbeen"], ["mijn enkel", "mijn onderbeen"], ["enkelbreuk", "onderbeenbreuk"]] if p.leg else [["net boven mijn pols", "midden op mijn onderarm"], ["bij mijn pols", "midden op mijn onderarm"], ["bij de pols", "in mijn onderarm"], ["vlak boven de pols", "midden in de onderarm"], ["de pols", "de onderarm"], ["De pols", "De onderarm"], ["mijn pols", "mijn onderarm"]]): t = t.replace(x[0], x[1])
 	return t
 
-const AREA_HELP: Dictionary = {"elleboog": "De elleboog. Volg de rand van elk bot: de punt van de elleboog, het ronde kopje van het spaakbeen en het bovenarmbot. Elke rand hoort zonder onderbreking door te lopen.", "knie": "De knie. Kijk naar de knieschijf (het losse ronde bot voorop) en naar de randen van het bovenbeen en het scheenbeen.", "pols": "De pols en de duim. Kijk naar het uiteinde van het spaakbeen, de kleine handwortelbotjes en het onderste bot van de duim.", "enkel": "De enkel. Kijk naar de knobbels aan beide kanten en of de ruimte rond het gewricht overal even breed is.", "schacht": "Het middenstuk. Volg elk bot van boven naar beneden: de rand hoort strak en recht door te lopen."}
+const AREA_HELP: Dictionary = {"schouder": "De schouder. De ronde kop van de bovenarm ligt tegen de kom van het schouderblad. Kijk of de rand van de bovenarm vlak onder de kop netjes doorloopt.", "voet": "De voet. Volg de vijf lange botjes een voor een, van de tenen naar de hiel. Let op het puntje van het buitenste botje.", "elleboog": "De elleboog. Volg de rand van elk bot: de punt van de elleboog, het ronde kopje van het spaakbeen en het bovenarmbot. Elke rand hoort zonder onderbreking door te lopen.", "knie": "De knie. Kijk naar de knieschijf (het losse ronde bot voorop) en naar de randen van het bovenbeen en het scheenbeen.", "pols": "De pols en de duim. Kijk naar het uiteinde van het spaakbeen, de kleine handwortelbotjes en het onderste bot van de duim.", "enkel": "De enkel. Kijk naar de knobbels aan beide kanten en of de ruimte rond het gewricht overal even breed is.", "schacht": "Het middenstuk. Volg elk bot van boven naar beneden: de rand hoort strak en recht door te lopen."}
 
 ## Uitleg bij de foto's: wat zie je, en waar let je op.
 static func xray_help(view: String, leg: bool, child: bool = false, shaft: bool = false, site: StringName = &"") -> String:

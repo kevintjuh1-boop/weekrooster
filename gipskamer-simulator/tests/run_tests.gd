@@ -183,7 +183,7 @@ func suite_letsel() -> void:
 	for i: int in 1200:
 		var c: PatientCase = CaseGenerator.generate(ria, 5000 + i); n[c.fracture.injury] = int(n.get(c.fracture.injury, 0)) + 1; stories[c.mechanism] = true
 		if i < 20: ok(CaseGenerator.generate(ria, 5000 + i).fracture.injury == c.fracture.injury and not c.mechanism.contains("{"), "letsel reproduceerbaar")
-	print("    ", n); ok(n.size() == InjuryLibrary.TYPES.size() and stories.size() == InjuryLibrary.STORIES.size() + InjuryLibrary.STORIES_ELBOW.size() + InjuryLibrary.STORIES_ARM.size(), "alle letsels en verhalen komen voor")
+	print("    ", n); ok(n.size() == InjuryLibrary.TYPES.size() and stories.size() == InjuryLibrary.STORIES.size() + InjuryLibrary.STORIES_ELBOW.size() + InjuryLibrary.STORIES_ARM.size() + InjuryLibrary.STORIES_HAND.size() + InjuryLibrary.STORIES_SHOULDER.size(), "alle letsels en verhalen komen voor")
 	for k: Variant in n: ok(int(n[k]) > 15, "letsel %s komt geregeld voor" % k)
 	var r: Dictionary = {}
 	for x: Array in [["kneuzing_licht", "zwachtel", 5.0], ["kneuzing_licht", "kunststof", 28.0], ["kneuzing_ernstig", "spalk", 7.0], ["kneuzing_ernstig", "kunststof", 7.0], ["kneuzing_ernstig", "kunststof", 35.0], ["breuk_stabiel", "kunststof", 28.0], ["breuk_verplaatst", "kunststof", 35.0], ["breuk_verplaatst", "zwachtel", 14.0]]:
@@ -344,13 +344,13 @@ func _meshes(m: StringName) -> Dictionary:
 ## Botten breken in het spel: gesloten stukken, veel variatie, en breuken midden in onderarm en scheenbeen.
 ## Breuken bij duim, handwortel, elleboog en knie: zaagvlak, verborgen breuk, steun, operatie en tweede breuk.
 func suite_plek() -> void:
-	var who: Dictionary = {"scafoid": &"sanne_de_wit", "duim_stabiel": &"henk_mulder", "duim_los": &"ria_van_dijk", "radiuskop": &"henk_mulder", "elleboog_stabiel": &"ria_van_dijk", "elleboog_los": &"sanne_de_wit", "kind_elleboog": &"noor_bakker", "knieschijf_stabiel": &"daan_visser", "knieschijf_los": &"els_vermeer"}
+	var who: Dictionary = {"scafoid": &"sanne_de_wit", "duim_stabiel": &"henk_mulder", "duim_los": &"ria_van_dijk", "radiuskop": &"henk_mulder", "elleboog_stabiel": &"ria_van_dijk", "elleboog_los": &"sanne_de_wit", "kind_elleboog": &"noor_bakker", "knieschijf_stabiel": &"daan_visser", "knieschijf_los": &"els_vermeer", "pink_stabiel": &"henk_mulder", "pink_scheef": &"sanne_de_wit", "kootje": &"ria_van_dijk", "schouder": &"ria_van_dijk", "middenvoet": &"daan_visser", "jones": &"amir_rahimi"}
 	for k: String in who:
-		var c0: PatientCase = GameDatabase.patient_case(who[k]); var ms: Dictionary = _meshes(c0.model); var c: PatientCase = CaseGenerator.generate(c0, 41, k); var s: PatientState = PatientState.create(c, 41); s.generated = true; var n: String = InjurySites.ALL[c.fracture.site]["bot"]
+		var c0: PatientCase = GameDatabase.patient_case(who[k]); var ms: Dictionary = _meshes(c0.model); var c: PatientCase = CaseGenerator.generate(c0, 41, k); var s: PatientState = PatientState.create(c, 41); s.generated = true; var n: String = InjurySites.bone(s.profile, c.fracture.site)
 		var cut: Dictionary = BoneCutter.pieces(c.model, ms, s.profile, c.fracture); ok(cut.has(n) and cut[n].size() >= 2, "%s: %s is gebroken" % [k, n])
 		if not cut.has(n): continue
 		var all: float = BoneCutter.volume(ms[n]); var part: float = BoneCutter.volume((cut[n][-1] as BoneCutter.Piece).mesh) / all; print("    %-18s %s los deel %.2f, plek t %.3f" % [k, n, part, s.profile.t_fracture])
-		ok(part > 0.03 and part < 0.9 if n in ["scaphoid", "patella", "metacarpaal1"] else part > 0.004 and part < 0.35, "%s: los deel heeft een logische grootte (%.3f)" % [k, part])
+		ok(part > 0.03 and part < 0.9 if n in ["scaphoid", "patella", "metacarpaal1", "metacarpaal5", "falanx5_1"] or n.begins_with("metatars") else part > 0.004 and part < 0.35, "%s: los deel heeft een logische grootte (%.3f)" % [k, part])
 		ok(c.fracture.display_name != "" and not c.story.contains("{") and not c.mechanism.contains("{"), "teksten kloppen"); ok(PatientState.from_dict(s.to_dict()).profile.site == s.profile.site, "plek overleeft opslaan")
 		var a: Vector3 = s.fracture.bone_transform(s.profile) * s.profile.fracture_center - s.profile.fracture_center
 		if k in ["elleboog_los", "knieschijf_los"]: ok(a.dot(s.profile.fracture_axes["axis"]) > 0.005, "%s: spier trekt het stuk weg" % k)
@@ -369,7 +369,7 @@ func suite_plek() -> void:
 		var c: PatientCase = CaseGenerator.generate([ria, GameDatabase.patient_case(&"daan_visser"), GameDatabase.patient_case(&"noor_bakker")][i % 3], 9000 + i)
 		if c.fracture.extra != &"":
 			var both: String = "%s + %s" % [c.fracture.site if c.fracture.site != &"" else &"pols/enkel", c.fracture.extra]; ex[both] = int(ex.get(both, 0)) + 1; if not ex.has("seed " + both): ex["seed " + both] = 9000 + i
-			var es: PatientState = PatientState.create(c, 9000 + i); ok(es.profile.tender.size() == (2 if es.profile.site != &"" else 1) and Words.place("Het zit bij mijn pols." if not es.profile.leg else "Het zit aan de buitenkant van mijn enkel.", es.profile).contains(", en ook "), "patient noemt beide plekken"); var cut: Dictionary = BoneCutter.pieces(c.model, _meshes(c.model), PatientState.create(c, 9000 + i).profile, c.fracture); ok(cut.has(InjurySites.ALL[c.fracture.extra]["bot"]) or c.fracture.extra == &"radiuskop", "tweede breuk zit ook in het bot (%s %s)" % [c.model, both])
+			var es: PatientState = PatientState.create(c, 9000 + i); ok(es.profile.tender.size() == (2 if es.profile.site != &"" else 1) and Words.place("Het zit bij mijn pols." if not es.profile.leg else "Het zit aan de buitenkant van mijn enkel.", es.profile).contains(", en ook "), "patient noemt beide plekken"); var cut: Dictionary = BoneCutter.pieces(c.model, _meshes(c.model), PatientState.create(c, 9000 + i).profile, c.fracture); ok(cut.has(InjurySites.bone(es.profile, c.fracture.extra)) or c.fracture.extra == &"radiuskop", "tweede breuk zit ook in het bot (%s %s)" % [c.model, both])
 	print("    tweede breuken: ", ex); ok(ex.has("olecranon + duim") or ex.has("duim + olecranon"), "elleboog en duim samen komt voor"); ok(ex.size() >= 20, "veel verschillende combinaties")
 
 ## Eerste seed met alleen deze breuk, zonder tweede.

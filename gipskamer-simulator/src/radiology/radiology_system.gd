@@ -63,22 +63,24 @@ static func offset(p: LimbProfile) -> float:
 
 ## Gebieden waarvan een foto gemaakt kan worden. Het gebied met het hoofdletsel is de gewone foto ("").
 static func areas(leg: bool) -> Dictionary:
-	return {"enkel": "Enkel", "schacht": "Onderbeen", "knie": "Knie"} if leg else {"pols": "Pols en duim", "schacht": "Onderarm", "elleboog": "Elleboog"}
+	return {"enkel": "Enkel", "schacht": "Onderbeen", "knie": "Knie", "voet": "Voet"} if leg else {"pols": "Pols en hand", "schacht": "Onderarm", "elleboog": "Elleboog", "schouder": "Schouder"}
 
 static func home(p: LimbProfile) -> String:
-	return ("knie" if p.leg else "elleboog") if InjurySites.near_joint(p.site) else "schacht" if p.shaft else "enkel" if p.leg else "pols"
+	return "schouder" if p.site == &"schouder" else "voet" if InjurySites.foot(p.site) else ("knie" if p.leg else "elleboog") if InjurySites.near_joint(p.site) else "schacht" if p.shaft else "enkel" if p.leg else "pols"
 
 static func _area_of(p: LimbProfile, site: StringName) -> String:
-	return ("knie" if p.leg else "elleboog") if InjurySites.near_joint(site) else "enkel" if p.leg else "pols"
+	return "schouder" if site == &"schouder" else "voet" if InjurySites.foot(site) else ("knie" if p.leg else "elleboog") if InjurySites.near_joint(site) else "enkel" if p.leg else "pols"
 
 static func area_height(p: LimbProfile, a: String) -> float:
 	if a == "" or a == home(p): return height(p)
-	return {"enkel": HEIGHT_M, "pols": 0.185, "knie": 0.26, "elleboog": 0.20}.get(a, HEIGHT_SHIN if p.leg else 0.205)
+	return {"enkel": HEIGHT_M, "pols": 0.185, "knie": 0.26, "elleboog": 0.20, "schouder": 0.26, "voet": 0.26}.get(a, HEIGHT_SHIN if p.leg else 0.205)
 
 static func area_center(p: LimbProfile, a: String) -> Vector3:
 	if a == "" or a == home(p): return p.fracture_center + ((p.fracture_axes if p.site == &"" else p.view_axes)["axis"] as Vector3) * offset(p)
 	if a == "knie": return p.points["knieschijf"]
 	if a == "elleboog": return p.joint
+	if a == "schouder": return p.points["schouder"]
+	if a == "voet": return (p.points["middenvoet"] as Vector3) + p.axis * 0.0 + Vector3(0, 0, 0.045)
 	return p.axis_point(p.t_wrist) + p.axis * (0.018 if a == "pols" else 0.0) if a != "schacht" else p.axis_point(lerpf(p.t_base, p.t_wrist, 0.5))
 
 ## Bouwt de scene voor de huidige toestand.

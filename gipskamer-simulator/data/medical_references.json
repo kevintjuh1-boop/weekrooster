@@ -465,5 +465,29 @@
   "url": "https://www.aafp.org/pubs/afp/issues/2009/0101/p16.html",
   "gewoon": "Sla de kous om over de rand van het gips. Dan schuurt de harde rand niet over de huid.",
   "bij": ""
+ },
+ "pinkbreuk": {
+  "tekst": "Breuk van de hals van het vijfde middenhandsbeentje: vasttapen aan de ringvinger en gips gaven na 12 weken vergelijkbare resultaten. Staat de vinger gedraaid, dan is rechtzetten nodig.",
+  "status": "bron",
+  "bron": "PubMed 29261999; MSD Manual (via samenvatting gelezen)",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/29261999/",
+  "gewoon": "Een breuk onder de knokkel van de pink heeft meestal niet veel steun nodig, zolang de pink niet over de ringvinger draait.",
+  "bij": "arm"
+ },
+ "schouderbreuk": {
+  "tekst": "Een breuk boven in de bovenarm die goed staat: 2-4 weken een mitella of sling, en na 1-2 weken beginnen met slingeroefeningen.",
+  "status": "bron",
+  "bron": "Cochrane CD000434; NSW Agency for Clinical Innovation (via samenvatting gelezen)",
+  "url": "https://aci.health.nsw.gov.au/networks/eci/clinical/tools/proximal-humerus-fractures",
+  "gewoon": "Bij de schouder helpt gips niet. De arm rust in een doek en gaat vroeg weer bewegen.",
+  "bij": "arm"
+ },
+ "middenvoetsbreuk": {
+  "tekst": "Afgescheurd puntje aan de basis van het vijfde middenvoetsbeen: drukverband of loopschoen, belasten op geleide van pijn. Een breuk iets verder naar voren (Jones) geneest slechter: gips en niet belasten.",
+  "status": "bron",
+  "bron": "American Family Physician 2016 en 1999; PubMed 33252586 (via samenvatting gelezen)",
+  "url": "https://www.aafp.org/pubs/afp/issues/2016/0201/p183.html",
+  "gewoon": "Een paar millimeter maakt hier verschil: het puntje geneest vanzelf, het stuk ervoor heeft gips en rust nodig.",
+  "bij": "leg"
  }
 }

@@ -21,7 +21,7 @@ static func foam_material() -> ShaderMaterial:
 	return _mat
 
 func attach(a: PatientActor, id: StringName, tied: bool = true) -> void:
-	actor = a; aid = id; a.skeleton.add_child(self); material_override = foam_material(); gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; a.arm_out = 0.50; a.set_arm(a.arm_pose, a._arm_t >= 1.0); hull = BodyHull.build(a, true); _arm_hull = _arm_q(); _arm_last = _arm_hull; _measure_arm()
+	actor = a; aid = id; a.skeleton.add_child(self); material_override = foam_material(); gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; a.arm_out = 0.50; a.set_arm(a.arm_pose, a._arm_t >= 1.0); hull = BodyHull.build(a, true, "", _lean()); _arm_hull = _arm_q(); _arm_last = _arm_hull; _measure_arm()
 	for i: int in 2:
 		attached[i] = tied; wrap[i] = 1.0 if tied else 0.0; corner[i] = target_point(i) if tied else free_point(i)
 	_reset_path()
@@ -35,18 +35,18 @@ func target_point(i: int) -> Vector3:
 	var p: LimbProfile = actor.state.profile; return actor.limb_xf() * p.axis_point(_t(i))
 
 func free_point(i: int) -> Vector3:
-	var s: float = _side(); return _surface(actor.pose.pos("neck01") + (Vector3(s * 0.135, -0.36, 0.10) if i == 0 else Vector3(-s * 0.075, -0.24, 0.14)), 0.012)
+	var s: float = _side(); return _surface(actor.pose.pos("neck01") + _lean() * (Vector3(s * 0.02, -0.44, 0.16) if i == 0 else Vector3(-s * 0.095, -0.24, 0.14)), 0.012)
 
 ## Waar de band langs de flank naar achteren verdwijnt, tussen arm en romp.
 func _flank() -> Vector3:
-	var n: Vector3 = actor.pose.pos("neck01"); var e: Vector3 = actor.limb_xf() * actor.state.profile.joint_point(); return _surface(Vector3(n.x + _side() * 0.15, clampf(e.y + 0.02, n.y - 0.46, n.y - 0.20), n.z - 0.035), 0.004)
+	var n: Vector3 = actor.pose.pos("neck01"); var e: Vector3 = actor.limb_xf() * actor.state.profile.joint_point(); var b: Basis = _lean(); return _surface(n + b * Vector3(_side() * 0.15, clampf((b.inverse() * (e - n)).y + 0.02, -0.46, -0.20), -0.035), 0.004)
 
-func _toward(i: int) -> Vector3: return _flank() if i == 0 else neck_point(1) + Vector3(0, 0, 0.09)
+func _toward(i: int) -> Vector3: return _flank() if i == 0 else neck_point(1) + _lean() * Vector3(0, 0, 0.09)
 
 const AT: Array[float] = [0.0, 0.17, 0.40, 0.60, 0.70, 1.0]    ## plaats van de vaste punten langs de band
 
 func _keys() -> Array[Vector3]:
-	var n: Vector3 = actor.pose.pos("neck01"); var s: float = _side(); return [_end(0), _flank(), n + Vector3(s * 0.04, -0.14, -0.16), _nape, neck_point(1), _end(1)]
+	var n: Vector3 = actor.pose.pos("neck01"); var s: float = _side(); return [_end(0), _flank(), n + _lean() * Vector3(s * 0.04, -0.14, -0.16), _nape, neck_point(1), _end(1)]
 
 func _surface(p: Vector3, gap: float) -> Vector3:
 	var x: Transform3D = _moved(); return x * hull.push(x.affine_inverse() * p, gap)
@@ -55,15 +55,15 @@ func _surface(p: Vector3, gap: float) -> Vector3:
 func _moved() -> Transform3D:
 	return actor.skeleton.get_bone_global_pose(hull.bone) * hull.at.affine_inverse()
 
-func release_corner(i: int) -> bool:
-	if corner[i].distance_to(target_point(i)) < 0.12:
+func release_corner(i: int, aimed: bool = false) -> bool:
+	if aimed or corner[i].distance_to(target_point(i)) < 0.12:
 		attached[i] = true; _settle = 3.0; corner_attached.emit(i); return true
 	return false
 
 ## Waar de band boven de arm samenkomt: in het verlengde van de trekrichting.
 ## Bij de elleboog komt de band aan de lichaamszijde van de onderarm uit de lus.
 func _inward() -> Vector3:
-	var ax: Vector3 = _limb_axis(); var d: Vector3 = _moved() * hull.center - target_point(0); d.y = 0.0; return d.slide(ax).normalized()
+	var ax: Vector3 = _limb_axis(); var d: Vector3 = _moved() * hull.center - target_point(0); var ln: Vector3 = _lean().y; d -= ln * d.dot(ln); return d.slide(ax).normalized()
 
 func _join(i: int) -> Vector3:
 	if i == 0:
@@ -90,12 +90,12 @@ func _reset_path() -> void:
 		while i < 4 and f > AT[i + 1]: i += 1
 		path[k] = _surface(key[i].lerp(key[i + 1], (f - AT[i]) / (AT[i + 1] - AT[i])), 0.004)
 
-func _nape_now() -> Vector3: return actor.pose.pos("neck01") + Vector3(-_side() * 0.035, 0.012, -0.10)
+func _nape_now() -> Vector3: return actor.pose.pos("neck01") + _lean() * Vector3(-_side() * 0.035, 0.012, -0.10)
 
 ## Strak getrokken band over het lichaam: verkorten en telkens op het oppervlak terugleggen.
 func _relax() -> void:
 	var x: Transform3D = _moved(); var inv: Transform3D = x.affine_inverse(); var pin: Array[int] = [int(AT[1] * (N - 1)), int(AT[3] * (N - 1)), int(AT[4] * (N - 1))]; var at_: Array[Vector3] = [_flank(), _nape, neck_point(1)]; var pull: Array[float] = [0.30, 0.05, 0.12]
-	var top: float = actor.pose.pos("neck01").y + 0.050; path[0] = _end(0); path[N - 1] = _end(1)
+	var ln: Vector3 = _lean().y; var top: float = actor.pose.pos("neck01").dot(ln) + 0.050; path[0] = _end(0); path[N - 1] = _end(1)
 	var q: PackedVector3Array = path.duplicate()
 	for k: int in range(1, N - 1):
 		var p: Vector3 = path[k].lerp((path[k - 1] + path[k + 1]) * 0.5, 0.85)
@@ -104,7 +104,7 @@ func _relax() -> void:
 		if k < pin[0] and attached[0]: p = path[0].lerp(at_[0], float(k) / pin[0])   # recht van de lus naar de flank, schuift zo niet heen en weer
 		p = x * hull.push(inv * p, 0.0035)
 		if k < N * 2 / 5 or k > N * 4 / 5: p = _clear(p, THICK, k > 14 and k < N / 2)
-		if p.y > top: p.y = top; p = x * hull.push(inv * p, 0.0035); p.y = minf(p.y, top)   # blijft onder in de nek, kruipt niet omhoog
+		if p.dot(ln) > top: p -= ln * (p.dot(ln) - top); p = x * hull.push(inv * p, 0.0035); p -= ln * maxf(0.0, p.dot(ln) - top)   # blijft onder in de nek, kruipt niet omhoog
 		q[k] = p
 	if attached[0]:
 		for it: int in 4:
@@ -122,7 +122,7 @@ func _rebase(x: Transform3D) -> void:
 func _step(delta: float) -> void:
 	var q: Quaternion = _arm_q(); var still: bool = q.angle_to(_arm_last) < 0.002; _arm_last = q
 	if still and q.angle_to(_arm_hull) > 0.03:   # arm hangt weer stil in een andere stand: botsvorm van mouw en schouder vernieuwen
-		hull = BodyHull.build(actor, true); _arm_hull = _arm_q(); _settle = 1.0
+		hull = BodyHull.build(actor, true, "", _lean()); _arm_hull = _arm_q(); _settle = 1.0
 		if not (attached[0] and attached[1]): _reset_path()   # een omgelegde band schuift vanuit zijn huidige plek verder
 		for k: int in 40: _relax()
 	for i: int in 2:

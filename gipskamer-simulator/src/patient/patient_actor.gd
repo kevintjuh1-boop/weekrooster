@@ -144,6 +144,7 @@ func _target(p: ArmPose) -> Vector3:
 		match p:
 			ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.17, BED_HIP + 0.13, sh.z + 0.38)
 			ArmPose.RAISED: return Vector3(sh.x + x * 0.17, BED_HIP + 0.27, sh.z + 0.39)
+			ArmPose.SLING: return sh + _torso() * Vector3(-x * 0.15, -0.215, 0.185)   # achterover: onderarm op de buik, niet voor het gezicht
 			ArmPose.LAP: return pose.pos("upperleg01." + state.profile.side) + Vector3(x * 0.055, 0.155, 0.13)
 	match p:
 		ArmPose.REST_TABLE: return Vector3(sh.x + x * 0.23, 0.795, sh.z + 0.395)
