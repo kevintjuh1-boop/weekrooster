@@ -36,7 +36,7 @@ static func behaviour(s: PatientState) -> Behaviour:
 		b.aid_worn = a != null and upright
 		if upright: b.elevation = 0.18 + 0.15 * elev
 		if not b.asleep:
-			var boot: bool = s.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker")
+			var boot: bool = s.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material in [&"walker", &"rom_enkel"])
 			b.stress = clampf(b.stress * 0.55 if a != null else b.stress * (0.8 if boot else 1.0) + (0.10 if boot else 0.14 if s.cast.state.sole else 0.30), 0.0, 1.0)
 	elif b.aid_worn and not b.asleep:
 		b.stress *= 0.8

@@ -489,5 +489,21 @@
   "url": "https://www.aafp.org/pubs/afp/issues/2016/0201/p183.html",
   "gewoon": "Een paar millimeter maakt hier verschil: het puntje geneest vanzelf, het stuk ervoor heeft gips en rust nodig.",
   "bij": "leg"
+ },
+ "scharnierbrace": {
+  "tekst": "Bij een scharnierbrace bepaalt de arts hoe ver het gewricht mag buigen en strekken; de gipsverbandmeester stelt die graden in.",
+  "status": "bron",
+  "bron": "Ziekenhuis Amstelland, folder Scharnierbrace knie (via samenvatting gelezen)",
+  "url": "https://www.ziekenhuisamstelland.nl/app/uploads/2025/02/Scharnierbrace-knie-2.0-022025.pdf",
+  "gewoon": "De arts zegt hoe ver, jij zet het scharnier precies zo ver open.",
+  "bij": ""
+ },
+ "scharnierbrace_schema": {
+  "tekst": "Welke graden per week zijn toegestaan, en hoeveel een te ruime stand de breuk belast.",
+  "status": "fictief",
+  "bron": "Bedacht voor het spel",
+  "url": "",
+  "gewoon": "Het schema per week is bedacht voor het spel. In het echt verschilt het per breuk en per arts.",
+  "bij": ""
  }
 }

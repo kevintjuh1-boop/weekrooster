@@ -256,6 +256,8 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> Session:
 	var x: Session = Session.new(); x.mode = int(d["mode"]) as Mode; x.now = d["now"]; x.seed_value = int(d["seed"]); x.stock = d["stock"]
+	for id: StringName in GameDatabase.materials():   # materiaal dat bij het opslaan nog niet bestond
+		if not x.stock.has(String(id)): x.stock[String(id)] = GameDatabase.material(id).stock_start
 	for p: Dictionary in d["patients"]:
 		x.patients.append(PatientState.from_dict(p))
 	for o: Variant in d["offsets"]:

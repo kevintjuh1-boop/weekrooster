@@ -25,10 +25,19 @@ float height(vec2 u) {
 	if (kind == 8) return (0.5 + 0.5 * sin(u.y * 4200.0)) * 0.00008 + smoothstep(0.0, 0.0022, half_w - abs(u.x)) * 0.0005 + noise(u * 120.0) * 0.0003;
 	if (kind == 6) return (max(sin(u.x * 5200.0) * sin(u.y * 2600.0), 0.0) + 0.6 * max(-sin(u.x * 5200.0) * sin(u.y * 2600.0), 0.0)) * 0.00022 + noise(u * 45.0) * 0.0009;
 	if (kind == 4) return noise(u * 1500.0) * 0.00005;
+	if (kind == 9) return noise(vec2(u.x * 2200.0, u.y * 60.0)) * 0.00003;
 	return hash(floor(u * 1400.0)) * 0.00022 + smoothstep(0.0, 0.0016, half_w - abs(u.x)) * 0.0005;
 }
 varying vec3 ao;
-void vertex() { ao = COLOR.rgb; }
+// scharnierbrace: UV2.x = hoeveel dit punt meedraait om het gewricht
+uniform vec3 rom_p = vec3(0.0);
+uniform vec3 rom_x = vec3(1.0, 0.0, 0.0);
+uniform float rom_a = 0.0;
+vec3 turn(vec3 v, float a) { float c = cos(a), s = sin(a); return v * c + cross(rom_x, v) * s + rom_x * dot(rom_x, v) * (1.0 - c); }
+void vertex() {
+	ao = COLOR.rgb;
+	if (rom_a != 0.0 && UV2.x > 0.0) { float a = rom_a * UV2.x; VERTEX = rom_p + turn(VERTEX - rom_p, a); NORMAL = turn(NORMAL, a); TANGENT = turn(TANGENT, a); }
+}
 void fragment() {
 	vec2 u = UV; if (kind == 0 && vents(u) < 0.0) discard;
 	float e = max(0.00025, length(fwidth(u)) * 0.5); float h0 = height(u); vec2 g = vec2(height(u + vec2(e, 0.0)) - h0, height(u + vec2(0.0, e)) - h0) / e;
@@ -41,6 +50,7 @@ void fragment() {
 	else if (kind == 8) { r = 0.62; sp = 0.35; c *= 0.86 + 0.2 * noise(u * 260.0); RIM = 0.2; RIM_TINT = 0.6; }
 	else if (kind == 6) { c *= mix(1.0, 0.70 + 0.6 * abs(sin(u.x * 5200.0) * sin(u.y * 2600.0)), fade) * (0.85 + 0.3 * noise(u * 60.0)); r = 0.88; sp = 0.3; RIM = 0.2; RIM_TINT = 0.5; }
 	else if (kind == 4) { r = 0.66; sp = 0.35; c *= 0.94 + 0.1 * noise(u * 50.0); }
+	else if (kind == 9) { METALLIC = 0.85; r = 0.34 + 0.12 * noise(vec2(u.x * 2600.0, u.y * 40.0)); sp = 0.6; c *= 0.92 + 0.12 * noise(vec2(u.x * 3800.0, u.y * 30.0)); }
 	else { c *= 0.7 + 0.6 * hash(floor(u * 1400.0)) * fade; r = 0.9; sp = 0.2; }
 	ALBEDO = c * ao; ROUGHNESS = r; SPECULAR = sp; NORMAL_MAP = vec3(clamp(-g * 0.7, -1.0, 1.0) * vec2(1.0, -1.0) * 0.5 + 0.5, 1.0);
 }

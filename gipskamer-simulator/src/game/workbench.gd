@@ -272,7 +272,9 @@ func _press() -> void:
 			if state.cast.state.cure > 0.95 and not _new_rigid: message.emit("Het gips is al hard: randen terugslaan kan alleen tijdens het aanleggen.")
 			else: _fold()
 		Tool.REMOVE: _remove()
-		Tool.BRACE: _put_brace()
+		Tool.BRACE:
+			if rom_kind() == &"": _put_brace()
+			else: _grab_pin()
 		Tool.SOLE: _put_sole()
 		Tool.AID:
 			if state.profile.leg: _down = true
@@ -281,7 +283,7 @@ func _press() -> void:
 func _release() -> void:
 	if not _down:
 		return
-	_down = false
+	_down = false; _drag_pin = -1
 	match tool:
 		Tool.WRAP:
 			if _stroke != null and _stroke.turns > 0.2:
@@ -320,7 +322,9 @@ func _exit_tree() -> void:
 	if _fold_job >= 0: WorkerThreadPool.wait_for_task_completion(_fold_job); _fold_job = -1
 
 func _rebuild() -> void:
-	actor.cast_view.queue_all(); actor.update_cover(); actor._update_walker(); changed.emit()
+	actor.cast_view.queue_all(); actor.update_cover()
+	if state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material in CastView.MODELLED): actor.cast_view.flush()   # het model wordt op de rekenlaag gepast, dus die moet eerst af zijn
+	actor._update_walker(); changed.emit()
 
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
@@ -339,7 +343,8 @@ func _process(delta: float) -> void:
 		Tool.SPLINT: _splint()
 		Tool.EXAM: _exam_visuals(delta)
 		Tool.AID: _aid(delta)
-		Tool.TRIM, Tool.REMOVE, Tool.SPREAD, Tool.FOLD, Tool.BRACE, Tool.SOLE: _hold_tool()
+		Tool.TRIM, Tool.REMOVE, Tool.SPREAD, Tool.FOLD, Tool.SOLE: _hold_tool()
+		Tool.BRACE: _hold_tool(); _rom_pins()
 	_blanch = move_toward(_blanch, 1.0 if _press_finger >= 0 else 0.0, delta * (8.0 if _press_finger >= 0 else 1.0 / maxf(0.4, _blanch_time)))
 	actor.skin.set_shader_parameter("blanch", _blanch)
 	if _blanch > 0.0:
@@ -353,6 +358,7 @@ func _camera(delta: float) -> void:
 	if tool == Tool.AID and state.profile.leg: want = actor.global_transform * Vector3(0, actor.wrist_height() + 0.02, 0.05)
 	elif tool == Tool.AID:
 		want = actor.global_transform * (actor.pose.pos("spine02") + Vector3(0, 0.06, 0.08))
+	elif tool == Tool.BRACE and rom_view() != null: want = actor.limb.global_transform * rom_view().face
 	else:
 		want = actor.limb.global_transform * state.profile.axis_point(lerpf(state.profile.t0, state.profile.t1, 0.68 if state.profile.leg else 0.62))
 	if _focus == Vector3.ZERO: _focus = want
@@ -614,12 +620,65 @@ func _put_brace() -> void:
 	var p: LimbProfile = state.profile; var a: float = p.t_wrist - 0.105; var b: float = p.t_mcp - 0.022
 	if brace_id == &"walker": a = p.t0 + 0.035; b = p.t_mcp - 0.004
 	elif p.leg: a = p.t_wrist - 0.15; b = p.t_mcp - 0.055
+	if RomBrace.KINDS.has(brace_id): _put_rom(); return
 	_snapshot(); state.cast.place_splint(brace_id, 0.0, 1.0, a, b, state.hours); state.cast.state.cure = 1.0; _new_rigid = true; _rebuild(); sfx.play("klittenband"); minutes += 2.0
 	message.emit("De walker zit om. Controleer of de banden goed aansluiten en de tenen vrij zijn." if brace_id == &"walker" else "De brace zit om. Controleer of hij goed aansluit en de vingers vrij zijn.")
 
+# ------------------------------------------------------------------ scharnierbrace afstellen
+var _drag_pin: int = -1
+var _rom_last: float = 0.0
+
+func rom_kind() -> StringName: return RomBrace.kind_of(state.cast.state) if state != null else &""
+func rom_view() -> RomBraceView: return actor._walker as RomBraceView if is_instance_valid(actor) and actor._walker is RomBraceView else null
+
+func _put_rom() -> void:
+	var far: bool = RomBrace.KINDS[brace_id]["lang"]
+	if state.profile.long != far and not set_shape(far): return
+	var p: LimbProfile = state.profile; _snapshot(); RomBrace.put(state, brace_id); _new_rigid = true; _rebuild(); sfx.play("klittenband"); minutes += 3.0
+	_dist = 0.36 if p.leg else 0.34; _pitch = 0.22; _focus_side(); changed.emit()
+	message.emit("De brace zit om, maar het scharnier staat nog helemaal open. Sleep de gele en de blauwe pen naar de juiste graden.")
+
+## Kijkt recht op de gradenschijf.
+func _focus_side() -> void:
+	var v: RomBraceView = rom_view()
+	if v == null: return
+	var d: Vector3 = (actor.limb.global_basis * v.out).normalized(); _yaw = atan2(d.x, d.z) - actor.global_rotation.y; _pitch = clampf(asin(clampf(d.y, -1.0, 1.0)), -0.2, 1.1)
+
+func _grab_pin() -> void:
+	var v: RomBraceView = rom_view(); var best: float = 80.0; _drag_pin = -1
+	if v == null: return
+	for i: int in 2:
+		var d: float = cam.unproject_position(v.pins[i].global_position).distance_to(_mouse)
+		if d < best: best = d; _drag_pin = i
+	if _drag_pin >= 0: sfx.play("klik")
+
+func _rom_pins() -> void:
+	var v: RomBraceView = rom_view()
+	if v == null: return
+	for l: Label3D in v.tags: l.visible = true
+	if _drag_pin < 0 or not _down: return
+	var r: Array[Vector3] = _local_ray(_mouse); var deg: float = v.degrees_at(r[0], r[1])
+	if not is_nan(deg): set_rom(_drag_pin == 1, deg)
+
+func set_rom(upper: bool, deg: float) -> void:
+	var c: CastState = state.cast.state
+	if not RomBrace.set_limit(c, upper, deg): return
+	sfx.play("klik"); minutes += 0.1
+	if rom_view() != null: rom_view().set_limits(c.rom)
+	var k: StringName = rom_kind(); var t: String = "%s ingesteld: %s." % [TreatmentPlan.PLANS[k]["naam"], RomBrace.range_text(k, c.rom)]
+	if not state.timeline.is_empty() and state.timeline[-1]["kind"] == "scharnier" and is_equal_approx(float(state.timeline[-1]["h"]), state.hours): state.timeline.pop_back()
+	state.log_event("scharnier", t, {"van": c.rom.x, "tot": c.rom.y}); changed.emit()
+
+func nudge_rom(upper: bool, dir: float) -> void:
+	var c: CastState = state.cast.state; set_rom(upper, (c.rom.y if upper else c.rom.x) + dir * float(RomBrace.KINDS[rom_kind()]["stap"]))
+
+func play_rom() -> void:
+	actor.play_rom(); minutes += 0.5
+	if RomBrace.excess(rom_kind(), state.cast.state, state.day()) > 20.0 and state.pain > 0.3: speech.emit("Au, zo ver wil hij nog niet!", 2.4); actor.react(0.4)
+
 # ------------------------------------------------------------------ behandelkeuze en ongedaan maken
 func choose_plan(id: StringName) -> void:
-	if id != plan and not id in TreatmentPlan.SHAPED: with_thumb = false; set_shape(false)
+	if id != plan and not id in TreatmentPlan.SHAPED: with_thumb = false; set_shape(RomBrace.KINDS.has(id) and bool(RomBrace.KINDS[id]["lang"]))
 	if not id in TreatmentPlan.WATER: with_water = false
 	if not id in TreatmentPlan.SOLED: with_sole = false
 	plan = id; state.log_event("behandelkeuze", "Gekozen: %s." % plan_name().to_lower(), {"keuze": String(id), "lang": state.profile.long, "duim": with_thumb, "waterdicht": with_water, "loopgips": with_sole})
@@ -654,6 +713,7 @@ func go_step(step: String) -> void:
 		"randen": set_tool(Tool.FOLD)
 		"brace": brace_id = &"brace"; set_tool(Tool.BRACE)
 		"walker": brace_id = &"walker"; set_tool(Tool.BRACE)
+		"rom": brace_id = plan; set_tool(Tool.BRACE)
 
 ## Breedte die bij het ledemaat past: 7,5 cm voor een arm, 10 cm voor een been.
 func _wide(m: StringName) -> float:

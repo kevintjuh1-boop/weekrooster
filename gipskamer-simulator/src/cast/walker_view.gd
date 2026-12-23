@@ -15,6 +15,14 @@ var _tab: ShaderMaterial
 var _tb: float
 var _r: Array[PackedFloat32Array] = []        ## gladde buitenmaat van het been, rij x hoek
 
+## Het model dat bij het verband hoort, of niets.
+static func for_state(s: PatientState, view: CastView) -> WalkerView:
+	var c: CastState = s.cast.state; var k: StringName = RomBrace.kind_of(c)
+	if k != &"": return RomBraceView.build_rom(s.profile, view, k, c.rom)
+	if not s.profile.leg: return null
+	if c.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"): return build(s.profile, view)
+	return build(s.profile, view, true) if c.sole else null
+
 static func build(prof: LimbProfile, view: CastView, sole_only: bool = false) -> WalkerView:
 	var w: WalkerView = WalkerView.new(); w.name = "Walker"; w.p = prof; w.cv = view; w._measure()
 	var grey: ShaderMaterial = _mat(0, Color(0.235, 0.25, 0.27)); var web: ShaderMaterial = _mat(2, Color(0.032, 0.034, 0.038)); var ring: ShaderMaterial = _mat(4, Color(0.05, 0.052, 0.058))
@@ -37,7 +45,7 @@ static func _mat(kind: int, c: Color) -> ShaderMaterial:
 
 ## Gladde vorm: harde delen volgen niet elke bult van het been.
 func _measure() -> void:
-	_ta = p.t_base; _tb = p.t1; _rows = int((_tb - _ta) / 0.006) + 1
+	_ta = p.t0 if p.long and _whole else p.t_base; _tb = p.t1; _rows = int((_tb - _ta) / 0.006) + 1
 	for i: int in _rows:
 		var a: PackedFloat32Array = PackedFloat32Array(); a.resize(NTH); var t: float = lerpf(_ta, _tb, float(i) / (_rows - 1))
 		for j: int in NTH: a[j] = cv.outer_radius(t, TAU * j / NTH)
@@ -69,24 +77,30 @@ func _grid(v: Array[PackedVector3Array], uv: Array[PackedVector2Array], ao: Arra
 
 ## Alle delen van hetzelfde materiaal worden samen een mesh: weinig tekenopdrachten.
 var _parts: Dictionary = {}
+var _whole: bool = false              ## ook het stuk boven elleboog of knie meten
+var _w: float = 0.0                   ## 1 = draait mee met het bewegende deel van een scharnierbrace; -1 = buigt vloeiend mee
+var sole_half: float = 0.0
+
+func _weight(_q: Vector3) -> float: return 0.0
 
 func _put(m: Mesh, mat: Material, x: Transform3D = Transform3D.IDENTITY) -> void:
 	if not _parts.has(mat): _parts[mat] = []
-	(_parts[mat] as Array).append([m, x])
+	(_parts[mat] as Array).append([m, x, _w])
 
 func _finish() -> WalkerView:
 	for mat: Material in _parts:
-		var v: PackedVector3Array = PackedVector3Array(); var no: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var co: PackedColorArray = PackedColorArray(); var ix: PackedInt32Array = PackedInt32Array()
+		var v: PackedVector3Array = PackedVector3Array(); var no: PackedVector3Array = PackedVector3Array(); var uv: PackedVector2Array = PackedVector2Array(); var co: PackedColorArray = PackedColorArray(); var u2: PackedVector2Array = PackedVector2Array(); var ix: PackedInt32Array = PackedInt32Array()
 		for e: Array in _parts[mat]:
 			var a: Array = (e[0] as Mesh).surface_get_arrays(0); var x: Transform3D = e[1]; var o: int = v.size(); var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			v.append_array(x * vs)
+			for q: Vector3 in vs: u2.append(Vector2(_weight(x * q) if float(e[2]) < 0.0 else float(e[2]), 0.0))
 			for q: Vector3 in (a[Mesh.ARRAY_NORMAL] as PackedVector3Array): no.append((x.basis * q).normalized())
 			uv.append_array(a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
 			if a[Mesh.ARRAY_COLOR] != null: co.append_array(a[Mesh.ARRAY_COLOR] as PackedColorArray)
 			else:
 				for q: int in vs.size(): co.append(Color.WHITE)
 			for q: int in (a[Mesh.ARRAY_INDEX] as PackedInt32Array): ix.append(o + q)
-		var ar: Array = []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = no; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
+		var ar: Array = []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = no; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_TEX_UV2] = u2; ar[Mesh.ARRAY_COLOR] = co; ar[Mesh.ARRAY_INDEX] = ix
 		var st: SurfaceTool = SurfaceTool.new(); st.create_from_arrays(ar); st.generate_tangents(); var n: MeshInstance3D = MeshInstance3D.new(); n.mesh = st.commit(); n.material_override = mat; add_child(n)
 	_parts.clear(); return self
 
@@ -227,7 +241,7 @@ func _sole(pad: float, light: bool) -> void:
 		for j: int in range(0, p.na, 2):
 			var q: Vector3 = p.row_base(i) + p.row_dir(i, TAU * j / p.na) * (cv.outer_radius(p.row_t(i), TAU * j / p.na) + pad) - o; low = minf(low, q.dot(up)); back = minf(back, q.dot(fd))
 			if p.row_t(i) > p.bend_t + p.bend_r * p.bend_a: half = maxf(half, absf(q.dot(rt) - p.center[i].y)); mid = p.center[i].y
-	half += 0.004; back -= 0.008; var front: float = 0.076 if not light else 0.070; var c: Vector3 = o + rt * (mid - p.center[p.nt - 1].y); var n: int = 96; var L: float = front - back; var thick: float = 0.030 if not light else 0.027; lowest = (c + up * (low - thick)).y
+	half += 0.004; sole_half = half; back -= 0.008; var front: float = 0.076 if not light else 0.070; var c: Vector3 = o + rt * (mid - p.center[p.nt - 1].y); var n: int = 96; var L: float = front - back; var thick: float = 0.030 if not light else 0.027; lowest = (c + up * (low - thick)).y
 	var wide: Callable = func(x: float) -> float: return lerpf(0.80, 1.0, smoothstep(0.18, 0.62, x)) - 0.05 * exp(-pow((x - 0.36) / 0.14, 2.0))
 	var line: Array[Vector2] = []
 	for i: int in n:   # omtrek: x = van hiel naar tenen, y = breedte

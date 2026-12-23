@@ -44,6 +44,7 @@ var edema_at_application: float = 0.0
 var applied_hour: float = -1.0
 var waterproof: bool = false           ## waterdichte vulling in plaats van kous en watten: douchen mag
 var sole: bool = false                 ## loopzool onder een beengips
+var rom: Vector2 = Vector2.ZERO        ## ingestelde grenzen van een scharnierbrace in graden (RomBrace)
 var thumb: Dictionary = {}             ## hard materiaal om de duim: {m materiaal, c kleur, k 0..1 hoe ver}; volgt uit de lagen
 
 func _init(n: int = 0) -> void:
@@ -77,20 +78,20 @@ func is_empty() -> bool:
 func copy() -> CastState:
 	var c: CastState = CastState.new(cells)
 	for l: Layer in layers: c.layers.append(l.copy())
-	c.mold = mold.duplicate(); c.finger_dents = finger_dents.duplicate(); c.cut = cut.duplicate(); c.waterproof = waterproof; c.sole = sole; c.cure = cure; c.split_gap_mm = split_gap_mm; c.edema_at_application = edema_at_application; c.applied_hour = applied_hour; c.thumb = thumb.duplicate(); return c
+	c.mold = mold.duplicate(); c.finger_dents = finger_dents.duplicate(); c.cut = cut.duplicate(); c.waterproof = waterproof; c.sole = sole; c.rom = rom; c.cure = cure; c.split_gap_mm = split_gap_mm; c.edema_at_application = edema_at_application; c.applied_hour = applied_hour; c.thumb = thumb.duplicate(); return c
 
 func to_dict() -> Dictionary:
 	var ls: Array = []
 	for l: Layer in layers:
 		ls.append(l.to_dict())
 	return {"cells": cells, "layers": ls, "mold": SimUtil.pack_f32(mold), "dents": SimUtil.pack_f32(finger_dents), "cut": SimUtil.pack_u8(cut),
-		"cure": cure, "gap": split_gap_mm, "edema0": edema_at_application, "hour": applied_hour, "thumb": thumb, "water": waterproof, "sole": sole}
+		"cure": cure, "gap": split_gap_mm, "edema0": edema_at_application, "hour": applied_hour, "thumb": thumb, "water": waterproof, "sole": sole, "rom": [rom.x, rom.y]}
 
 static func from_dict(d: Dictionary) -> CastState:
 	var c: CastState = CastState.new(int(d["cells"]))
 	for l: Dictionary in (d["layers"] as Array):
 		c.layers.append(Layer.from_dict(l))
 	c.mold = SimUtil.unpack_f32(d["mold"]); c.finger_dents = SimUtil.unpack_f32(d["dents"]); c.cut = SimUtil.unpack_u8(d["cut"])
-	c.cure = d["cure"]; c.split_gap_mm = d["gap"]; c.edema_at_application = d["edema0"]; c.applied_hour = d["hour"]; c.thumb = d.get("thumb", {}); c.waterproof = d.get("water", false); c.sole = d.get("sole", false)
+	c.cure = d["cure"]; c.split_gap_mm = d["gap"]; c.edema_at_application = d["edema0"]; c.applied_hour = d["hour"]; c.thumb = d.get("thumb", {}); c.waterproof = d.get("water", false); c.sole = d.get("sole", false); c.rom = Vector2(d["rom"][0], d["rom"][1]) if d.has("rom") else Vector2.ZERO
 	if c.thumb_fixed() and not c.layers.any(func(l: Layer) -> bool: return l.thumb > 0.0): c.take_thumb()   # spel van voor de doorlopende duim
 	return c

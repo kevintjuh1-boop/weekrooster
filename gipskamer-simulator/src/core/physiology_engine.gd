@@ -55,6 +55,10 @@ static func step(s: PatientState) -> void:
 	s.constriction = maxf(maxf(seg[2], seg[3]), seg[4])
 	s.looseness = PressureSimulation.looseness(sm, s.edema, st.edema_at_application, s.settle, st.split_gap_mm) if sm.present else 1.0
 	s.support = PressureSimulation.support(sm, s.looseness, st.cure, s.wetness * (0.2 if st.waterproof else 1.0), s.fracture.callus)
+	var rom: StringName = RomBrace.kind_of(st); var free: float = RomBrace.freedom(st)
+	if rom != &"":
+		s.support = RomBrace.support(s, rom); s.rom_hours += dt
+		if RomBrace.excess(rom, st, s.day()) > 1.0: s.rom_over += dt
 	if s.profile.site == &"schouder": s.support = 0.62 if s.aid in [&"mitella", &"draagband"] and b.aid_worn else 0.06   # hier helpt alleen de arm laten hangen in een doek
 	s.macerat = SimUtil.sat(s.macerat + ((s.wetness * 0.022) if sm.present else -0.02) * dt - 0.0015 * dt)
 
@@ -97,7 +101,9 @@ static func step(s: PatientState) -> void:
 	var block: float = 0.8 if sm.present and sm.distal_limit > 0.002 else 0.0
 	var use: float = b.exercise if sm.hard else maxf(b.exercise, 0.5 * s.fracture.callus)   # zonder gips oefent gewoon gebruik de vingers
 	s.finger_mobility = clampf(s.finger_mobility + k * (use * 3.2 * (1.0 - block) - 1.0 - s.edema * 1.1 - s.pain * 0.7 - block * 1.4), 0.15, 1.0)
-	if sm.hard:
+	if rom == &"rom_enkel":   # hoe meer de enkel mag bewegen, hoe minder stijf
+		s.wrist_mobility = clampf(s.wrist_mobility + k * (sqrt(free) * 2.4 * (0.4 + b.exercise) - 0.7), 0.18, 1.0); s.atrophy = SimUtil.sat(s.atrophy + prm.atrophy_per_day * dt / 24.0 * (0.7 - free))
+	elif sm.hard and rom == &"":
 		s.wrist_mobility = maxf(0.18, s.wrist_mobility - k * 0.9)
 		s.atrophy = SimUtil.sat(s.atrophy + prm.atrophy_per_day * dt / 24.0 * (1.2 - 0.6 * b.exercise) * (0.7 if st.sole else 1.0))
 	else:
@@ -106,8 +112,8 @@ static func step(s: PatientState) -> void:
 	s.shoulder_mobility = clampf(s.shoulder_mobility + k * ((-1.5 * a.shoulder_restriction if a != null and b.aid_worn else 0.35) + b.shoulder_exercise * 1.5 * (0.4 if a != null and b.aid_worn else 1.0)), 0.3, 1.0)
 
 	# lang gips of duimgips: ook het gewricht dat meedoet wordt stijf; daarna komt het langzaam terug
-	var far: bool = sm.hard and sm.joint_fixed; var thumb: bool = sm.hard and st.thumb_fixed()
-	s.joint_mobility = maxf(0.35, s.joint_mobility - k * 0.8) if far else minf(1.0, s.joint_mobility + k * (0.8 + b.exercise))
+	var far: bool = sm.hard and sm.joint_fixed or rom in [&"rom_knie", &"rom_elleboog"] and free < 0.05; var thumb: bool = sm.hard and st.thumb_fixed()
+	s.joint_mobility = maxf(0.35, s.joint_mobility - k * 0.8) if far else clampf(s.joint_mobility + k * (sqrt(free) * 2.4 * (0.4 + b.exercise) - 0.6), 0.35, 1.0) if rom in [&"rom_knie", &"rom_elleboog"] else minf(1.0, s.joint_mobility + k * (0.8 + b.exercise))
 	s.thumb_mobility = maxf(0.35, s.thumb_mobility - k * 0.8) if thumb else minf(1.0, s.thumb_mobility + k * (0.8 + b.exercise))
 
 	# --- gedrag en beleving

@@ -303,6 +303,7 @@ func _greeting() -> String:
 func _drop_actor() -> void:
 	if voice != null: voice.hush()
 	if in_bench: close_bench()
+	_others.clear()
 	if actor != null: actor.queue_free(); actor = null
 	if parent != null: parent.queue_free(); parent = null; visitors[0].visible = true
 	bench.sling = null; bench.actor = null; hospital.walkers = [player]; _body.position.y = -50.0; _arm.position.y = -50.0

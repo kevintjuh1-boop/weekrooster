@@ -62,6 +62,7 @@ var bend_t: float = -1.0              ## begin van de enkelbocht (<0 = recht led
 var bend_r: float = 0.06
 var bend_a: float = 0.0
 var pivot: Vector3
+var ankle: Vector3                      ## draaipunt van de enkel in rusthouding
 var long: bool = false                 ## profiel loopt door over elleboog of knie (gewricht staat vast in gipsstand)
 var t_base: float                      ## begin van het gewone profiel, vlak onder elleboog of knie
 var top_t: float = -9.0                ## vanaf hier (naar boven) buigt de hartlijn om het gewricht
@@ -93,6 +94,7 @@ static func load_model(model: StringName, extended: bool = false) -> LimbProfile
 	var rest: Dictionary = d["rest"]; var up_n: String = ("upperleg02." if d.get("limb", "arm") == "leg" else "upperarm02.") + String(d["side"])
 	p.joint = _v(rest[up_n]["tail"]); p.upper_axis = (p.joint - _v(rest[up_n]["head"])).normalized()
 	if d.has("long"): p.upper = Basis(_v(d["long"]["upper"][0]), _v(d["long"]["upper"][1]), _v(d["long"]["upper"][2])).orthonormalized()
+	if d.get("limb", "arm") == "leg": p.ankle = _v(rest["foot." + String(d["side"])]["head"])
 	p.t_base = p.t0; p.thumb = d.get("thumb", {})
 	if extended and d.has("long"):
 		q = d["long"]; p.long = true; p.nt = int(q["nt"]); p.t0 = q["t0"]; p.top_t = q["te"]; p.top_r = q["r"]; p.top_a = q["a"]; p.top_pivot = _v(q["pivot"]); p.fold = _v(q["fold"]).normalized(); p.hinge = _v(q["hinge"]).normalized()

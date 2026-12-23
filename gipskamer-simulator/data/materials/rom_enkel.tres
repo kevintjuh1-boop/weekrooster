@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/material_definition.gd" id="1_f50c1"]
+
+[resource]
+script = ExtResource("1_f50c1")
+id = &"rom_enkel"
+display_name = "ROM-walker (enkel)"
+kind = 5
+widths_cm = PackedFloat32Array(8)
+ply_mm = 3.4
+cushioning = 0.8
+stiffness = 0.5
+elasticity = 0.3
+color = Color(0.16, 0.17, 0.19, 1)
+tool_mesh = &"spalk"
+stock_start = 4
+info = "Loopschoen met scharnier: je stelt in hoe ver de enkel omhoog en omlaag mag."

@@ -165,6 +165,17 @@ func place_splint(material_id: StringName, theta: float, arc_m: float, t_from: f
 	state.cure = 0.0
 	revision += 1
 
+## Brace rondom, in een of meer stukken (van, tot): bij een scharnierbrace blijft het gewricht zelf vrij.
+func place_brace(material_id: StringName, bands: Array[Vector2], hour: float) -> void:
+	var l: CastState.Layer = state.add_layer(material_id, hour); var ply: float = GameDatabase.material(material_id).ply_mm
+	for i: int in profile.nt:
+		var t: float = profile.row_t(i)
+		if not bands.any(func(b: Vector2) -> bool: return t >= b.x and t <= b.y): continue
+		for j: int in profile.na:
+			var c: int = i * profile.na + j
+			if profile.thumb_sd[c] > -HOLE_MARGIN: l.thickness[c] = ply; l.tension[c] = 0.1; state.cut[c] = 0
+	state.cure = 1.0; revision += 1
+
 ## Modelleren. depth_mm per aanroep; vlakke hand = brede druk, vingertoppen = smalle, scherpe deuk.
 func mold(t: float, theta: float, depth_mm: float, fingertip: bool) -> bool:
 	if state.cure > 0.7 or not has_rigid():

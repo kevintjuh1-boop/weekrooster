@@ -12,7 +12,10 @@ func _init() -> void:
 		[&"spalk", "Gipsspalk", K.SPLINT, [8.0, 10.0], 4.2, 0.0, 0.85, 12.0, 0.4, true, Color(0.95, 0.95, 0.93), &"spalk", 16, "Zit niet rondom: laat ruimte voor zwelling. Vastzetten met een zwachtel."],
 		[&"zwachtel", "Elastische zwachtel", K.ELASTIC, [8.0, 10.0], 0.45, 0.1, 0.0, 0.0, 1.0, false, Color(0.86, 0.76, 0.62), &"rol_zwachtel", 24, "Houdt een spalk op zijn plek. Gelijkmatig, niet te strak."],
 		[&"brace", "Brace (pols of enkel)", K.BRACE, [8.0], 3.0, 0.7, 0.35, 0.0, 0.35, false, Color(0.12, 0.13, 0.15), &"spalk", 6, "Kan af; minder steun dan gips."],
-		[&"walker", "Walker (loopschoen)", K.BRACE, [8.0], 3.4, 0.8, 0.38, 0.0, 0.3, false, Color(0.16, 0.17, 0.19), &"spalk", 5, "Stevige laars met klittenband en een ronde zool. Kan af om te wassen en te oefenen."]]
+		[&"walker", "Walker (loopschoen)", K.BRACE, [8.0], 3.4, 0.8, 0.38, 0.0, 0.3, false, Color(0.16, 0.17, 0.19), &"spalk", 5, "Stevige laars met klittenband en een ronde zool. Kan af om te wassen en te oefenen."],
+		[&"rom_enkel", "ROM-walker (enkel)", K.BRACE, [8.0], 3.4, 0.8, 0.5, 0.0, 0.3, false, Color(0.16, 0.17, 0.19), &"spalk", 4, "Loopschoen met scharnier: je stelt in hoe ver de enkel omhoog en omlaag mag."],
+		[&"rom_knie", "ROM-brace (knie)", K.BRACE, [8.0], 3.4, 0.8, 0.5, 0.0, 0.3, false, Color(0.16, 0.17, 0.19), &"spalk", 4, "Scharnierbrace: je stelt in hoe ver de knie mag strekken en buigen."],
+		[&"rom_elleboog", "ROM-brace (elleboog)", K.BRACE, [8.0], 3.4, 0.8, 0.5, 0.0, 0.3, false, Color(0.16, 0.17, 0.19), &"spalk", 4, "Scharnierbrace: je stelt in hoe ver de elleboog mag strekken en buigen."]]
 	for r: Array in rows:
 		var m: MaterialDefinition = MaterialDefinition.new()
 		m.id = r[0]; m.display_name = r[1]; m.kind = r[2]; m.widths_cm = PackedFloat32Array(r[3]); m.ply_mm = r[4]; m.cushioning = r[5]; m.stiffness = r[6]; m.cure_minutes = r[7]; m.elasticity = r[8]; m.moldable = r[9]; m.color = r[10]; m.tool_mesh = r[11]; m.stock_start = r[12]; m.info = r[13]

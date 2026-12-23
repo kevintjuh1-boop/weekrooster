@@ -6,7 +6,13 @@ extends Node3D
 const LOOK: Dictionary = {
 	&"tricot": ["tricot", 0.030, 0.25, 0.75, 0.97, 0.97, 1.5, 0.03], &"watten": ["watten", 0.040, 0.45, 0.30, 0.98, 0.98, 0.8, 0.03], &"kalkgips": ["kalk", 0.048, 0.32, 0.22, 0.90, 0.24, 0.9, 0.05],
 	&"kunststof": ["kunststof", 0.036, 0.62, 0.62, 0.52, 0.22, 1.0, 0.03], &"softcast": ["softcast", 0.036, 0.50, 0.48, 0.66, 0.30, 0.9, 0.03], &"zwachtel": ["zwachtel", 0.030, 0.40, 0.45, 0.95, 0.95, 0.9, 0.03],
-	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"walker": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
+	&"spalk": ["kalk", 0.048, 0.0, 0.22, 0.90, 0.24, 0.9, 0.05], &"walker": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"brace": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03],
+	&"rom_enkel": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"rom_knie": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03], &"rom_elleboog": ["schuim", 0.024, 0.0, 0.35, 0.93, 0.93, 0.9, 0.03]}
+## Deze hebben een eigen model (WalkerView, RomBraceView); de rekenlaag eronder mag er nooit doorheen te zien zijn.
+const MODELLED: Array[StringName] = [&"walker", &"rom_enkel", &"rom_knie", &"rom_elleboog"]
+
+func _shown(i: int) -> bool: return i <= visible_upto and not state.cast.state.layers[i].material in MODELLED
+
 ## Kleuren zoals kunststofgips in de praktijk wordt geleverd.
 const COLORS: Array[Color] = [Color(0.055, 0.20, 0.52), Color(0.62, 0.03, 0.05), Color(0.045, 0.048, 0.055), Color(0.84, 0.83, 0.74), Color(0.06, 0.34, 0.16), Color(0.74, 0.12, 0.36), Color(0.27, 0.10, 0.42),
 	Color(0.93, 0.93, 0.92), Color(0.90, 0.30, 0.03), Color(0.90, 0.68, 0.05), Color(0.02, 0.42, 0.45), Color(0.22, 0.55, 0.86), Color(0.92, 0.42, 0.62), Color(0.42, 0.78, 0.06), Color(0.94, 0.08, 0.40), Color(0.03, 0.06, 0.20), Color(0.36, 0.04, 0.10), Color(0.42, 0.43, 0.45), Color(0.55, 0.42, 0.74)]
@@ -94,7 +100,7 @@ func _work(budget: int) -> void:
 		while r.size.x > 0 and Time.get_ticks_usec() - t0 < budget:
 			var n: int = mini(CHUNK, r.size.x); CastMeshGenerator.update(p, state.cast.state, i, _fold_in if fold else inner, gen[i], r.position.x, r.position.x + n - 1, r.position.y, r.end.y - 1, _span, fold, inner); r.position.x += n; r.size.x -= n
 		_dirty[i] = r
-		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = i <= visible_upto
+		if r.position.x > from: CastMeshGenerator.commit(p, gen[i]); _lap_texture(i, from, r.position.x - 1); nodes[i].visible = _shown(i)
 		if r.size.x > 0: return
 		if fold: _rim(i, gen[i].outer)
 		_spica(i)
@@ -219,7 +225,7 @@ func refresh_layer(i: int, r0: int, r1: int, c0: int = 0, c1: int = -1) -> void:
 	var inner: PackedFloat32Array = _skin if i == 0 else gen[i - 1].outer
 	CastMeshGenerator.update(state.profile, state.cast.state, i, inner, gen[i], r0, r1, c0, c1, _span)
 	CastMeshGenerator.commit(state.profile, gen[i])
-	_lap_texture(i, r0, r1); nodes[i].visible = i <= visible_upto
+	_lap_texture(i, r0, r1); nodes[i].visible = _shown(i)
 	if state.cast.state.layers[i].fold: _rim(i, gen[i].outer)
 	if state.cast.state.layers[i].thumb > 0.0 and (c1 < 0 or (Time.get_ticks_msec() - _spica_ms > 400 and state.profile.row_t(clampi(r1, 0, state.profile.nt - 1)) > state.profile.thumb_oval.x - state.profile.thumb_oval.z * 1.7)): _spica_ms = Time.get_ticks_msec(); _spica(i)
 
@@ -234,7 +240,7 @@ func outer_radius(t: float, theta: float) -> float:
 func show_layers(n: int) -> void:
 	visible_upto = n
 	for i: int in nodes.size():
-		nodes[i].visible = i <= n
+		nodes[i].visible = i < state.cast.state.layers.size() and _shown(i)
 
 func set_transparent(on: bool) -> void:
 	for n: MeshInstance3D in nodes:

@@ -18,7 +18,7 @@ static func build(s: PatientState) -> Dictionary:
 	for k: String in ["Sensibiliteit", "Motoriek", "Capillaire refill"]:
 		nv += 1 if done.has(k) else 0
 	add.call("Onderzoek", nv / 3.0 * 0.6 + (0.2 if done.has("Palpatie") else 0.0) + (0.2 if done.has("Inspectie") else 0.0), "Doorbloeding, gevoel en beweging: %d van de 3 getest." % nv)
-	if not q.is_empty() and float(q["data"].get("rigid", 1.0)) > 0.0 and String(q["data"].get("soort", "")) != "brace":
+	if not q.is_empty() and float(q["data"].get("rigid", 1.0)) > 0.0 and not String(q["data"].get("soort", "")) in ["brace", "walker", "rom_enkel", "rom_knie", "rom_elleboog"]:
 		var d: Dictionary = q["data"]
 		add.call("Watten", 1.0 - absf(float(d["pad"]) - 2.6) / 2.6, "Watten gemiddeld %.1f mm dik; op de dunste plek boven uitstekend bot %.1f mm." % [d["pad"], d["pad_min"]])
 		add.call("Strak of los", 1.0 - absf(float(d["tension"]) - 0.32) / 0.4, "Je wikkelde met gemiddeld %d%% spanning; rond de 30%% is hier het doel." % int(float(d["tension"]) * 100))

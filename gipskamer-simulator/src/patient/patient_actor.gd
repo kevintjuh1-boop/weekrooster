@@ -196,8 +196,8 @@ func _solve_fixed_arm() -> void:
 	up = up.normalized(); fwd = (fwd - up * fwd.dot(up)).normalized(); var f0: Vector3 = (p.fold - p.axis * p.fold.dot(p.axis)).normalized()
 	var goal: Quaternion = (Basis(fwd, up, fwd.cross(up)) * Basis(p.axis, f0, p.axis.cross(f0)).inverse()).get_rotation_quaternion()
 	_turn_now = _turn_now.slerp(goal, 1.0 - exp(-get_process_delta_time() * 4.0)) if _turn_set else goal; _turn_set = true
-	var tr: Basis = Basis.IDENTITY if on_table else _torso(); _set_global("upperarm01." + s, tr * Basis(_turn_now) * p.upper); _set_global("lowerarm01." + s, tr * Basis(_turn_now)); _bend_joint("wrist." + s)
-	_wrist_now = pose.pos("wrist." + s); _dorsal_now = tr * (_turn_now * p.dorsal)
+	var tr: Basis = Basis.IDENTITY if on_table else _torso(); _set_global("upperarm01." + s, tr * Basis(_turn_now) * _rom_share(on_table) * _upper()); _set_global("lowerarm01." + s, tr * Basis(_turn_now) * _rom_share(on_table)); _bend_joint("wrist." + s)
+	_wrist_now = pose.pos("wrist." + s); _dorsal_now = tr * (_turn_now * (_rom_share(on_table) * p.dorsal))
 
 ## Zet een bot op een draaiing in skeletruimte ten opzichte van zijn rusthouding.
 func _set_global(n: String, b: Basis) -> void:
@@ -208,7 +208,7 @@ func _set_global(n: String, b: Basis) -> void:
 func _fixed_knee(thigh: Vector3) -> void:
 	var s: String = state.profile.side; var i: int = pose.b("upperleg01." + s); skeleton.set_bone_pose_rotation(i, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 	pose.aim("upperleg01." + s, "lowerleg01." + s, thigh.normalized()); var h: Basis = skeleton.get_bone_global_pose(i).basis.orthonormalized() * pose.rest_g[i].basis.orthonormalized().inverse()
-	_set_global("lowerleg01." + s, h * state.profile.upper.inverse())
+	_set_global("lowerleg01." + s, h * _upper().inverse())
 
 func sit() -> void:
 	super()
@@ -221,8 +221,9 @@ func stand() -> void:
 		var s: String = state.profile.side; var hip: Vector3 = pose.pos("upperleg01." + s); pose.two_bone("upperleg01." + s, "lowerleg01." + s, "foot." + s, pose.rest_pos("foot." + s) + Vector3(0, float(foot_lift[s]), sqrt(2.0 * (pose.pos("lowerleg01." + s) - hip).length() * float(foot_lift[s]))), hip + Vector3(0, -0.4, 1.0)); pose.aim("foot." + s, "toe2-1." + s, (pose.rest_pos("toe2-1." + s) - pose.rest_pos("foot." + s)).normalized())
 
 func _long_seat(k: float) -> Vector3:
-	if lying: return Vector3(0.10 if state.profile.side == "L" else -0.10, lerpf(0.06, 0.30, k), 1.0)
-	var x: float = 1.0 if state.profile.side == "L" else -1.0; return Vector3(x * lerpf(0.12, 0.20, k), lerpf(-0.22, 0.14, k), 1.0)
+	var more: float = maxf(0.0, _rom_deg() - 20.0) * 0.5 if RomBrace.kind_of(state.cast.state) == &"rom_knie" else 0.0   # verder buigen: knie omhoog, hiel schuift bij
+	if lying: return Vector3(0.10 if state.profile.side == "L" else -0.10, tan(atan(lerpf(0.06, 0.30, k)) + deg_to_rad(more)), 1.0)
+	var x: float = 1.0 if state.profile.side == "L" else -1.0; return Vector3(x * lerpf(0.12, 0.20, k), tan(atan(lerpf(-0.22, 0.14, k)) + deg_to_rad(more * k)), 1.0)
 
 ## Pols of enkel volgt het losse botstuk: zo ontstaat de zichtbare standsafwijking in de huid.
 func _bend_joint(bone: String) -> void:
@@ -252,6 +253,7 @@ func _process(delta: float) -> void:
 		else: _bend_joint("foot." + state.profile.side)
 		if crutches != null and not walking(): _hold_crutches(delta)
 	else: _solve_arm()
+	_rom_step(delta)
 	pain_flash = maxf(0.0, pain_flash - delta * 0.55)
 	if _point_t > 0.0 or _point_k > 0.0: _point(delta)
 	_solve_mates(); _hide_web()
@@ -285,9 +287,9 @@ var mates: Array[Mate] = []
 func set_mates(list: Array[PatientState]) -> void:
 	for m: PatientState in list:
 		var x: Mate = Mate.new(); x.state = m; x.holder = _attach(m.profile.bone_name, "Ook_" + m.limb_key); x.view = CastView.new(); x.holder.add_child(x.view); x.view.setup(m); x.view.rebuild_all(); mates.append(x)
-		if m.profile.leg:
-			if m.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"): x.holder.add_child(WalkerView.build(m.profile, x.view))
-			elif m.cast.state.sole: x.holder.add_child(WalkerView.build(m.profile, x.view, true))
+		var wv: WalkerView = WalkerView.for_state(m, x.view)
+		if wv != null: x.holder.add_child(wv)
+		if wv is RomBraceView: (wv as RomBraceView).set_angle(rom_rest(m))
 	_solve_mates()
 
 func mate_point(i: int) -> Vector3:
@@ -426,10 +428,50 @@ var _walker: WalkerView
 func _update_walker() -> void:
 	if _walker != null: _walker.queue_free(); _walker = null
 	foot_lift = {}
-	if state.profile.leg and state.cast.state.layers.any(func(l: CastState.Layer) -> bool: return l.material == &"walker"):
-		_walker = WalkerView.build(state.profile, cast_view); limb.add_child(_walker)
-	elif state.profile.leg and state.cast.state.sole: _walker = WalkerView.build(state.profile, cast_view, true); limb.add_child(_walker)
-	if _walker != null: foot_lift = {state.profile.side: clampf((meshes["schoenen"] as MeshInstance3D).mesh.get_aabb().position.y - _walker.lowest, 0.0, 0.06) if meshes.has("schoenen") else 0.03}
+	_walker = WalkerView.for_state(state, cast_view)
+	if _walker != null: limb.add_child(_walker)
+	if _walker != null and _walker.sole_half > 0.0: foot_lift = {state.profile.side: clampf((meshes["schoenen"] as MeshInstance3D).mesh.get_aabb().position.y - _walker.lowest, 0.0, 0.06) if meshes.has("schoenen") else 0.03}
+
+# ------------------------------------------------------------------ scharnierbrace
+var rom_deg: float = 0.0               ## huidige stand van het gewricht in de brace
+var rom_seen: StringName = &""
+var _own: PatientState                 ## bij een zware val wisselt state even naar een ander ledemaat
+var _rom_t: float = -1.0
+const ROM_TURN: float = 3.4            ## seconden voor een keer heen en terug
+
+## Laat de patient twee keer van aanslag tot aanslag bewegen.
+func play_rom() -> void: _rom_t = 0.0
+
+func rom_playing() -> bool: return _rom_t >= 0.0
+
+static func rom_rest(s: PatientState) -> float:
+	var c: CastState = s.cast.state; var k: StringName = RomBrace.kind_of(c); return clampf(float(RomBrace.KINDS[k]["gips"]), c.rom.x, c.rom.y) if k != &"" else 0.0
+
+func _rom_deg() -> float: return rom_deg if state == _own else rom_rest(state)
+
+func _rom_basis(part: float = 1.0) -> Basis:
+	var k: StringName = RomBrace.kind_of(state.cast.state)
+	if k == &"" or not state.profile.long: return Basis.IDENTITY
+	var h: Array[Vector3] = RomBraceView.hinge_of(state.profile, k); return Basis(h[1], deg_to_rad(_rom_deg() - float(RomBrace.KINDS[k]["gips"])) * part)
+
+## Stand van bovenarm of bovenbeen ten opzichte van het stuk eronder.
+func _upper() -> Basis: return _rom_basis() * state.profile.upper
+
+## Buigen doet de onderarm; bij strekken op tafel komt vooral de bovenarm naar voren.
+func _rom_share(on_table: bool) -> Basis:
+	return _rom_basis(-0.15 if on_table and _rom_deg() < 90.0 else -1.0)
+
+func _rom_step(delta: float) -> void:
+	_own = state; var c: CastState = state.cast.state; var k: StringName = RomBrace.kind_of(c)
+	if k == &"": rom_seen = &""; _rom_t = -1.0; return
+	var goal: float = rom_rest(state)
+	if rom_seen != k: rom_seen = k; rom_deg = float(RomBrace.KINDS[k]["gips"])
+	if _rom_t >= 0.0:
+		_rom_t += delta; goal = lerpf(c.rom.x, c.rom.y, 0.5 - 0.5 * cos(_rom_t / ROM_TURN * TAU)); moves.pain = maxf(moves.pain, state.pain * 0.5 * (1.0 - RomBrace.support(state, k)))
+		if _rom_t > ROM_TURN * 2.0: _rom_t = -1.0
+	rom_deg = move_toward(rom_deg, goal, delta * 130.0)
+	if k == &"rom_enkel": var h: Array[Vector3] = RomBraceView.hinge_of(state.profile, k); pose.rotate_global("foot." + state.profile.side, Quaternion((limb_xf().basis * h[1]).normalized(), deg_to_rad(rom_deg)))
+	if _walker is RomBraceView: (_walker as RomBraceView).set_angle(rom_deg)
 
 ## Krukken tonen als de patient ze heeft (eigen of geleend).
 func update_crutches() -> void:

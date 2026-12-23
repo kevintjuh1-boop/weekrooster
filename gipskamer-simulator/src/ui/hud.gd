@@ -133,6 +133,19 @@ func limb_bar(on: bool) -> void:
 		var s: PatientState = game.session.patients[i]; var done: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "behandelkeuze" and float(e["h"]) >= s.hours - 3.0)
 		var b: Button = UiKit.icon_button("check" if done else "circle", HeavyFall.NAMES[s.limb_key], func() -> void: game.switch_limb(i), true, i == game.session.current); b.button_group = g; h.add_child(b)
 
+## Graden van de scharnierbrace: knoppen naast het slepen aan de pennen.
+func _rom_panel(b: Workbench) -> void:
+	var k: StringName = b.rom_kind(); var s: PatientState = b.state; var c: CastState = s.cast.state; var ank: bool = k == &"rom_enkel"
+	hint.text = "Sleep de gele en blauwe pen op de gradenschijf, of gebruik de knoppen links. Muiswiel: dichterbij."
+	for i: int in 2:
+		tool_opts.add_child(UiKit.label("%s: %s" % [("Omhoog tot" if ank else "Strekken tot") if i == 0 else ("Omlaag tot" if ank else "Buigen tot"), RomBrace.limit_text(k, i == 1, c.rom[i])], 17, RomBraceView.PIN[i], true)); var h: HBoxContainer = UiKit.hbox(6); tool_opts.add_child(h)
+		for d: float in [-1.0, 1.0]:
+			var x: Button = UiKit.button("−" if d < 0.0 else "+", func() -> void: b.nudge_rom(i == 1, d)); x.custom_minimum_size.x = 64; _slim(x, 6, 12); h.add_child(x)
+	var a: Vector2 = RomBrace.advice(k, s.day()); var off: bool = RomBrace.excess(k, c, s.day()) > 1.0
+	if RomBrace.fits(s.profile, k): tool_opts.add_child(UiKit.label("Afspraak met de arts: %s.%s" % [RomBrace.range_text(k, a), " Hij staat nu ruimer." if off else ""], 15, UiKit.WARN if off else UiKit.GOOD, true))
+	else: tool_opts.add_child(UiKit.label("De arts heeft voor de %s niets afgesproken." % RomBrace.KINDS[k]["gewricht"], 15, UiKit.DIM, true))
+	tool_opts.add_child(UiKit.button("Laat bewegen", func() -> void: b.play_rom()))
+
 func options() -> void:
 	_steps()
 	UiKit.clear(tool_opts); var b: Workbench = game.bench; (_tool_buttons[Workbench.Tool.SOLE] as Button).visible = _leg()
@@ -167,8 +180,9 @@ func options() -> void:
 						var sb: StyleBoxFlat = UiKit.box(CastView.COLORS[i].lightened(0.12), 17, 0, Color.WHITE if i == b.color else Color(1, 1, 1, 0.2)); sb.set_border_width_all(3 if i == b.color else 1); q.add_theme_stylebox_override(st, sb)
 					q.pressed.connect(func() -> void: b.color = i; b.set_tool(Workbench.Tool.WRAP)); cr.add_child(q)
 		Workbench.Tool.BRACE:
-			for id: StringName in ([&"brace", &"walker"] if _leg() else [&"brace"]) as Array:
-				add.call("%s  (%d)" % [("Walker" if id == &"walker" else "Enkelbrace" if _leg() else "Polsbrace"), int(game.session.stock.get(String(id), 0))], b.brace_id == id, func() -> void: b.brace_id = id; b.set_tool(Workbench.Tool.BRACE))
+			for id: StringName in ([&"brace", &"walker", &"rom_enkel", &"rom_knie"] if _leg() else [&"brace", &"rom_elleboog"]) as Array:
+				add.call("%s  (%d)" % [(String(TreatmentPlan.PLANS[id]["naam"]) if id != &"brace" else "Enkelbrace" if _leg() else "Polsbrace"), int(game.session.stock.get(String(id), 0))], b.brace_id == id, func() -> void: b.brace_id = id; b.set_tool(Workbench.Tool.BRACE))
+			if b.rom_kind() != &"": _rom_panel(b)
 		Workbench.Tool.AID when _leg():
 			var kr: AidDefinition = GameDatabase.aid(&"krukken"); add.call(kr.display_name, game.state().aid == &"krukken", func() -> void: b.start_aid(&"krukken")); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [kr.pros[0], kr.cons[0]], 14, UiKit.DIM, true))
 			if game.state().aid == &"krukken":
