@@ -351,6 +351,43 @@ func operate_fracture() -> void:
 func _on_strained() -> void: sfx.play("pijn1", actor.head_point(), -14.0)
 
 ## Rustig samen buigen en strekken. De patient laat zien hoe ver het gaat.
+## Traplopen met krukken op een oefentrap in de gang. De speler geeft de aanwijzingen.
+var stair_set: StairPractice
+var _stair_back: Transform3D
+
+func stairs_begin() -> void:
+	var s: PatientState = state()
+	if s == null or busy or actor == null or actor.crutches == null or stair_set != null: return
+	if absf(s.crutch_cm) > 4.0: hud.notify_text("Zet de krukken eerst op de goede hoogte. Op de trap is dat extra belangrijk."); return
+	busy = true; var me: Session = session
+	await hud.blackout("Naar de oefentrap op de gang", func() -> void:
+		if session != me or actor == null or not in_bench: return
+		_stair_back = actor.global_transform; actor.grip = 1.0; actor.grip_goal = 1.0; stair_set = StairPractice.new(); add_child(stair_set); stair_set.position = Vector3(8.2, 0, 0.38); stair_set.rotation.y = PI * 0.5
+		stair_set.begin(actor); stair_set.stepped.connect(_stair_step); stair_set.finished.connect(_stair_done); bench._focus = Vector3.ZERO; bench._yaw = 2.55; bench._pitch = 0.16; bench._dist = 2.7; hud.options())
+	busy = false
+	if stair_set != null: _speech("Oei, de trap. Thuis moet ik er ook een op.", 2.6)
+
+func _stair_step(ok: bool) -> void:
+	bench.minutes += 0.4; hud.options()
+	if ok: sfx.play("stap%d" % (Engine.get_process_frames() % 6), actor.global_position, -6.0); return
+	actor.react(0.7); sfx.play("pijn%d" % (Engine.get_process_frames() % 2), actor.head_point(), -4.0); state().trust = SimUtil.sat(state().trust - 0.03)
+	hud.notify_text("Zo komt het gewicht op het zere been. Omlaag gaan eerst de krukken en het zere been." if stair_set.down else "Zo komt het gewicht op het zere been. Omhoog gaat eerst het goede been.")
+
+func _stair_done(wrong: int) -> void:
+	var s: PatientState = state(); s.stairs = 1.0; s.anxiety = SimUtil.sat(s.anxiety - 0.08); s.trust = SimUtil.sat(s.trust + 0.05); bench.minutes += 3.0
+	s.log_event("traplopen", "Traplopen met krukken geoefend%s." % (", zonder fouten" if wrong == 0 else ", %d keer verbeterd" % wrong), {"fouten": wrong}); hud.options()
+	_speech("Dat durf ik thuis ook wel." if wrong < 2 else "Even goed onthouden: omhoog eerst mijn goede been.", 2.8); hud.notify_text("Goed gedaan. Omhoog: goede been eerst. Omlaag: krukken en zere been eerst.")
+
+func stairs_end() -> void:
+	if stair_set == null or busy: return
+	busy = true; await hud.blackout("Terug naar de gipskamer", _stairs_away); busy = false
+
+func _stairs_away() -> void:
+	if stair_set == null: return
+	stair_set.queue_free(); remove_child(stair_set); stair_set = null
+	if actor != null: actor.stairs = null; actor.global_transform = _stair_back; actor.stand(); bench._focus = Vector3.ZERO; bench._pitch = 0.05; bench._yaw = 0.5; bench._dist = 1.45
+	if in_bench: hud.options()
+
 func practise() -> void:
 	var s: PatientState = state()
 	if s == null or busy or actor == null: return
@@ -417,7 +454,7 @@ func open_bench() -> void:
 
 func close_bench() -> void:
 	if not in_bench: return
-	in_bench = false; hud.end_ask(); dialogue.pending = {}; bench.close(); actor.moves.quiet = false; actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
+	_stairs_away(); in_bench = false; hud.end_ask(); dialogue.pending = {}; bench.close(); actor.moves.quiet = false; actor.look_target = player.cam; hud.bench_mode(false); player.cam.current = true; player.active = true
 
 ## Kijk de patient aan bij een gesprek; het gezicht komt rechts van de vragenlijst.
 func _face_patient() -> void:

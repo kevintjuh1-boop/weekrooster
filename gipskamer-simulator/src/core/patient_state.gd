@@ -4,7 +4,7 @@ extends RefCounted
 ## alleen ClinicalAssessment vertaalt hem (met onzekerheid) naar bevindingen.
 
 const FLOATS: PackedStringArray = ["hours", "pain", "edema", "perfusion", "sens_median", "sens_ulnar", "sens_radial", "motor", "compartment", "macerat",
-	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "adherence", "anxiety", "trust", "neck_strain",
+	"finger_mobility", "wrist_mobility", "shoulder_mobility", "atrophy", "comfort", "sleep", "self_care", "stairs", "adherence", "anxiety", "trust", "neck_strain",
 	"wetness", "settle", "support", "looseness", "constriction", "hematoma", "analgesia", "functional_recovery", "contact_drive", "aid_hours", "fixed_hours", "joint_hours", "crutch_cm", "joint_mobility", "thumb_mobility", "burden", "rom_hours", "rom_over"]
 
 var case_def: PatientCase
@@ -33,6 +33,7 @@ var atrophy: float = 0.0
 var comfort: float = 0.5
 var sleep: float = 0.6
 var self_care: float = 0.6
+var stairs: float = 0.0                ## 1 = heeft de trap geoefend met krukken
 var adherence: float = 0.6
 var anxiety: float = 0.4
 var trust: float = 0.5

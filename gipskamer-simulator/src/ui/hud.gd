@@ -133,6 +133,14 @@ func limb_bar(on: bool) -> void:
 		var s: PatientState = game.session.patients[i]; var done: bool = s.timeline.any(func(e: Dictionary) -> bool: return e["kind"] == "behandelkeuze" and float(e["h"]) >= s.hours - 3.0)
 		var b: Button = UiKit.icon_button("check" if done else "circle", HeavyFall.NAMES[s.limb_key], func() -> void: game.switch_limb(i), true, i == game.session.current); b.button_group = g; h.add_child(b)
 
+## Aanwijzingen op de oefentrap.
+func _stair_panel(t: StairPractice) -> void:
+	for c: Node in tool_opts.get_children(): tool_opts.remove_child(c); c.queue_free()
+	tool_opts.add_child(UiKit.head("Traplopen", "footprints")); hint.text = "Een hand aan de leuning, de krukken in de andere hand. Zeg wat er nu moet gebeuren. Muiswiel: dichterbij."
+	tool_opts.add_child(UiKit.label("Klaar!" if t.over else "Omlaag: wat gaat eerst?" if t.down and t._good == t._bad else "Omhoog: wat gaat eerst?" if t._good == t._bad else "En dan?", 18, UiKit.ACC, true))
+	for q: Array in [["Goede been", "goed"], ["Krukken en zere been", "zeer"]]: tool_opts.add_child(UiKit.button(q[0], func() -> void: t.choose(q[1])))
+	tool_opts.add_child(UiKit.button("Stoppen met oefenen", func() -> void: game.stairs_end()))
+
 ## Graden van de scharnierbrace: knoppen naast het slepen aan de pennen.
 func _rom_panel(b: Workbench) -> void:
 	var k: StringName = b.rom_kind(); var s: PatientState = b.state; var c: CastState = s.cast.state; var ank: bool = k == &"rom_enkel"
@@ -185,9 +193,10 @@ func options() -> void:
 			if b.rom_kind() != &"": _rom_panel(b)
 		Workbench.Tool.AID when _leg():
 			var kr: AidDefinition = GameDatabase.aid(&"krukken"); add.call(kr.display_name, game.state().aid == &"krukken", func() -> void: b.start_aid(&"krukken")); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [kr.pros[0], kr.cons[0]], 14, UiKit.DIM, true))
+			if game.actor.stairs != null: _stair_panel(game.actor.stairs); return
 			if game.state().aid == &"krukken":
 				var up: HBoxContainer = UiKit.hbox(6); tool_opts.add_child(up); up.add_child(UiKit.button("Korter", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(-2.5))); up.add_child(UiKit.button("Langer", func() -> void: b._crutch_raw = game.state().crutch_cm; b._slide_crutch(2.5)))
-				tool_opts.add_child(UiKit.button("Meegeven", func() -> void: b.give_crutches())); tool_opts.add_child(UiKit.button("Krukken terugzetten", func() -> void: b.remove_aid(); b.set_tool(Workbench.Tool.EXAM)))
+				tool_opts.add_child(UiKit.button("Meegeven", func() -> void: b.give_crutches())); tool_opts.add_child(UiKit.button("Traplopen oefenen", func() -> void: game.stairs_begin())); tool_opts.add_child(UiKit.button("Krukken terugzetten", func() -> void: b.remove_aid(); b.set_tool(Workbench.Tool.EXAM)))
 			if game.actor.mates.size() > 0 or game.state().aid == &"rolstoel":
 				var ro: AidDefinition = GameDatabase.aid(&"rolstoel"); add.call(ro.display_name, game.state().aid == &"rolstoel", func() -> void: b.start_aid(&"rolstoel"); options()); tool_opts.add_child(UiKit.label("+ %s\n− %s" % [ro.pros[0], ro.cons[0]], 14, UiKit.DIM, true))
 		Workbench.Tool.AID:

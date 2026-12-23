@@ -76,11 +76,13 @@ static func area_height(p: LimbProfile, a: String) -> float:
 	return {"enkel": HEIGHT_M, "pols": 0.185, "knie": 0.26, "elleboog": 0.20, "schouder": 0.26, "voet": 0.26}.get(a, HEIGHT_SHIN if p.leg else 0.205)
 
 static func area_center(p: LimbProfile, a: String) -> Vector3:
+	if (home(p) if a == "" else a) == "voet":   # hele voet: midden tussen hiel en tenen
+		var dv: Vector3 = p.view_axes["dorsal"]; var m: Vector3 = p.points["middenvoet"]; return m - dv * (m - p.ankle).dot(dv) * 0.75 + (p.view_axes["radial"] as Vector3) * 0.02 - p.axis * 0.012
+	if (home(p) if a == "" else a) == "schouder":
+		var q: Vector3 = p.points["schouder"]; return q + Vector3(-signf(q.x) * 0.035, 0.0, 0.0)
 	if a == "" or a == home(p): return p.fracture_center + ((p.fracture_axes if p.site == &"" else p.view_axes)["axis"] as Vector3) * offset(p)
 	if a == "knie": return p.points["knieschijf"]
 	if a == "elleboog": return p.joint
-	if a == "schouder": return p.points["schouder"]
-	if a == "voet": return (p.points["middenvoet"] as Vector3) + p.axis * 0.0 + Vector3(0, 0, 0.045)
 	return p.axis_point(p.t_wrist) + p.axis * (0.018 if a == "pols" else 0.0) if a != "schacht" else p.axis_point(lerpf(p.t_base, p.t_wrist, 0.5))
 
 ## Bouwt de scene voor de huidige toestand.
@@ -88,17 +90,23 @@ func _build(s: PatientState, view: String = "", area: String = "") -> void:
 	for c: Node in root.get_children():
 		root.remove_child(c); c.free()
 	var p: LimbProfile = s.profile; var src: Dictionary = _model_meshes(s.case_def.model); var f: Transform3D = s.fracture.fragment_transform(p); var fb: Transform3D = s.fracture.bone_transform(p); var cut: Dictionary = BoneCutter.pieces(s.case_def.model, src, p, s.case_def.fracture).duplicate(); if s.occult(): cut.erase("scaphoid")
-	var joint: bool = (home(p) if area == "" else area) in ["knie", "elleboog"]; var up: Transform3D = _upper(p, joint and view == "LAT" and not p.leg, s.summary.rigid_present); var q: float = float(s.traits.get("bone_quality", 0.5))
+	var where: String = home(p) if area == "" else area; var joint: bool = where in ["knie", "elleboog"]; var foot: bool = where == "voet"; var high: bool = where == "schouder"; var up: Transform3D = Transform3D.IDENTITY if high else _upper(p, joint and view == "LAT" and not p.leg, s.summary.rigid_present)
+	var flat: Vector4 = Vector4()   # wat op deze foto niet meetelt: het onderbeen boven de enkel, of de andere lichaamshelft
+	if foot and view != "LAT": flat = Vector4(-p.axis.x, -p.axis.y, -p.axis.z, -p.axis.dot(p.ankle) + 0.004)
+	elif high: flat = Vector4(-signf((p.points["schouder"] as Vector3).x), 0, 0, -absf((p.points["schouder"] as Vector3).x) + 0.13)
+	var bones: PackedStringArray = PackedStringArray(p.bone_map.keys())
+	var q: float = float(s.traits.get("bone_quality", 0.5))
 	var expo: float = clampf(0.0195 / p.radius[p.cell(int(p.t_row(p.t_fracture)), p.na / 4)], 0.58, 0.9) if p.leg else 1.0   # belichting past zich aan de dikte van het been aan
-	for n: String in p.bone_map:
+	for n: String in bones:
 		if n.begins_with("spieren") or not src.has(n) or not s.fracture.shows_bone(n):
 			continue
 		var t: Transform3D = up if n in ["humerus", "femur"] else Transform3D.IDENTITY if n in p.fixed_bones else f
 		var long: bool = n.begins_with("radius") or n == "ulna" or n.begins_with("fibula") or n in ["tibia", "femur", "humerus"]; var small: bool = n.begins_with("falanx") or n.begins_with("teen")
 		var cortex: float = 0.0032 if n in ["tibia", "femur"] else 0.0021 if long else 0.0011 if small else 0.0014 if n.begins_with("metacarpaal") or n.begins_with("metatars") else 0.0007
-		var w: float = 0.22 if p.leg and view != "LAT" and (n.begins_with("teen") or n.begins_with("metatars") or n.begins_with("voetwortel")) else 0.55 if p.leg and view != "LAT" and n == "hielbeen" else 1.0
+		var w: float = (0.72 if high else 1.0) if foot or high else 0.22 if p.leg and view != "LAT" and (n.begins_with("teen") or n.begins_with("metatars") or n.begins_with("voetwortel")) else 0.55 if p.leg and view != "LAT" and n == "hielbeen" else 1.0
 		w *= expo   # voorvoet ligt van voren in elkaars verlengde: minder zwaar, zoals bij een gerichte opname
 		var ms: Array[ShaderMaterial] = [_mat(Vector3(0, w, 0), 0.0, 0.0), _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), cortex * lerpf(0.8, 1.05, q), 0.13)]
+		for m: ShaderMaterial in ms: m.set_shader_parameter("squash", flat)
 		if s.fracture.child() and (n.begins_with("radius") or n == "ulna"): _child_bone(ms, src[n], p, n, s.fracture)
 		var inner: Material = _mat(Vector3(0, -lerpf(0.80, 0.62, q) * w, 0), 0.0, 0.13)
 		if cut.has(n):
@@ -109,7 +117,9 @@ func _build(s: PatientState, view: String = "", area: String = "") -> void:
 	# weke delen: huidmesh in ruststand, deel distaal van de breuk beweegt mee
 	var sk: ShaderMaterial = _mat(Vector3(0.5 if p.leg and (view != "LAT" or p.shaft) else 1.0, 0, 0)); sk.set_shader_parameter("moved", Projection(f)); sk.set_shader_parameter("blend_from", p.t_fracture); sk.set_shader_parameter("limb_span", p.limb_span)
 	if joint: sk.set_shader_parameter("t_min", 0.0); sk.set_shader_parameter("upper", Projection(up)); sk.set_shader_parameter("upper_on", 1.0); sk.set_shader_parameter("keep", Vector4(p.joint.x, p.joint.y, p.joint.z, 0.20))
-	_add(src["lichaam"], Transform3D.IDENTITY, sk)
+	sk.set_shader_parameter("squash", flat)
+	if high: _shoulder_flesh(p, flat)   # onder kleding heeft de huid gaten: vloeiende vormen in plaats daarvan
+	else: _add(src["lichaam"], Transform3D.IDENTITY, sk)
 	if s.fracture.operated: _implants(s, src, fb)
 	# callus: diffuse wolk rond de breuk, eerst toenemend, later compacter
 	var cal: float = s.fracture.callus
@@ -121,7 +131,7 @@ func _build(s: PatientState, view: String = "", area: String = "") -> void:
 			var off: Vector3 = (Vector3(SimUtil.noise(s.seed_value, "cx%d" % k), SimUtil.noise(s.seed_value, "cy%d" % k), SimUtil.noise(s.seed_value, "cz%d" % k))) * 0.0035
 			_add(sm, Transform3D(Basis(Quaternion(Vector3.UP, (p.fracture_axes["axis"] as Vector3))) if p.shaft else Basis(), at[k / 5] + off), _mat(Vector3(0, 0.05 * cal, 0), 0.0, 0.5))
 	# gips: buitenvlak min binnenvlak per harde laag
-	if not s.cast.state.is_empty():
+	if not s.cast.state.is_empty() and not high:
 		var v: CastView = CastView.new(); v.setup(s); v.rebuild_all()
 		var inner: CastMeshGenerator.LayerMesh = CastMeshGenerator.create(p); var e: float = maxf(s.cast.state.edema_at_application, s.edema)
 		for i: int in v.gen.size():
@@ -135,6 +145,17 @@ func _build(s: PatientState, view: String = "", area: String = "") -> void:
 				CastMeshGenerator.update(p, s.cast.state, 0, CastMeshGenerator.skin_radius(p, e), inner, 0, p.nt - 1); CastMeshGenerator.commit(p, inner); l.thickness = keep
 				_add(inner.mesh, Transform3D.IDENTITY, m2)
 		v.free()
+
+const CHEST_AT: Vector3 = Vector3(0.1595, 1.0892, 0.0450)   ## schouder in het model waar borstkas.glb van gemaakt is
+## Weke delen van schouder, bovenarm, borstkas en hals.
+func _shoulder_flesh(p: LimbProfile, flat: Vector4) -> void:
+	var q: Vector3 = p.points["schouder"]; var ax: Vector3 = (p.points["schouder_as"] as Vector3).normalized(); if ax.y > 0.0: ax = -ax
+	var sx: float = signf(q.x); var turn: Basis = Basis(Quaternion(Vector3.DOWN, ax)); var m: ShaderMaterial = _mat(Vector3(0.27, 0, 0)); m.set_shader_parameter("squash", flat)
+	# schouderblad, sleutelbeen en ribben: een gesloten model, op maat geschoven en voor rechts gespiegeld
+	var k: float = absf(q.x) / absf(CHEST_AT.x); var fit: Basis = Basis.from_scale(Vector3(k * sx * signf(CHEST_AT.x), k, k)); var chest: Mesh = _model_meshes(&"borstkas").values()[0]
+	_add(chest, Transform3D(fit, q - fit * CHEST_AT + Vector3(sx * 0.018, -0.006, 0.014) * k), _mat(Vector3(0, 0.24 * signf(fit.determinant()), 0)))   # spiegelen keert voor- en achterkant om
+	for x: Array in [[q + ax * 0.13, turn, Vector3(0.050, 0.210, 0.050)], [q - ax * 0.005 + Vector3(-sx * 0.012, 0, 0), turn, Vector3(0.054, 0.085, 0.056)], [q + Vector3(-sx * 0.150, -0.16, 0), Basis(), Vector3(0.150, 0.235, 0.095)], [q + Vector3(-sx * 0.165, 0.09, 0), Basis(), Vector3(0.060, 0.150, 0.060)]]:
+		var o: SphereMesh = SphereMesh.new(); o.radius = 1.0; o.height = 2.0; o.radial_segments = 96; o.rings = 64; _add(o, Transform3D((x[1] as Basis) * Basis.from_scale(x[2]), x[0]), m)
 
 ## Bovenarm of bovenbeen zoals dat staat: gestrekt, haaks voor de foto van opzij, of in de stand van het lange gips.
 func _upper(p: LimbProfile, bent: bool, fixed: bool) -> Transform3D:
@@ -160,19 +181,38 @@ func _break_points(src: Dictionary, p: LimbProfile, d: FractureDefinition) -> Ar
 		if k > 0: r.append(c / k)
 	return r
 
+## Waar de straal vandaan komt, wat boven is op de foto en waar het midden ligt.
+class Aim extends RefCounted:
+	var from: Vector3
+	var up: Vector3
+	var center: Vector3
+
+static func aim(p: LimbProfile, view: String, area: String, fixed: bool = false) -> Aim:
+	var where: String = home(p) if area == "" else area
+	if area == home(p): area = ""
+	var va: Dictionary = p.fracture_axes if p.site == &"" and area == "" else p.view_axes; var ax: Vector3 = va["axis"]; var dv: Vector3 = va["dorsal"]; var rv: Vector3 = va["radial"]; var r: Aim = Aim.new(); r.center = area_center(p, area); r.up = -ax if p.leg else ax
+	r.from = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
+	if p.leg: r.from = (rv + dv * 0.27).normalized() if view == "PA" else dv if view == "LAT" else (rv + dv * 0.8).normalized()   # van voren met de voet iets naar binnen gedraaid: het kuitbeen komt vrij
+	match where:
+		"elleboog":   # van opzij haaks gebogen, van voren gestrekt
+			var straight: Vector3 = p.upper_axis.cross(dv).normalized()
+			if straight.dot(rv) < 0.0: straight = -straight
+			if p.long and fixed: straight = (rv - ax * 0.9).normalized()   # in een haaks gips kan de arm niet recht: schuin van voren
+			r.from = dv if view == "LAT" else straight if view == "PA" else (straight + dv * 0.8).normalized()
+		"voet":   # van boven met de straal iets naar de hiel; schuin komt de buitenrand vrij
+			var lat: Vector3 = dv * signf(((p.points["middenvoet"] as Vector3) - p.ankle).dot(dv))
+			if view != "LAT": r.from = (-ax + rv * 0.27 + (lat * 0.75 if view == "OBL" else Vector3.ZERO)).normalized(); r.up = (rv - r.from * rv.dot(r.from)).normalized()
+		"schouder":   # recht op het schouderblad, erlangs, of schuin van boven
+			var out: Vector3 = Vector3(signf((p.points["schouder"] as Vector3).x), 0, 0); r.up = Vector3.UP
+			r.from = (Vector3.BACK + out * 0.6).normalized() if view == "PA" else (out + Vector3.BACK * 0.6).normalized() if view == "LAT" else (Vector3.BACK + out * 0.6 + Vector3.UP * 0.7).normalized()
+	return r
+
 ## Neemt een beeld op en voegt het toe aan het dossier. wobble = positioneringsfout (graden).
 func acquire(s: PatientState, view: String, wobble: float = 0.0, area: String = "") -> Dictionary:
 	var p: LimbProfile = s.profile; if area == home(p): area = ""
 	_build(s, view, area)
-	var va: Dictionary = p.fracture_axes if p.site == &"" and area == "" else p.view_axes; var joint: bool = (home(p) if area == "" else area) == "elleboog"; var ax: Vector3 = va["axis"]; var dv: Vector3 = va["dorsal"]; var rv: Vector3 = va["radial"]
-	var from: Vector3 = dv if view == "PA" else rv if view == "LAT" else (dv + rv * 0.9).normalized()
-	if p.leg: from = (rv + dv * 0.27).normalized() if view == "PA" else dv if view == "LAT" else (rv + dv * 0.8).normalized()   # van voren met de voet iets naar binnen gedraaid: het kuitbeen komt vrij
-	if joint:   # elleboog: van opzij haaks gebogen, van voren gestrekt
-		var straight: Vector3 = p.upper_axis.cross(dv).normalized(); if straight.dot(rv) < 0.0: straight = -straight
-		if p.long and s.summary.rigid_present: straight = (rv - ax * 0.9).normalized()   # in een haaks gips kan de arm niet recht: schuin van voren
-		from = dv if view == "LAT" else straight if view == "PA" else (straight + dv * 0.8).normalized()
-	from = from.rotated(ax, deg_to_rad(wobble)); var c: Vector3 = area_center(p, area); cam.size = area_height(p, area)
-	cam.global_transform = Transform3D(Basis(), c + from * 0.9).looking_at(c, -ax if p.leg else ax)
+	var a: Aim = aim(p, view, area, s.summary.rigid_present); cam.size = area_height(p, area)
+	var from: Vector3 = a.from.rotated(a.up, deg_to_rad(wobble)); cam.global_transform = Transform3D(Basis(), a.center + from * 0.9).looking_at(a.center, a.up)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -188,11 +228,13 @@ static func view_name(v: String, leg: bool) -> String:
 	return "Van voren" if leg and v == "PA" else VIEWS[v]
 
 ## Plek van de meest gebroken zone op elke foto (0..1). Buiten beeld (-9) als er in dit gebied niets te zien is.
-static func focus_uv(p: LimbProfile, area: String = "") -> Vector2:
+static func focus_uv(p: LimbProfile, area: String = "", view: String = "PA", fixed: bool = false) -> Vector2:
+	var c: Vector3 = p.fracture_center
 	if area != "" and area != home(p):
 		if p.extra_site == &"" or _area_of(p, p.extra_site) != area: return Vector2(-9, -9)
-		var c: Vector3 = InjurySites.frame(p, p.extra_site).center - area_center(p, area); return Vector2(0.5, 0.5 + (1.0 if p.leg else -1.0) * c.dot(p.axis) / area_height(p, area))
-	return Vector2(0.5, 0.5 + (-1.0 if p.leg else 1.0) * offset(p) / height(p))
+		c = InjurySites.frame(p, p.extra_site).center
+	var a: Aim = aim(p, view, area, fixed); var h: float = area_height(p, area); c -= a.center; var right: Vector3 = a.up.cross(a.from).normalized(); var up: Vector3 = a.from.cross(right)
+	return Vector2(0.5 + c.dot(right) / (h * SIZE.x / SIZE.y), 0.5 - c.dot(up) / h)
 
 static func load_texture(r: Dictionary) -> Texture2D:
 	if not FileAccess.file_exists(r["file"]):

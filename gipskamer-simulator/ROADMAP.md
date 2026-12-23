@@ -31,13 +31,20 @@ Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op 
 - Duimgips (kort en tot boven de elleboog) als één geheel: kous, watten en gips lopen per laag door over de duim.
 - Richten op de patiënt gaat langs meubels heen; een been op het bed is daardoor weer aan te wijzen.
 
+## Af (mijlpaal 3, vierde deel: versie 13)
+- Walker aan de behandeltafel hetzelfde model als in de kamer (de rekenlaag lag er zwart overheen).
+- Instelbare ROM-brace voor enkel, knie en elleboog: graden instellen met pennen op de schijf, laten bewegen tussen de aanslagen, gevolgen voor stijfheid en genezing.
+- Ingesproken stemmen.
+- Breuken van middenhand en kootje van de pink, bovenarm bij de schouder en het buitenste middenvoetsbeen; röntgenfoto's van schouder en voet.
+- Traplopen met krukken op een oefentrap.
+- Draagband en mitella op het bed: beide uiteinden zichtbaar en vast te maken.
+
 ## Nog niet gebouwd
 - Alle botten afzonderlijk beweegbaar met spieren.
-- Breuken van schouder, bovenarm, vingers, voet en heup.
-- Drukverband, looprek, rolstoel en overige orthesen; traplopen met krukken.
+- Andere breuken van schouder, vingers en voet; heup.
+- Drukverband, looprek en overige orthesen.
 - Kinderen met beenletsel; andere leeftijden dan 9 en 10 jaar.
 - Patiënt zelf naar de röntgenkamer begeleiden; opnames worden nu aan het werkstation gemaakt.
-- Ingesproken stemmen; patiënten spreken via ondertitels met korte geluiden.
 - Import van gevalideerde onderwijsbeelden (de opslagstructuur is voorbereid).
 - Personen in de raytracing-structuur.
 - Medische validatie door experts: vereist voordat de simulator in onderwijs wordt gebruikt.
@@ -45,4 +52,4 @@ Breuken midden in onderarm en scheenbeen, duim, scafoïd (vaak pas zichtbaar op 
 ## Volgorde
 1. Validatie van regels en parameters met een gipsverbandmeester en traumachirurg.
 2. Zware val: zwelling en bloeduitstorting ook tonen op het ledemaat dat je niet behandelt; eerste opvang op de SEH.
-3. Meer omgeving: verloop van de dag, collega's, stemmen.
+3. Meer omgeving: verloop van de dag, collega's.

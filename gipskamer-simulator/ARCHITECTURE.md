@@ -88,3 +88,9 @@ Per ledemaat is er een eigen model (`patient_<naam>_<arm|been>_<L|R>.glb`) met d
 
 ## Gipszaag
 `SawView` (model: `art/blender/build_saw.py`) zet het blad in de lengterichting van het gips. Het blad draait niet rond maar trilt; twee doorschijnende kopieen geven de bewegingsonscherpte.
+
+## Toegevoegd in versie 13
+- `src/core/rom_brace.gd`: soorten scharnierbrace, grenzen, schema (bedacht) en steun. Stand staat in `CastState.rom`. `src/cast/rom_brace_view.gd` tekent en draait de brace; `PatientActor` buigt het gewricht mee.
+- `src/patient/stair_practice.gd`: oefentrap met eigen houding per tree. `PatientState.stairs` onthoudt of er geoefend is.
+- `src/radiology/radiology_system.gd`: `aim()` bepaalt per gebied waar de straal vandaan komt; `assets/models/borstkas.glb` (uit `art/blender/build_chest.py`) is de gesloten borstkas voor de schouderfoto.
+- `src/audio/voice_bank.gd`: opnames per zin uit `assets/voice`, gemaakt met `tests/make_voice_lines.gd` en `art/make_voices.py`.

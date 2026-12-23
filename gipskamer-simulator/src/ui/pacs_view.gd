@@ -69,7 +69,7 @@ class Overlay extends Control:
 			else:
 				draw_line(pane.to_px(p[0]), pane.to_px(p[1]), c, 2.0, true); draw_line(pane.to_px(p[2]), pane.to_px(p[3]), c, 2.0, true); draw_string(f, pane.to_px(p[3]) + Vector2(8, -6), "%.0f°" % pane.angle_of(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
 		if pane.owner_view.show_where:
-			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile, pane.rec.get("gebied", ""))); var rad: float = (0.036 if pane.owner_view.state.profile.shaft else 0.021) / RadiologySystem.height(pane.owner_view.state.profile) * size.y * pane.zoom
+			var q0: Vector2 = pane.to_px(RadiologySystem.focus_uv(pane.owner_view.state.profile, pane.rec.get("gebied", ""), pane.rec["view"], pane.rec["cast"])); var rad: float = (0.036 if pane.owner_view.state.profile.shaft else 0.021) / RadiologySystem.height(pane.owner_view.state.profile) * size.y * pane.zoom
 			draw_arc(q0, rad, 0.0, TAU, 64, UiKit.WARN, 2.5, true); draw_string(f, q0 + Vector2(rad + 10, 6), "Kijk hier", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.WARN)
 		for q: Vector2 in pane.pts: draw_circle(pane.to_px(q), 4.0, UiKit.WARN)
 

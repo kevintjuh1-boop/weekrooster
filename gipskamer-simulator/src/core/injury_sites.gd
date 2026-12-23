@@ -13,8 +13,8 @@ const ALL: Dictionary = {
 	&"pink": {"bot": "metacarpaal5", "joint": false, "thumb": false, "waar": "bij de knokkel van mijn pink", "plek": "de knokkel van de pink", "zwel": 0.0034, "zwel_t": 0.022, "foto": 0.17},
 	&"kootje": {"bot": "falanx5_1", "joint": false, "thumb": false, "waar": "in mijn pink", "plek": "de pink", "zwel": 0.0016, "zwel_t": 0.014, "foto": 0.13},
 	&"schouder": {"bot": "humerus", "joint": false, "thumb": false, "waar": "hoog in mijn arm, bij de schouder", "plek": "de bovenarm, vlak onder de schouder", "zwel": 0.0040, "zwel_t": 0.040, "foto": 0.26},
-	&"middenvoet": {"bot": "metatars5", "joint": false, "thumb": false, "waar": "aan de buitenrand van mijn voet", "plek": "de buitenrand van de voet", "zwel": 0.0042, "zwel_t": 0.034, "foto": 0.20},
-	&"jones": {"bot": "metatars5", "joint": false, "thumb": false, "waar": "aan de buitenrand van mijn voet", "plek": "de buitenrand van de voet", "zwel": 0.0042, "zwel_t": 0.034, "foto": 0.20}}
+	&"middenvoet": {"bot": "metatars5", "joint": false, "thumb": false, "waar": "aan de buitenrand van mijn voet", "plek": "de buitenrand van de voet", "zwel": 0.0042, "zwel_t": 0.034, "foto": 0.26},
+	&"jones": {"bot": "metatars5", "joint": false, "thumb": false, "waar": "aan de buitenrand van mijn voet", "plek": "de buitenrand van de voet", "zwel": 0.0042, "zwel_t": 0.034, "foto": 0.26}}
 
 ## Richting en midden van een breukplek in rusthouding.
 class Frame extends RefCounted:

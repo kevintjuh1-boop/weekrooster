@@ -251,7 +251,8 @@ func _process(delta: float) -> void:
 		if not sitting and _trans >= 1.0: _leg_k = 0.0
 		if _trans >= 1.0: _solve_leg()
 		else: _bend_joint("foot." + state.profile.side)
-		if crutches != null and not walking(): _hold_crutches(delta)
+		if stairs != null: stairs.pose(delta)
+		elif crutches != null and not walking(): _hold_crutches(delta)
 	else: _solve_arm()
 	_rom_step(delta)
 	pain_flash = maxf(0.0, pain_flash - delta * 0.55)
@@ -472,6 +473,8 @@ func _rom_step(delta: float) -> void:
 	rom_deg = move_toward(rom_deg, goal, delta * 130.0)
 	if k == &"rom_enkel": var h: Array[Vector3] = RomBraceView.hinge_of(state.profile, k); pose.rotate_global("foot." + state.profile.side, Quaternion((limb_xf().basis * h[1]).normalized(), deg_to_rad(rom_deg)))
 	if _walker is RomBraceView: (_walker as RomBraceView).set_angle(rom_deg)
+
+var stairs: StairPractice             ## oefent nu op de trap
 
 ## Krukken tonen als de patient ze heeft (eigen of geleend).
 func update_crutches() -> void:

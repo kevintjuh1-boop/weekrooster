@@ -17,6 +17,7 @@ uniform vec4 plate = vec4(0.0);       // groeischijf bij een kind: vlak (richtin
 uniform float plate_on = 0.0;
 uniform vec4 dent = vec4(0.0);        // deukbreuk: vlak waar de botwand uitpuilt
 uniform float dent_mm = 0.0;
+uniform vec4 squash = vec4(0.0);      // alles voorbij dit vlak wordt platgedrukt: telt niet mee, en het oppervlak blijft gesloten
 varying vec3 lp; varying vec4 lc;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -26,6 +27,7 @@ void vertex() {
 	if (dent_mm > 0.0) { float a = (dot(lp, dent.xyz) - dent.w) / 0.0032; VERTEX += NORMAL * dent_mm * 0.001 * exp(-a * a); }
 	if (upper_on > 0.5 && COLOR.r * limb_span < 0.004) VERTEX = (upper * vec4(VERTEX, 1.0)).xyz;
 	if (blend_from >= 0.0) { float t = COLOR.r * limb_span; VERTEX = mix(VERTEX, (moved * vec4(VERTEX, 1.0)).xyz, smoothstep(blend_from - 0.02, blend_from + 0.012, t)); }
+	if (dot(squash.xyz, squash.xyz) > 0.5) VERTEX -= squash.xyz * max(dot(VERTEX, squash.xyz) - squash.w, 0.0);
 }
 void fragment() {
 	if (keep.w > 0.0 && distance(lp, keep.xyz) > keep.w) discard;

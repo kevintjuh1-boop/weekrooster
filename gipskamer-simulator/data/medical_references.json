@@ -505,5 +505,13 @@
   "url": "",
   "gewoon": "Het schema per week is bedacht voor het spel. In het echt verschilt het per breuk en per arts.",
   "bij": ""
+ },
+ "traplopen": {
+  "tekst": "Met elleboogkrukken de trap op: eerst het goede been, dan het zere been met de krukken. De trap af: eerst de krukken en het zere been, dan het goede been. Een hand houdt de leuning vast.",
+  "status": "bron",
+  "bron": "Folders lopen met krukken van St. Antonius Ziekenhuis, Jeroen Bosch Ziekenhuis en Catharina Ziekenhuis (via samenvatting gelezen)",
+  "url": "https://www.antoniusziekenhuis.nl/lopen-met-elleboogkrukken/pdf_download",
+  "gewoon": "Omhoog begint het goede been. Omlaag beginnen de krukken en het zere been. Houd altijd de leuning vast.",
+  "bij": "leg"
  }
 }

@@ -195,9 +195,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 				if b.pressed:
 					var d: float = 1.0 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-					if tool == Tool.AID and state.profile.leg and not b.ctrl_pressed: _crutch_raw = state.crutch_cm; _slide_crutch(d * 2.5)
+					if tool == Tool.AID and state.profile.leg and actor.stairs == null and not b.ctrl_pressed: _crutch_raw = state.crutch_cm; _slide_crutch(d * 2.5)
 					elif tool == Tool.WRAP and not b.ctrl_pressed: tension = clampf(tension + d * 0.05, 0.0, 1.0)
-					else: _dist = clampf(_dist - d * 0.04, 0.26, 1.5)
+					else: _dist = clampf(_dist - d * 0.04, 0.26, 2.8 if actor.stairs != null else 1.5)
 			MOUSE_BUTTON_LEFT:
 				if b.pressed: _press()
 				else: _release()
@@ -206,7 +206,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		var m: InputEventMouseMotion = e; _mouse = m.position
 		if _orbit:
 			_yaw -= m.relative.x * 0.006; _pitch = clampf(_pitch + m.relative.y * 0.005, -0.75, 1.45)
-		elif _down and tool == Tool.AID and state.profile.leg: _slide_crutch(-m.relative.y * 0.12)
+		elif _down and tool == Tool.AID and state.profile.leg and actor.stairs == null: _slide_crutch(-m.relative.y * 0.12)
 		elif _down and tool == Tool.SPREAD:
 			_spread(m.relative.x * 0.05)
 
@@ -355,7 +355,8 @@ func _process(delta: float) -> void:
 
 func _camera(delta: float) -> void:
 	var want: Vector3
-	if tool == Tool.AID and state.profile.leg: want = actor.global_transform * Vector3(0, actor.wrist_height() + 0.02, 0.05)
+	if actor.stairs != null: want = actor.global_transform * Vector3(0, 0.88, 0.05)
+	elif tool == Tool.AID and state.profile.leg: want = actor.global_transform * Vector3(0, actor.wrist_height() + 0.02, 0.05)
 	elif tool == Tool.AID:
 		want = actor.global_transform * (actor.pose.pos("spine02") + Vector3(0, 0.06, 0.08))
 	elif tool == Tool.BRACE and rom_view() != null: want = actor.limb.global_transform * rom_view().face
@@ -363,8 +364,8 @@ func _camera(delta: float) -> void:
 		want = actor.limb.global_transform * state.profile.axis_point(lerpf(state.profile.t0, state.profile.t1, 0.68 if state.profile.leg else 0.62))
 	if _focus == Vector3.ZERO: _focus = want
 	_focus = _focus.lerp(want, 1.0 - exp(-delta * 7.0))
-	var fwd: float = actor.global_rotation.y + _yaw; var d: Vector3 = Vector3(sin(fwd) * cos(_pitch), sin(_pitch), cos(fwd) * cos(_pitch))
-	cam.look_at_from_position(_focus + d * _dist, _focus); _light.global_position = _focus + d * _dist * 0.8 + Vector3(0, 0.25, 0)
+	var fwd: float = (actor.stairs.global_rotation.y if actor.stairs != null else actor.global_rotation.y) + _yaw; var d: Vector3 = Vector3(sin(fwd) * cos(_pitch), sin(_pitch), cos(fwd) * cos(_pitch))
+	cam.look_at_from_position(_focus + d * _dist, _focus); _light.global_position = _focus + d * _dist * 0.8 + Vector3(0, 0.25, 0); _light.visible = active and actor.stairs == null
 
 func _axis_world(t: float) -> Vector3:
 	return actor.limb.global_transform * state.profile.axis_point(t)
@@ -904,7 +905,7 @@ func _stand_up() -> void:
 	actor.grip = 0.0; actor.grip_goal = 0.0; actor.rise(); create_tween().tween_property(actor, "position:z", _seat_z + 0.42, 0.9)
 
 func _sit_again() -> void:
-	if _seat_z == INF: return
+	if _seat_z == INF or actor.stairs != null: return
 	if _off_bed: _off_bed = false; actor.lying = true; create_tween().tween_property(actor, "position:x", _seat_z, 1.0); _seat_z = INF; actor.transition(actor.sit); return
 	create_tween().tween_property(actor, "position:z", _seat_z, 0.9); _seat_z = INF; actor.transition(actor.sit)
 
